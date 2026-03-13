@@ -1,0 +1,152 @@
+.login-bg {
+  position: relative;
+  overflow-y: auto; /* allows scroll */
+  height: 100%;
+}
+
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.glass-card {
+  position: relative;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* Scroll spacing fix for small screens */
+@media (max-height: 700px) {
+  .glass-card {
+    margin-top: 3rem;
+    margin-bottom: 3rem;
+  }
+}
+.login-bg {
+  position: relative;
+}
+
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.glass-card {
+  position: relative;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* Responsive tweaks */
+@media (max-width: 768px) {
+  .glass-card {
+    padding: 2rem !important;
+  }
+
+  .logo-img {
+    width: 60px !important;
+  }
+
+  .login-btn {
+    font-size: 0.9rem;
+    padding: 8px !important;
+  }
+
+  h4 {
+    font-size: 1.3rem;
+  }
+
+  h6 {
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .glass-card {
+    padding: 1.5rem !important;
+  }
+
+  .captcha-box {
+    font-size: 0.9rem;
+  }
+
+  .login-btn {
+    font-size: 0.85rem;
+  }
+
+  .text-white {
+    font-size: 0.9rem;
+  }
+}
+.login-bg {
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  overflow-y: auto;
+}
+
+.overlay {
+  background: rgba(0, 0, 0, 0.5);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.glass-card {
+  position: relative;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 15px;
+  backdrop-filter: blur(10px);
+  color: #fff;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+}
+
+/* ✅ Responsive adjustments */
+@media (max-width: 768px) {
+  .glass-card {
+    padding: 20px !important;
+  }
+
+  .logo-img {
+    width: 80px !important;
+  }
+
+  h4 {
+    font-size: 1.3rem;
+  }
+
+  h6 {
+    font-size: 1rem;
+  }
+
+  .login-btn {
+    font-size: 0.95rem;
+    padding: 10px;
+  }
+
+  .captcha-box {
+    height: 36px !important;
+    font-size: 0.9rem;
+  }
+
+  .login-bg {
+    padding-bottom: 40px; /* allows scroll */
+  }
+}

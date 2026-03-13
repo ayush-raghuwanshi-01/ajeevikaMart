@@ -1,0 +1,134 @@
+import React, { useEffect, useState, useMemo } from "react";
+import { Container, Card } from "react-bootstrap";
+import { useNavigate } from "react-router-dom";
+import api from "../../../services/api";
+import DataTable from "../../../components/Shared/AdminStyles/DataTable";
+
+export default function ViewWarehousesPage() {
+  const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(false);
+  const [rows, setRows] = useState([]);
+
+  // pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalRecords, setTotalRecords] = useState(0);
+
+  // search
+  const [search, setSearch] = useState("");
+
+  /* ---------------- FETCH DATA ---------------- */
+  const fetchWarehouses = async () => {
+    try {
+      setLoading(true);
+
+      const res = await api.get("/api/warehouses", {
+        params: {
+          page: currentPage - 1, // backend zero based
+          size: pageSize,
+        },
+      });
+
+      const data = res?.data || {};
+      setRows(Array.isArray(data.content) ? data.content : []);
+      setTotalRecords(Number(data.totalElements || 0));
+    } catch (e) {
+      console.error("Failed to fetch warehouses", e);
+      setRows([]);
+      setTotalRecords(0);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWarehouses();
+  }, [currentPage, pageSize]);
+
+  /* ---------------- CLIENT SEARCH FILTER ---------------- */
+  const filteredData = useMemo(() => {
+    if (!search) return rows;
+
+    return rows.filter((r) =>
+      `${r.name} ${r.address} ${r.contactPerson} ${r.contactMobile}`
+        .toLowerCase()
+        .includes(search.toLowerCase())
+    );
+  }, [rows, search]);
+
+  /* ---------------- TABLE COLUMNS ---------------- */
+  const columns = [
+   {
+    header: "S.No",
+    accessor: "serial",
+    cell: (_, index) =>
+      (currentPage - 1) * pageSize + index + 1,
+  },
+    {
+      header: "Warehouse Name",
+      accessor: "name",
+    },
+    {
+      header: "Address",
+      accessor: "address",
+    },
+    {
+      header: "Contact Person",
+      accessor: "contactPerson",
+    },
+    {
+      header: "Mobile",
+      accessor: "contactMobile",
+    },
+  ];
+
+  /* ---------------- EXPORT CONFIG ---------------- */
+  const exportConfig = {
+    fileName: "Warehouses_List",
+    mapping: [
+      { label: "Warehouse Name", key: "name" },
+      { label: "Address", key: "address" },
+      { label: "Contact Person", key: "contactPerson" },
+      { label: "Mobile", key: "contactMobile" },
+    ],
+  };
+
+  /* ---------------- FULL DATA FOR EXPORT ---------------- */
+  const fetchFullData = async () => {
+    const res = await api.get("/api/warehouses", {
+      params: { page: 0, size: 10000 },
+    });
+
+    return res?.data?.content || [];
+  };
+
+  return (
+    <Container fluid className="p-4" style={{ backgroundColor: "#fff0f6", minHeight: "100vh" }}>
+      <Card className="shadow-sm p-3">
+        <h4 className="text-pink fw-bold mb-3">View Warehouses</h4>
+
+        <DataTable
+          config={{
+            columns,
+            data: filteredData,
+            search,
+            setSearch,
+            currentPage,
+            setCurrentPage,
+            pageSize,
+            setPageSize,
+            totalRecords,
+            loading,
+            fetchFullData,
+            addButton: {
+              label: "Add Warehouse",
+              onClick: () => navigate("/admin/addWarehouse"),
+            },
+          }}
+          export={exportConfig}
+        />
+      </Card>
+    </Container>
+  );
+}
