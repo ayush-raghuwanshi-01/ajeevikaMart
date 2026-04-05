@@ -2042,3 +2042,41 @@ tr{
   padding: 10px 15px;
   cursor: pointer;
 }
+.filter-card{
+  background:#ffffff;
+  transition:0.3s;
+}
+
+.filter-title{
+  color:#e91e63;
+  letter-spacing:0.5px;
+}
+
+.filter-heading{
+  font-weight:600;
+  color:#444;
+}
+
+.filter-section{
+  margin-bottom:10px;
+}
+
+.filter-btn{
+  border-radius:10px !important;
+  font-size:14px;
+  padding:8px;
+  transition:0.25s;
+}
+
+.filter-btn:hover{
+  transform:scale(1.03);
+}
+
+.clear-filter-btn{
+  border-radius:10px;
+  font-weight:600;
+}
+
+.clear-filter-btn:hover{
+  transform:scale(1.03);
+}

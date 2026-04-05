@@ -232,3 +232,6 @@
   text-align: center;
 }
 
+.custom-modal-width {
+  max-width: 95%;   /* almost full screen */
+}

@@ -37,7 +37,9 @@ export const fetchInventorySummaryReport = async ({
     ...(shgName ? { shgName } : {}),
     ...(warehouseFilter ? { warehouseFilter } : {}),
     ...(warehouseId ? { warehouseId } : {}),
-    ...(fyId ? { fyId } : {}),   // ✅ SEND TO BACKEND
+    ...(fyId !== null && fyId !== undefined
+  ? { fyId: Number(fyId) }
+  : {}) // ✅ SEND TO BACKEND
   };
 
   try {
@@ -66,4 +68,21 @@ export const fetchAllInventorySummaryForExport = async (options = {}) => {
     size: 100000,
   });
   return res.list;
+};
+const API_FINANCIAL_YEARS = `${BASE}/api/financial-year/list`;
+
+export const fetchFinancialYears = async () => {
+  try {
+    const { data = [] } = await api.get(API_FINANCIAL_YEARS, {
+      withCredentials: true,
+    });
+
+    return data.map((fy) => ({
+      label: fy.yearLabel,   // e.g. 2025-26
+      value: fy.id,          // actual DB id
+    }));
+  } catch (err) {
+    console.error("Fetch FY list error:", err);
+    return [];
+  }
 };

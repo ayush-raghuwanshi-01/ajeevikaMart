@@ -1,4 +1,3 @@
-// src/components/payments/UniPayButton.jsx
 import React, { useState } from "react";
 import { Button, Spinner } from "react-bootstrap";
 import api from "../../services/api"; // axios wrapper
@@ -8,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { setCurrentOrder } from "../../store/orderSlice";
 
 
-export default function UniPayButton({selectedAddressId}){//{ orderId, disabled }) {
+export default function UniPayButton({ selectedAddressId, isBuyNow, buyNowItem }) {
   const APP_URL = process.env.REACT_APP_API_URL;
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -17,33 +16,44 @@ export default function UniPayButton({selectedAddressId}){//{ orderId, disabled 
   const { items: cartItems } = useSelector((state) => state.cart);
 
   const handlePayNow = async () => {
-    // if (!orderId) {
-    //   alert("Order ID missing. Please place order again.");
-    //   return;
-    // }
     var generatedOrderId = null;
+
     try {
-      var isCOD = 0;
+      let orderRes;
 
-      let url = `${APP_URL}/mpmart/createOrderFromCart/${isCOD}`;
+      // ✅ Buy Now flow - different API, everything else same as cart
+      if (isBuyNow && buyNowItem) {
+        const payload = {
+          inventoryId: buyNowItem.id,       // from productDetails
+          quantity: buyNowItem.quantity,    // user selected qty
+          paymentMode: 0,                   // 0 = Online payment
+          shippingAddressId: selectedAddressId
+        };
+        orderRes = await api.post(
+          `${APP_URL}/mpmart/buyNow/createOrder`,
+          payload,
+          { withCredentials: true }
+        );
 
-      if (selectedAddressId != null) {
-        url += `?shippingAddressId=${selectedAddressId}`;
+      // ✅ Regular cart flow - completely untouched
+      } else {
+        var isCOD = 0;
+        let url = `${APP_URL}/mpmart/createOrderFromCart/${isCOD}`;
+        if (selectedAddressId != null) {
+          url += `?shippingAddressId=${selectedAddressId}`;
+        }
+        orderRes = await api.post(url, {}, { withCredentials: true });
       }
-      
-      const orderRes = await api.post(url,
-        {},
-        { withCredentials: true }
-      );
+
+      // ✅ Same for both flows from here
       console.log("order Res", orderRes.data);
       generatedOrderId = orderRes.data.data.orderId;
-      console.log("Gen: " , generatedOrderId);
-
-      // ✅ SUCCESS: order object is inside orderRes.data.data
+      console.log("Gen: ", generatedOrderId);
       setOrderData(orderRes.data.data);
       dispatch(setCurrentOrder(orderRes.data.data));
+
     } catch (error) {
-      // ✅ INSUFFICIENT_STOCK handling
+      // ✅ Insufficient stock handling - untouched
       if (
         error.response &&
         error.response.data?.status === false &&
@@ -51,13 +61,11 @@ export default function UniPayButton({selectedAddressId}){//{ orderId, disabled 
       ) {
         const { inventoryId, availableQty } = error.response.data.data || {};
 
-        // Clear previous highlights
         cartItems.forEach(item => {
           const rowEl = document.getElementById(`cart-row-${item.id}`);
           if (rowEl) rowEl.classList.remove("border-danger");
         });
 
-        // Find the failed cart item by inventoryId
         const failedItem = cartItems.find(
           item => item.id === inventoryId || item.inventoryId === inventoryId
         );
@@ -65,7 +73,6 @@ export default function UniPayButton({selectedAddressId}){//{ orderId, disabled 
         const message = `Quantity selected for "${productName}" exceeds available stock. Available quantity: ${availableQty}`;
         toast.error(message);
 
-        // Highlight the cart row if found
         if (failedItem) {
           const rowEl = document.getElementById(`cart-row-${failedItem.id}`);
           if (rowEl) rowEl.classList.add("border-danger");
@@ -73,35 +80,30 @@ export default function UniPayButton({selectedAddressId}){//{ orderId, disabled 
         return;
       }
 
-      // ✅ 401 Unauthorized
+      // ✅ 401 Unauthorized - untouched
       if (error.response?.status === 401) {
         toast.error(error.response.data?.message || "Session expired. Please login again.");
         navigate("/login", { state: { from: "/cart" } });
         return;
       }
 
-      // ✅ Other generic errors
+      // ✅ Other errors - untouched
       toast.error(
         error.response?.data?.message || "Unable to create order. Please try again later."
       );
-    }
-    ///////////////////create order ends //////////////////////////////
-
-
-    if(!generatedOrderId){
       return;
     }
+
+    // ✅ Payment gateway code - completely untouched
+    if (!generatedOrderId) return;
+
     try {
       setLoading(true);
 
-      // ✅ Recommended: use query param (works with @RequestParam)
-      // Your controller currently supports /initiate with orderId as request param.
-      // const res = await api.post("/api/payments/unipay/initiate", null, { params: { orderId } });
-
-      // ✅ If you have added a Path mapping /initiate/{orderId}, then use this:
       const res = await api.post("/api/payments/unipay/initiate", null, {
-        params: { orderId : generatedOrderId }
+        params: { orderId: generatedOrderId }
       });
+
       console.log("res: " + res);
       const data = res?.data || {};
       console.log("data: " + data);
@@ -113,7 +115,6 @@ export default function UniPayButton({selectedAddressId}){//{ orderId, disabled 
         return;
       }
 
-      // Debug (masked)
       console.log("UNIPAY actionUrl=", actionUrl);
       console.log("UNIPAY serviceKey(last6)=", String(serviceKey).slice(-6));
       console.log("UNIPAY encRequest(len)=", String(encRequest).length);
@@ -138,7 +139,7 @@ export default function UniPayButton({selectedAddressId}){//{ orderId, disabled 
       document.body.appendChild(form);
       form.submit();
 
-      // Cleanup (optional)
+      // Cleanup
       setTimeout(() => {
         try { document.body.removeChild(form); } catch (e) { }
       }, 2000);
@@ -150,12 +151,12 @@ export default function UniPayButton({selectedAddressId}){//{ orderId, disabled 
       setLoading(false);
     }
   };
-console.log("orderid" , orderData);
+
+  console.log("orderid", orderData);
+
   return (
     <Button
       variant="success"
-      // disabled={Boolean(disabled) || loading || !orderId}
-      //disabled={!orderData.orderId}
       onClick={handlePayNow}
     >
       {loading ? <Spinner size="sm" animation="border" /> : "Pay Now"}

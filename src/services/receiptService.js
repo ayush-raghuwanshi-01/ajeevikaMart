@@ -34,3 +34,16 @@ export const createReceipt = async (payload) => {
     }
 
 }
+
+export const fetchReceiptHistory = async (psmId, warehouseId) => {
+  try {
+    const res = await api.get("/api/receipt/getReceipt", {
+      params: { psmId, warehouseId },
+    });
+    return res.data;
+  } catch (error) {
+    console.error("Failed to fetch receipt history", error);
+    toast.error("Failed to load history");
+    throw error;
+  }
+};

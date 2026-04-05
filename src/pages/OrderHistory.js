@@ -840,7 +840,7 @@ const handleCancelOrderItem = async (selectedItem) => {
   // place this BEFORE `return`
   let itemsInOrder = [];
   let isEntireOrderCancelled = false;
-
+let hasDeliveredItem = false;
   if (selectedOrder) {
     // find all items with same order ID
     itemsInOrder = orders.filter((o) => o.id === selectedOrder.id);
@@ -849,6 +849,11 @@ const handleCancelOrderItem = async (selectedItem) => {
     isEntireOrderCancelled = itemsInOrder.every(
       (item) => item.status === "cancelled",
     );
+
+     // check if ANY item delivered
+  hasDeliveredItem = itemsInOrder.some(
+    (item) => item.status?.toLowerCase() === "delivered"
+  );
   }
   const handleRatingClick = (value) => {
     setRating(value);
@@ -1300,12 +1305,11 @@ const handleCancelOrderItem = async (selectedItem) => {
                             )}
                           </>
                         )}
-
-                      {!isEntireOrderCancelled &&
-                        selectedOrder.status !== "cancelled" &&
-                        selectedOrder.status !== "payment_failed" &&
-                        selectedOrder.status !== "delivered" &&
-                        selectedOrder.status !== "pending" && (
+{!isEntireOrderCancelled &&
+  !hasDeliveredItem &&
+  selectedOrder.status !== "cancelled" &&
+  selectedOrder.status !== "payment_failed" &&
+  selectedOrder.status !== "pending" && (
                           <Button
                             variant="outline-danger"
                             size="sm"

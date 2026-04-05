@@ -16,6 +16,18 @@ import {
   productMemberTypes,
 } from "../../../services/productPublishedReportService";
 
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return "-";
+
+  const d = new Date(dateStr);
+
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const year = String(d.getFullYear()).slice(-2);
+
+  return `${day}-${month}-${year}`;
+};
 /** ---------------- Map API → Table ---------------- */
 const mapApiItemToRow = (item) => ({
   productId: item.productId ?? "-",
@@ -26,7 +38,7 @@ const mapApiItemToRow = (item) => ({
   category: item.category ?? "-",
   mrp: item.mrp ?? "-",
   sellingPrice: item.sellingPrice ?? "-",
-  listingDate: item.listingDate ?? "-",
+ listingDate: formatDate(item.listingDate),
   status: item.statusText ?? "-",
   memberType: item.memberType ?? "-",
   rejectionReason:
@@ -47,11 +59,16 @@ const ProductPublishedReport = () => {
   const [filterMemberType, setFilterMemberType] = useState(null);
 
   /** ---------------- Load Static Dropdowns ---------------- */
-  useEffect(() => {
-    setFyList(fetchFinancialYears.map((fy) => ({
-      label: fy.year,
-      value: fy.id,
-    })));
+ useEffect(() => {
+  const loadDropdowns = async () => {
+    const fyData = await fetchFinancialYears();
+
+    setFyList(
+      fyData.map((fy) => ({
+        label: fy.year,
+        value: fy.id,
+      }))
+    );
 
     setStatusList(productStatus.map((s) => ({
       label: s.name,
@@ -62,7 +79,10 @@ const ProductPublishedReport = () => {
       label: m.name,
       value: m.id,
     })));
-  }, []);
+  };
+
+  loadDropdowns();
+}, []);
 
   /** ---------------- Paginated API ---------------- */
   const fetchProductReportApi = useCallback(
@@ -144,12 +164,12 @@ const ProductPublishedReport = () => {
       { header: "District", accessor: "district" },
       { header: "Block", accessor: "block" },
       { header: "Category", accessor: "category" },
-      { header: "MRP", accessor: "mrp" },
+      { header: "Actual Price", accessor: "mrp" },
       { header: "Selling Price", accessor: "sellingPrice" },
       { header: "Listing Date", accessor: "listingDate" },
       { header: "Status", accessor: "status" },
       { header: "Member Type", accessor: "memberType" },
-      { header: "Rejection Reason", accessor: "rejectionReason" },
+      //{ header: "Rejection Reason", accessor: "rejectionReason" },
     ],
     [currentPage, pageSize]
   );
@@ -167,7 +187,7 @@ const ProductPublishedReport = () => {
     { label: "Listing Date", key: "listingDate" },
     { label: "Status", key: "status" },
     { label: "Member Type", key: "memberType" },
-    { label: "Rejection Reason", key: "rejectionReason" },
+   // { label: "Rejection Reason", key: "rejectionReason" },
   ];
 
   /** ---------------- Filter Config ---------------- */

@@ -3,7 +3,7 @@ import SectionHeader from "../../../components/Shared/SectionHeader";
 import DataTable from "../../../components/Shared/AdminStyles/DataTable";
 import { usePaginatedData } from "../../../hooks/usePaginatedData";
 import { Modal, Button } from "react-bootstrap";
-
+import { fetchFinancialYears } from "../../../services/shgRegistrationReportService";
 import {
   fetchOrderSummaryReport,
   fetchAllOrderSummaryForExport,
@@ -44,7 +44,20 @@ const mapApiItemToRow = (item) => ({
 
 const OrderSummaryReport = () => {
   const firstRun = useRef(true);
+const [financialYears, setFinancialYears] = useState([]);
+useEffect(() => {
+  const loadFy = async () => {
+    const fyList = await fetchFinancialYears();
+    setFinancialYears(fyList);
 
+    // default select first FY
+    if (fyList.length > 0) {
+      setFilterFy(fyList[0].value);
+    }
+  };
+
+  loadFy();
+}, []);
   /** ---------------- Filters ---------------- */
   const [filterFy, setFilterFy] = useState(""); // Financial Year
   const [filterStatus, setFilterStatus] = useState("");
@@ -183,7 +196,7 @@ const OrderSummaryReport = () => {
       fy: {
         label: "Financial Year",
         type: "dropdown",
-        options: [{ label: "2025-26", value: "1" }], // you can make this dynamic later
+        options: financialYears,// you can make this dynamic later
         value: filterFy,
         onChange: setFilterFy, // reloads report on change
       },

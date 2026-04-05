@@ -11,7 +11,7 @@ import {
   Alert,
   Modal,
 } from "react-bootstrap";
-import { useNavigate } from "react-router-dom";
+import { useNavigate,useLocation  } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { updateQuantity, removeFromCart, clearCart } from "../store/cartSlice";
 import { useAuth } from "../context/AuthContext";
@@ -29,6 +29,9 @@ const DEFAULT_IMG = `${process.env.REACT_APP_IMAGE_BASE_URL}/images/no-image-ava
 function Cart() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const location = useLocation();
+//const buyNowItem = location.state?.buyNowItem;
+const [buyNowItem, setBuyNowItem] = useState(location.state?.buyNowItem || null);
   // const cartItems = useSelector((state) => state.cart.items);
   // const { items: cartItems } = useSelector((state) => state.cart);
   const { items: cartItems } = useSelector((state) => state.cart);
@@ -53,6 +56,8 @@ function Cart() {
   const [isDistrictLoading, setIsDistrictLoading] = useState(false);
 
   const [fetchAddressFlag, setFetchAddressFlag] = useState(false);
+  const searchParams = new URLSearchParams(location.search);
+  const isBuyNow = searchParams.get("buyNow") === "true";
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -131,7 +136,7 @@ function Cart() {
 
     fetchAddresses();
   }, [user, fetchAddressFlag]);
-
+const displayItems = buyNowItem ? [buyNowItem] : cartItems;
   // District list (for name -> id mapping)
   useEffect(() => {
     const fetchDistrict = async () => {
@@ -290,7 +295,7 @@ function Cart() {
     if (!Number.isFinite(newQty) || newQty < 1) newQty = 1;
 
     // Find current cart item
-    const currentItem = cartItems.find((item) => item.id === inventoryId);
+    const currentItem = displayItems.find((item) => item.id === inventoryId);
     const prevQty = currentItem ? currentItem.quantity : 0;
 
     /*//  Allow decreasing quantity freely
@@ -298,7 +303,11 @@ function Cart() {
       dispatch(updateQuantity({ id: inventoryId, quantity: newQty }));
       return;
     }*/
-
+if (buyNowItem) {
+  //buyNowItem.quantity = newQty;
+  setBuyNowItem(prev => ({ ...prev, quantity: newQty }));
+  return;
+}
     // ✅ Check available quantity only when increasing
     if (newQty > availableQty) {
       toast.error(
@@ -346,6 +355,10 @@ function Cart() {
   //  Remove item
   const handleRemove = async (inventoryId) => {
     //for guest user
+     if (buyNowItem) {
+    navigate("/");
+    return;
+  }
     if (!user) {
       dispatch(removeFromCart(inventoryId));
       toast.success("Item removed from cart");
@@ -417,7 +430,7 @@ function Cart() {
   };
 
   //  Calculate subtotal and total dynamically
-  const subtotal = cartItems.reduce(
+  const subtotal = displayItems.reduce(
     (acc, item) => acc + parsePrice(item.price) * (Number(item.quantity) || 1),
     0,
   );
@@ -446,9 +459,9 @@ function Cart() {
 
   //  Automatically recalc if cart changes
   useEffect(() => {
-    if (cartItems.length === 0) setDiscount(0);
-  }, [cartItems]);
-  console.log("cartItems::", cartItems);
+    if (displayItems.length === 0) setDiscount(0);
+  }, [displayItems]);
+  console.log("displayItems::", displayItems);
 
   const createOrderOnCOD = async () => {
     try {
@@ -494,12 +507,12 @@ function Cart() {
       ) {
         const { inventoryId, availableQty } = error.response.data;
         // Clear previous highlights
-        cartItems.forEach((item) => {
+        displayItems.forEach((item) => {
           const rowEl = document.getElementById(`cart-row-${item.id}`);
           if (rowEl) rowEl.classList.remove("border-danger");
         });
         // Find the failed cart item by inventoryId
-        const failedItem = cartItems.find(
+        const failedItem = displayItems.find(
           (item) => item.id === inventoryId || item.inventoryId === inventoryId,
         );
         const productName = failedItem ? failedItem.name : "selected product";
@@ -523,121 +536,135 @@ function Cart() {
       }
     }
   };
+const createOrderForBuyNow = async () => {
+  try {
+    const payload = {
+      inventoryId: buyNowItem.id,
+      quantity: buyNowItem.quantity,
+      paymentMode: 1,               // COD only
+      shippingAddressId: selectedAddressId
+    };
 
+    const res = await api.post(
+      `${APP_URL}/mpmart/buyNow/createOrder`,
+      payload,
+      { withCredentials: true }
+    );
+
+    dispatch(setCurrentOrder(res.data.data));
+
+    // ✅ Same as createOrderOnCOD success handling
+    Swal.fire({
+      title: "Success",
+      text: "Order placed successfully with Cash on Delivery",
+      icon: "success",
+      confirmButtonText: "OK",
+      confirmButtonColor: "#ff4081",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        dispatch(clearCart());
+        navigate("/orderhistory");
+      }
+      dispatch(clearCart());
+    });
+
+  } catch (error) {
+    toast.error(
+      error.response?.data?.message || "Unable to place order"
+    );
+  }
+};
   const handleProceedToCheckout = async () => {
-    if (!user) {
-      Swal.fire({
-        title: "Login Required",
-        text: "Please login to proceed with checkout.",
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonText: "Login",
-        cancelButtonText: "Cancel",
-        confirmButtonColor: "#ff4081",
-      }).then((result) => {
-        if (result.isConfirmed) {
-          navigate("/login", { state: { from: "/cart" } });
-        }
-      });
-      return;
-    }
+    console.log("buyNowItem state:", buyNowItem);
+    console.log("location.state:", location.state);
+  if (!user) {
+    Swal.fire({
+      title: "Login Required",
+      text: "Please login to proceed with checkout.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Login",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#ff4081",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        navigate("/login", { state: { from: "/cart" } });
+      }
+    });
+    return;
+  }
 
-    if (cartItems.length <= 0) {
-      alert("Please add items in cart to continue.");
-      return;
-    }
-
-    //console.log("cartItems::", cartItems)
-    // try {
-    //   const orderRes = await api.post(
-    //     `${APP_URL}/mpmart/createOrderFromCart`,
-    //     {},
-    //     { withCredentials: true }
-    //   );
-    //   console.log("order Res", orderRes.data);
-
-    //   // ✅ SUCCESS: order object is inside orderRes.data.data
-    //   setOrderData(orderRes.data.data);
-    //   dispatch(setCurrentOrder(orderRes.data.data));
-
+  // ✅ Buy Now flow
+  if (isBuyNow) {
     if (paymentMode === "COD") {
-      // COD → Direct Invoice
-      createOrderOnCOD();
+        // Same as createOrderOnCOD but calls buyNow API
+        createOrderForBuyNow();
     } else {
-      // Online Payment
-      try {
-        const API_BASE_URL = process.env.REACT_APP_API_URL;
-        const response = await api.post(
-          `${API_BASE_URL}/mpmart/validateInventory`,
-          {},
-          { withCredentials: true },
-        );
-
-        if (response.data.status === true) {
-          // Inventory OK, proceed to checkout
-          console.log("CartSelectedAddId ::", selectedAddressId);
-          // Online Payment
-          navigate("/paymentinfo", {
-            state: {
-              selectedAddressId: selectedAddressId,
-            },
-          });
+        // Same as cart online - validate first, then navigate
+        try {
+            const payload = {
+                inventoryId: buyNowItem.id,
+                quantity: buyNowItem.quantity,
+                paymentMode: 0
+            };
+            const response = await api.post(
+                `${APP_URL}/mpmart/buyNow/validateInventory`,
+                payload,
+                { withCredentials: true }
+            );
+            if (response.data.status === true) {
+                // ✅ Same as cart - just navigate, order created in UniPayButton
+                navigate("/paymentinfo", {
+                    state: {
+                        selectedAddressId,
+                        buyNowItem,    // ✅ pass so UniPayButton can use it
+                        isBuyNow: true
+                    }
+                });
+            }
+        } catch (error) {
+            Swal.fire({
+                icon: "error",
+                title: "Stock Issue",
+                text: error?.response?.data?.message || "Item is out of stock",
+            });
         }
-      } catch (error) {
-        Swal.fire({
-          icon: "error",
-          title: "Stock Issue",
-          text: error?.response?.data?.message || "Some items are out of stock",
+    }
+    return;
+}
+
+  // ✅ Regular cart flow (unchanged)
+  if (displayItems.length <= 0) {
+    alert("Please add items in cart to continue.");
+    return;
+  }
+
+  if (paymentMode === "COD") {
+    createOrderOnCOD();
+  } else {
+    try {
+      const response = await api.post(
+        `${APP_URL}/mpmart/validateInventory`,
+        {},
+        { withCredentials: true }
+      );
+
+      if (response.data.status === true) {
+        navigate("/paymentinfo", {
+          state: { selectedAddressId }
         });
       }
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Stock Issue",
+        text: error?.response?.data?.message || "Some items are out of stock",
+      });
     }
+  }
+};
 
-    // } catch (error) {
-    //   // ✅ INSUFFICIENT_STOCK handling
-    //   if (
-    //     error.response &&
-    //     error.response.data?.status === false &&
-    //     error.response.data?.message === "Insufficient stock for some items"
-    //   ) {
-    //     const { inventoryId, availableQty } = error.response.data.data || {};
-
-    //     // Clear previous highlights
-    //     cartItems.forEach(item => {
-    //       const rowEl = document.getElementById(`cart-row-${item.id}`);
-    //       if (rowEl) rowEl.classList.remove("border-danger");
-    //     });
-
-    //     // Find the failed cart item by inventoryId
-    //     const failedItem = cartItems.find(
-    //       item => item.id === inventoryId || item.inventoryId === inventoryId
-    //     );
-    //   const productName = failedItem ? failedItem.name : "selected product";
-    //   const message = `Quantity selected for "${productName}" exceeds available stock. Available quantity: ${availableQty}`;
-    //   toast.error(message);
-
-    //   // Highlight the cart row if found
-    //   if (failedItem) {
-    //     const rowEl = document.getElementById(`cart-row-${failedItem.id}`);
-    //     if (rowEl) rowEl.classList.add("border-danger");
-    //   }
-    //   return;
-    // }
-
-    //   // ✅ 401 Unauthorized
-    //   if (error.response?.status === 401) {
-    //     toast.error(error.response.data?.message || "Session expired. Please login again.");
-    //     navigate("/login", { state: { from: "/cart" } });
-    //     return;
-    //   }
-
-    //   // ✅ Other generic errors
-    //   toast.error(
-    //     error.response?.data?.message || "Unable to create order. Please try again later."
-    //   );
-    // }
-  };
-
-  const gstSummary = cartItems.reduce(
+  const gstSummary = displayItems.reduce(
     (acc, item) => {
       acc.cgst += (item.gstCgstAmount || 0) * item.quantity;
       acc.sgst += (item.gstSgstAmount || 0) * item.quantity;
@@ -682,7 +709,7 @@ function Cart() {
             <Card className="p-4 border-0 shadow-sm">
               <h5 className="fw-bold mb-3">Your Shopping Cart</h5>
 
-              {cartItems.length === 0 ? (
+              {displayItems.length === 0 ? (
                 <p className="text-center text-muted py-3">
                   Your cart is empty.
                 </p>
@@ -698,10 +725,9 @@ function Cart() {
                     </tr>
                   </thead>
                   <tbody>
-                    {cartItems.map((item) => (
+                    {displayItems.map((item) => (
                       <tr
-                        // key={item.id}
-                        key={`${item.id}-${Math.random().toString(36).substring(2, 9)}`}
+                         key={item.id}
                         className="border-bottom"
                       >
                         <td className="d-flex align-items-center">

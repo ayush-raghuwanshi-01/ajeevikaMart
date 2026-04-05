@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Container, Row, Col, Card, Form, Spinner } from "react-bootstrap";
+import { Container, Row, Col, Card, Form, Spinner,Button  } from "react-bootstrap";
 import axios from "axios";
 import ProductCard from "./../components/ProductCard";
 import { getCategories } from "../services/categoryService";
@@ -228,79 +228,149 @@ const clearFilters = () => {
 
         <Row>
           {/* Sidebar */}
-          <Col md={3}>
-            <Card className="shadow-sm mb-4" style={{ borderRadius: "12px" }}>
-              <Card.Body>
-                <h5 className="fw-bold mb-3">{t("filters.title")}</h5>
+        <Col md={3}>
+  <Card
+    className="shadow-sm filter-card"
+    style={{
+      borderRadius: "16px",
+      position: "sticky",
+      top: "20px",
+      border: "none"
+    }}
+  >
+    <Card.Body>
 
-                <Form.Select
-                  className="mb-3"
-                  value={priceRange}
-                  onChange={(e) => setPriceRange(e.target.value)}
-                >
-                  <option value="">{t("filters.priceRange")}</option>
-                  <option value="0-500">₹0 - ₹500</option>
-                  <option value="500-1000">₹500 - ₹1000</option>
-                  <option value="1000-5000">₹1000 - ₹5000</option>
-                  <option value="5000+">{t("filters.above5k")}</option>
-                </Form.Select>
+      {/* FILTER TITLE */}
+      <h5 className="fw-bold mb-4 filter-title">
+        🔍 Filters
+      </h5>
 
-                <Form.Select
-                  className="mb-3"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                >
-                  <option value="">{t("filters.sortBy")}</option>
-                  <option value="newest">{t("filters.newest")}</option>
-                  <option value="priceLowHigh">{t("filters.lowHigh")}</option>
-                  <option value="priceHighLow">{t("filters.highLow")}</option>
-                </Form.Select>
+      {/* PRICE RANGE */}
+      <div className="filter-section">
+        <h6 className="filter-heading">💰 Price Range</h6>
 
-                <Form.Check
-                  type="checkbox"
-                  label={t("filters.availability")}
-                  checked={availability}
-                  onChange={(e) => setAvailability(e.target.checked)}
-                  className="mb-3"
-                />
+        <div className="d-grid gap-2 mt-2">
 
-                <h6 className="fw-bold">{t("filters.categories")}</h6>
+          <Button
+            className="filter-btn"
+            variant={priceRange === "0-500" ? "primary" : "outline-secondary"}
+            onClick={() => setPriceRange("0-500")}
+          >
+            ₹0 - ₹500
+          </Button>
 
-                <CategoryAccordion
-                  categories={categories}
-                  selectedCategoryIds={selectedCategoryIds}
-                  handleCategoryToggle={(id) => {
-                    setSelectedCategoryIds([String(id)]);
-                    setSelectedSubCategoryIds([]);
-                    navigate(`/productlist/${id}`);
-                  }}
-                  selectedSubCategoryIds={selectedSubCategoryIds}
-                  handleSubCategoryToggle={(subId) => {
-                    setSelectedSubCategoryIds((prev) => {
-                      const sid = String(subId);
-                      const newList = prev.includes(sid)
-                        ? prev.filter((x) => x !== sid)
-                        : prev.concat([sid]);
+          <Button
+            className="filter-btn"
+            variant={priceRange === "500-1000" ? "primary" : "outline-secondary"}
+            onClick={() => setPriceRange("500-1000")}
+          >
+            ₹500 - ₹1000
+          </Button>
 
-                      navigate(
-                        `/productlist/${selectedCategoryIds[0]}/${newList.join(",")}`
-                      );
+          <Button
+            className="filter-btn"
+            variant={priceRange === "1000-5000" ? "primary" : "outline-secondary"}
+            onClick={() => setPriceRange("1000-5000")}
+          >
+            ₹1000 - ₹5000
+          </Button>
 
-                      return newList;
-                    });
-                  }}
+          <Button
+            className="filter-btn"
+            variant={priceRange === "5000+" ? "primary" : "outline-secondary"}
+            onClick={() => setPriceRange("5000+")}
+          >
+            Above ₹5000
+          </Button>
 
-                  lang={i18n.language}
-                />
-                <button
-  className="btn btn-outline-secondary w-100 mt-3"
-  onClick={clearFilters}
->
-  { "Clear Filters"}
-</button>
-              </Card.Body>
-            </Card>
-          </Col>
+        </div>
+      </div>
+
+      <hr />
+
+      {/* SORTING */}
+      <div className="filter-section">
+        <h6 className="filter-heading">📊 Sort Products</h6>
+
+        <Form.Select
+          className="mt-2"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+        >
+          <option value="">Select</option>
+          <option value="newest">Newest</option>
+          <option value="priceLowHigh">Price Low → High</option>
+          <option value="priceHighLow">Price High → Low</option>
+        </Form.Select>
+      </div>
+
+      <hr />
+
+      {/* AVAILABILITY */}
+      <div className="filter-section">
+
+        <Form.Check
+          type="switch"
+          id="availability-switch"
+          label="Only Show In Stock"
+          checked={availability}
+          onChange={(e) => setAvailability(e.target.checked)}
+        />
+
+      </div>
+
+      <hr />
+
+      {/* CATEGORY */}
+      <div className="filter-section">
+
+        <h6 className="filter-heading">📂 Categories</h6>
+
+        <CategoryAccordion
+          categories={categories}
+          selectedCategoryIds={selectedCategoryIds}
+          handleCategoryToggle={(id) => {
+            setSelectedCategoryIds([String(id)]);
+            setSelectedSubCategoryIds([]);
+            navigate(`/productlist/${id}`);
+          }}
+          selectedSubCategoryIds={selectedSubCategoryIds}
+          handleSubCategoryToggle={(subId) => {
+
+            setSelectedSubCategoryIds((prev) => {
+              const sid = String(subId);
+
+              const newList = prev.includes(sid)
+                ? prev.filter((x) => x !== sid)
+                : [...prev, sid];
+
+              navigate(
+                `/productlist/${selectedCategoryIds[0]}/${newList.join(",")}`
+              );
+
+              return newList;
+            });
+
+          }}
+          lang={i18n.language}
+        />
+
+      </div>
+
+      <hr />
+
+      {/* CLEAR FILTER */}
+      <Button
+        variant="danger"
+        className="w-100 clear-filter-btn"
+        onClick={clearFilters}
+      >
+        Clear Filters
+      </Button>
+
+    </Card.Body>
+  </Card>
+</Col>
 
           {/* Products */}
           <Col md={9}>

@@ -802,6 +802,8 @@ const demographyDistrictId = safeDemography?.demographyId;
     e.preventDefault();
     if (!activeRow || !decision) return;
 
+    setActionModalOpen(false);
+
     const result = await Swal.fire({
       title: "Confirm Status Update",
       text: "You are about to update the status of this SHG product. This change may not be reversible. Do you want to proceed?",

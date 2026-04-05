@@ -12,12 +12,10 @@ import { usePaginatedData } from "../../../hooks/usePaginatedData";
 
 import {
   fetchInventorySummaryReport,
+   
 } from "../../../services/inventorySummaryReportService";
-
+import { fetchFinancialYears } from "../../../services/shgRegistrationReportService";
 /** ---------------- Static Financial Years ---------------- */
-const financialYears = [
-  { label: "2025-26", value: "1" },
-];
 
 /** ---------------- Map API → Table ---------------- */
 const mapApiItemToRow = (item) => ({
@@ -32,12 +30,20 @@ const mapApiItemToRow = (item) => ({
 /** ======================================================== */
 const InventorySummaryReport = () => {
   const firstRun = useRef(true);
-
+const [financialYears, setFinancialYears] = useState([]);
   /** ---------------- Filters ---------------- */
   const [filterFy, setFilterFy] = useState(null);
   const [filterWarehouse, setFilterWarehouse] = useState("");
   const [debouncedWarehouse, setDebouncedWarehouse] = useState("");
 
+  useEffect(() => {
+  const loadFy = async () => {
+    const fyList = await fetchFinancialYears();
+    setFinancialYears(fyList);
+  };
+
+  loadFy();
+}, []);
   /** ---------------- Debounce Warehouse Input ---------------- */
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -141,23 +147,24 @@ const InventorySummaryReport = () => {
 
   /** ---------------- Filter Config ---------------- */
   const filterConfig = useMemo(
-    () => ({
-      fy: {
-        label: "Financial Year",
-        type: "dropdown",
-        options: financialYears,
-        value: filterFy,
-        onChange: setFilterFy,
-      },
-      warehouse: {
-        label: "Warehouse Name",
-        type: "text",
-        value: filterWarehouse,        // 👈 raw input
-        onChange: setFilterWarehouse,  // 👈 debounce handled separately
-      },
-    }),
-    [filterFy, filterWarehouse]
-  );
+  () => ({
+    fy: {
+      label: "Financial Year",
+      type: "dropdown",
+      options: financialYears,
+      value: filterFy,
+      onChange: setFilterFy,
+    },
+    warehouse: {
+      label: "Warehouse Name",
+      type: "text",
+      value: filterWarehouse,
+      onChange: setFilterWarehouse,
+     
+    },
+  }),
+  [financialYears, filterFy, filterWarehouse]   // 👈 add this
+);
 
   /** ---------------- UI ---------------- */
   return (

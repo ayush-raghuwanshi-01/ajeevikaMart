@@ -148,7 +148,7 @@ const columns = useMemo(
       render: (row) =>
         warehouseLabel(row.warehouseId, row.warehouseName),
     },
-    { header: "Qty", accessor: "quantityAvailable" },
+    { header: "Available Qty", accessor: "quantityAvailable" },
     { header: "Min Qty", accessor: "minQuantity" },
     { header: "Max Qty", accessor: "maxQuantity" },
    // { header: "MSP", accessor: "msp" },

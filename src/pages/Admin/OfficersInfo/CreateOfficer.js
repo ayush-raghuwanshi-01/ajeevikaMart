@@ -328,10 +328,10 @@ function CreateOfficer() {
       office:
         userType === "department" || userType === "warehouse"
           ? {
-              officeId: Number(selectedOffice?.value),
-              demographyId: Number(user?.demography?.demoGraphyId || 1),
-              subDepartmentId: 2,
-            }
+            officeId: Number(selectedOffice?.value),
+            demographyId: Number(user?.demography?.demoGraphyId || 1),
+            subDepartmentId: 2,
+          }
           : null,
     };
 
@@ -353,27 +353,69 @@ function CreateOfficer() {
 
     setSubmitted(true);
 
+    // try {
+    //   const response = await dispatch(addDepartmentUser(newOfficer)).unwrap();
+    //   if (response?.successMessage) {
+    //     toast.success(response.successMessage);
+    //     setServerMessage(response.successMessage);
+    //     setServerVariant("success");
+    //     setTimeout(() => {
+    //       resetForm();
+    //       setSelectedWarehouse("");
+    //     }, 2000);
+    //     navigate("/admin/viewMyDepartmentUser");
+    //   } else if (response?.errorMessage) {
+    //     setServerMessage(response.errorMessage);
+    //     setServerVariant("danger");
+    //     setSubmitted(false);
+    //   }
+    // } catch (err) {
+
+    //   console.log("Error object:", err);
+
+    //   const errorMsg =
+    //     err?.errorMessage ||   // if backend sends directly
+    //     err?.message ||        // fallback
+    //     "Something went wrong! Please try again.";
+
+    //   toast.error(errorMsg);
+
+    //   setServerMessage(errorMsg);
+    //   setServerVariant("danger");
+    //   setSubmitted(false);
+    // }
+
     try {
       const response = await dispatch(addDepartmentUser(newOfficer)).unwrap();
-      if (response?.successMessage) {
-        toast.success(response.successMessage);
-        setServerMessage(response.successMessage);
-        setServerVariant("success");
-        setTimeout(() => {
-          resetForm();
-          setSelectedWarehouse("");
-        }, 2000);
-        navigate("/admin/viewMyDepartmentUser");
-      } else if (response?.errorMessage) {
-        setServerMessage(response.errorMessage);
-        setServerVariant("danger");
-        setSubmitted(false);
-      }
+
+      // ✅ SUCCESS ALWAYS HERE
+      toast.success(response?.successMessage || "User added successfully");
+
+      setServerMessage(response.successMessage);
+      setServerVariant("success");
+
+      setTimeout(() => {
+        resetForm();
+        setSelectedWarehouse("");
+      }, 2000);
+
+      navigate("/admin/viewMyDepartmentUser");
+
     } catch (err) {
-      setServerMessage("Something went wrong! Please try again.");
+      console.log("Error object:", err);
+
+      const errorMsg =
+        err?.errorMessage ||
+        err?.message ||
+        "Something went wrong! Please try again.";
+
+      toast.error(errorMsg);
+
+      setServerMessage(errorMsg);
       setServerVariant("danger");
       setSubmitted(false);
     }
+
   };
 
   return (

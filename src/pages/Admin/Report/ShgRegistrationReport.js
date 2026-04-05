@@ -47,25 +47,21 @@ const ShgRegistrationReport = () => {
   const [filterStatus, setFilterStatus] = useState("");
 
   /** ---------------- Load Districts + FY ---------------- */
-  useEffect(() => {
-    dispatch(fetchDistrictDemography())
-      .unwrap()
-      .then((res) =>
-        setDistrictList(
-          (res || []).map((d) => ({
-            label: d.demoGraphyNameEnglish,
-            value: d.demoGraphyId,
-          }))
-        )
-      );
-
-    setFyList(
-      fetchFinancialYears.map((fy) => ({
-        label: fy.year,
-        value: fy.id,
-      }))
+ useEffect(() => {
+  dispatch(fetchDistrictDemography())
+    .unwrap()
+    .then((res) =>
+      setDistrictList(
+        (res || []).map((d) => ({
+          label: d.demoGraphyNameEnglish,
+          value: d.demoGraphyId,
+        }))
+      )
     );
-  }, [dispatch]);
+
+  // 🔽 Dynamic FY load
+  fetchFinancialYears().then(setFyList);
+}, [dispatch]);
 
   /** ---------------- Load Blocks ---------------- */
   useEffect(() => {

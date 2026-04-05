@@ -288,42 +288,42 @@ const Shginformation = () => {
     setShowModal(true);
   };
 
-const fetchFullExportData = async () => {
-  try {
-    const res = await api.get(
-      "/department/viewSHGData", 
-      { withCredentials: true }
-    );
+  const fetchFullExportData = async () => {
+    try {
+      const res = await api.get(
+        "/department/viewSHGData",
+        { withCredentials: true }
+      );
 
-    const list = Array.isArray(res.data?.shgList)
-      ? res.data.shgList
-      : [];
+      const list = Array.isArray(res.data?.shgList)
+        ? res.data.shgList
+        : [];
 
-    return list.map((row) => ({
-      ...row,
-      statusText:
-        row.isApprovedByBlock === 2
-          ? "Rejected by Block"
-          : row.isApprovedByDistrict === 2
-          ? "Rejected by District"
-          : row.isApprovedByState === 2
-          ? "Rejected by State"
-          : row.isApprovedByState === 1
-          ? "Approved"
-          : row.isApprovedByDistrict === 1
-          ? "Approved by District / Pending at State"
-          : row.isApprovedByBlock === 1
-          ? "Approved by Block / Pending at District"
-          : "Pending at Block",
+      return list.map((row) => ({
+        ...row,
+        statusText:
+          row.isApprovedByBlock === 2
+            ? "Rejected by Block"
+            : row.isApprovedByDistrict === 2
+              ? "Rejected by District"
+              : row.isApprovedByState === 2
+                ? "Rejected by State"
+                : row.isApprovedByState === 1
+                  ? "Approved"
+                  : row.isApprovedByDistrict === 1
+                    ? "Approved by District / Pending at State"
+                    : row.isApprovedByBlock === 1
+                      ? "Approved by Block / Pending at District"
+                      : "Pending at Block",
 
-      remarkText: getLatestRemark(row),
-    }));
+        remarkText: getLatestRemark(row),
+      }));
 
-  } catch (error) {
-    console.error("Export fetch failed:", error);
-    return [];
-  }
-};
+    } catch (error) {
+      console.error("Export fetch failed:", error);
+      return [];
+    }
+  };
 
 
 
@@ -578,6 +578,7 @@ const fetchFullExportData = async () => {
     { label: "Bank Name", key: "bankName" },
     { label: "Account Number", key: "bankAccountNo" },
     { label: "Mobile", key: "regMobileNo" },
+    { label: "Alternate Mobile Number", key: "altMobileNo" },
     { label: "Status", key: "statusText" },
     { label: "Remark", key: "remarkText" },
   ];
@@ -674,6 +675,11 @@ const fetchFullExportData = async () => {
               setStatusFilter("All");
               setFilterDistrict("");
               setFilterBlock("");
+
+              if (userLevel === "STATE") {
+                setBlockList([]); // only clear for state user
+              }
+
             }}
           >
             Clear

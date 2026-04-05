@@ -18,6 +18,7 @@ import { getDistricts } from "../../services/demographyService";
 import { fetchSHGProductDetails } from "../../services/shgProductService";
 import { AuthContext } from "../../context/AuthContext";
 import DataTable from "../../components/Shared/AdminStyles/DataTable";
+import api from "../../services/api";
 const pinkTheme = {
   backgroundColor: "#ffe6f0",
   color: "#d63384",
@@ -95,9 +96,9 @@ export default function ViewInventory() {
     // } else if (r.productMasterId) {
     //   productName = `#${r.productMasterId}`;
     // }
-    if (shgMeta.sampleProductName) {
+    /*if (shgMeta.sampleProductName) {
       productName = shgMeta.sampleProductName;
-    }
+    }*/
 
     return {
       id: r.id,
@@ -113,8 +114,9 @@ export default function ViewInventory() {
       warehouseId: r.warehouseId,
       warehouseName: r.warehouseName,
       quantityAvailable: r.quantityAvailable,
-      minQuantity: r.minQuantity,
-      maxQuantity: r.maxQuantity,
+      warehouseName: r.warehouseName || det.warehouseName || "-", 
+      minQuantity: r.minQuantity ?? det.minQuantity ?? "-",       
+      maxQuantity: r.maxQuantity ?? det.maxQuantity ?? "-",
       msp: r.msp,
       discountPercent: r.discountPercent,
       salePrice: r.salePrice,
@@ -297,7 +299,8 @@ export default function ViewInventory() {
   const fetchList = async () => {
     setLoading(true);
     try {
-      const data = await httpGet("/api/inventory", {
+      //const data = await httpGet("/api/inventory", {
+      const response = await api.get("/api/inventory", {
         params: {
           districtId: defDistrictId || "",
           blockId: defBlockId || "",
@@ -307,6 +310,7 @@ export default function ViewInventory() {
           size,
         },
       });
+      const data = response.data;
       const content = Array.isArray(data?.content) ? data.content : [];
       setRows(content);
       setTotalPages(data?.totalPages || 0);
@@ -337,14 +341,15 @@ export default function ViewInventory() {
     let cancelled = false;
     (async () => {
       try {
-        const promises = rows.map((r) => httpGet(`/api/inventory/${r.id}`));
+        //const promises = rows.map((r) => httpGet(`/api/inventory/${r.id}`));
+        const promises = rows.map((r) => api.get(`/api/inventory/${r.id}`));
         const results = await Promise.allSettled(promises);
         const map = {};
         const shgFetches = [];
 
         results.forEach((pr, idx) => {
           if (pr.status !== "fulfilled" || !pr.value) return;
-          const d = pr.value;
+          const d = pr.value.data;
 
           // PMS image fallback (already FULL URL)
           const pmsId = d.productMappingId;
@@ -355,11 +360,17 @@ export default function ViewInventory() {
           // Backend se "/images/..." aa raha hai -> full URL bana do
           const invWithImages = {
             ...d,
-            imageUrl1: d.imageUrl1 ? buildImageUrl(d.imageUrl1) : pmsFallback,
+           /* imageUrl1: d.imageUrl1 ? buildImageUrl(d.imageUrl1) : pmsFallback,
             imageUrl2: buildImageUrl(d.imageUrl2),
             imageUrl3: buildImageUrl(d.imageUrl3),
             imageUrl4: buildImageUrl(d.imageUrl4),
-            imageUrl5: buildImageUrl(d.imageUrl5),
+            imageUrl5: buildImageUrl(d.imageUrl5),*/
+            imageUrl1: d.imageUrl1 ? buildImageUrl(d.imageUrl1) : pmsFallback,
+            imageUrl2: d.imageUrl2 ? buildImageUrl(d.imageUrl2) : "",
+            imageUrl3: d.imageUrl3 ? buildImageUrl(d.imageUrl3) : "",
+            imageUrl4: d.imageUrl4 ? buildImageUrl(d.imageUrl4) : "",
+            imageUrl5: d.imageUrl5 ? buildImageUrl(d.imageUrl5) : "",
+            warehouseName: d.wareHouseName || d.warehouseName || "", 
           };
 
           map[rows[idx].id] = invWithImages;

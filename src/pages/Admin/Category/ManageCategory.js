@@ -40,8 +40,8 @@ const ManageCategory = () => {
   const [refreshFlag, setRefreshFlag] = useState(0);
   const firstRun = useRef(true);
 
-  
- 
+
+
 
   /** Fetch paginated categories */
   const fetchCategoriesApi = useCallback(
@@ -68,16 +68,18 @@ const ManageCategory = () => {
 
   /** Fetch full export data */
   const fetchFullExportApi = useCallback(async ({ filters } = {}) => {
+    console.log("EXPORT FILTERS:", filters);
     const params = {
       search: "",
       sortField: "categoryName",
       sortOrder: "asc",
       page: 1,
       pageSize: 1000000,
-      status: safe(() => filters?.categorySubCategory, ""),
+      parentId: safe(() => filters?.categorySubCategory, ""),
       isEnabled: safe(() => filters?.isEnabled, ""),
     };
 
+    console.log("EXPORT PARAMS:", params);
     const response = await dispatch(fetchAllCategories(params)).unwrap();
     return (response || []).map(mapApiItemToRow);
   }, [dispatch]);
@@ -167,18 +169,39 @@ const ManageCategory = () => {
         value: safe(() => filters.categorySubCategory, ""),
         onChange: (val) => setFilters((prev) => ({ ...prev, categorySubCategory: val })),
       },
-   
+
     }),
     [filters, setFilters]
   );
+
+  const fetchFullDataWithFilters = useCallback(async () => {
+  console.log("EXPORT FILTERS:", filters);
+
+  const params = {
+    search: search || "",
+    sortField: sortField || "categoryName",
+    sortOrder: sortOrder || "asc",
+    page: 1,
+    pageSize: 1000000,
+
+    parentId: filters?.categorySubCategory || "",
+    isEnabled: filters?.isEnabled || "",
+  };
+
+  console.log("EXPORT PARAMS:", params);
+
+  const response = await dispatch(fetchAllCategories(params)).unwrap();
+
+  return (response || []).map(mapApiItemToRow);
+}, [filters, search, sortField, sortOrder, dispatch]);
 
   return (
     <div className="pink-box p-4 rounded shadow-sm">
       <SectionHeader title="Manage Product Category" />
 
-<div className="d-flex justify-content-end align-items-center mb-3">
+      <div className="d-flex justify-content-end align-items-center mb-3">
 
-</div>
+      </div>
 
       <DataTable
         config={{
@@ -198,7 +221,8 @@ const ManageCategory = () => {
           setCurrentPage,
           totalRecords,
           loading,
-          fetchFullData,
+          //fetchFullData,
+           fetchFullData: fetchFullDataWithFilters,
           filterableColumns: ["categorySubCategory"],
           addButton: {
             label: "Add Category",
@@ -208,7 +232,6 @@ const ManageCategory = () => {
         export={{
           mapping: exportMapping,
           fileName: "Category_List",
-          fetchFullData,
         }}
       />
     </div>

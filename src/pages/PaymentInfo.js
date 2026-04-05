@@ -12,6 +12,8 @@ const PaymentInfo = () => {
   const location = useLocation();
 
    const selectedAddressId = location.state?.selectedAddressId || null;
+   const isBuyNow = location.state?.isBuyNow || false;      
+   const buyNowItem = location.state?.buyNowItem || null;    
 
    console.log("selectedAddressId ::", selectedAddressId);
 
@@ -75,7 +77,7 @@ const PaymentInfo = () => {
               </Button>
         } */}
 
-              <UniPayButton orderId={order?.orderId} disabled={!order?.orderId} selectedAddressId={selectedAddressId} />
+              <UniPayButton orderId={order?.orderId} disabled={!order?.orderId} selectedAddressId={selectedAddressId} isBuyNow={isBuyNow} buyNowItem={buyNowItem} />
             </div>
           </Card>
         </Col>

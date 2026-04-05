@@ -21,7 +21,7 @@ import { useDispatch } from "react-redux";
 import { useParams, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
-import { addToCart } from "../store/cartSlice"; // use your slice
+import { addToCart,clearCart } from "../store/cartSlice"; // use your slice
 
 import { useTranslation } from "react-i18next";
 
@@ -158,8 +158,7 @@ function ProductDetails() {
         quantityAvailable: inventory.quantityAvailable,
 
         images,
-        description: inventory.description,
-         attributes: inventory.attributes || [], 
+        description: master.metaDescription,
         specifications: master.specifications || null,
 
         rating: inventory.avgRating || 0,
@@ -192,12 +191,43 @@ function ProductDetails() {
     e.stopPropagation();
     addToCartHandler();
   };
-const handleBuyNowClick = (e) => {
+
+
+ const handleBuyNowClick = (e) => {
   e.stopPropagation();
-  addToCartHandler(true); // 🔥 true = redirect to cart
+
+  const buyNowItem = {
+    id: product.inventoryId, // must match slice id
+    name:
+      lang === "hi" && product.product_name_hindi
+        ? product.product_name_hindi
+        : product.product_name,
+
+    price: product.salePrice,
+    image: product.images?.[0] || "",
+    quantity: 1,
+
+    cartId: null, // because it is not in backend cart
+
+    // GST default
+    cgst: 0,
+    sgst: 0,
+    igst: 0,
+    gstCgstAmount: 0,
+    gstSgstAmount: 0,
+    gstIgstAmount: 0,
+    gstTotalAmount: 0,
+
+    availableQty: product.quantityAvailable,
+  };
+
+  navigate("/cart?buyNow=true", {
+    state: { buyNowItem },
+  });
 };
 
-  const addToCartHandler = async (redirectToCart = false) => {
+
+const addToCartHandler = async (redirectTo = null) => {
   if (!product) return;
 
   const cartItem = {
@@ -218,9 +248,12 @@ const handleBuyNowClick = (e) => {
   if (!isLoggedIn) {
     dispatch(addToCart(cartItem));
 
-    if (redirectToCart) {
-      navigate("/cart"); // ✅ BUY NOW
-    } else {
+   if (redirectTo === "payment") {
+  dispatch(clearCart()); // optional but recommended
+  dispatch(addToCart(cartItem));
+  navigate("/cart?buyNow=true");
+  return;
+} else {
       Swal.fire({
         icon: "success",
         title: "Added to Cart",
@@ -243,9 +276,12 @@ const handleBuyNowClick = (e) => {
     if (status) {
       dispatch(addToCart(data));
 
-      if (redirectToCart) {
-        navigate("/cart"); // ✅ BUY NOW
-      } else {
+      if (redirectTo === "payment") {
+  dispatch(clearCart()); // optional but recommended
+  dispatch(addToCart(cartItem));
+  navigate("/cart?buyNow=true");
+  return;
+} else {
         Swal.fire({
           icon: "success",
           title: "Added to Cart",
@@ -260,9 +296,12 @@ const handleBuyNowClick = (e) => {
     // 🔹 Offline fallback
     dispatch(addToCart(cartItem));
 
-    if (redirectToCart) {
-      navigate("/cart");
-    } else {
+   if (redirectTo === "payment") {
+  dispatch(clearCart()); // optional but recommended
+  dispatch(addToCart(cartItem));
+  navigate("/cart?buyNow=true");
+  return;
+} else {
       toast.info("🛒 Added to cart (Offline)");
     }
   }
@@ -440,25 +479,18 @@ const handleBuyNowClick = (e) => {
                 <p>{product.description || "No description available."}</p>
               </Tab>
               <Tab className="text-dark" eventKey="specs" title={t("common.specifications")}>
-           {product.attributes?.length > 0 ? (
-  <Card className="border-0 shadow-sm">
-    <Card.Body>
-      {product.attributes.map((attr, index) => (
-        <Row key={index} className="py-2 border-bottom">
-          <Col md={5} className="fw-semibold text-secondary">
-            {attr.attributeName}
-          </Col>
-
-          <Col md={7} className="text-dark">
-            {attr.attributeValue}
-          </Col>
-        </Row>
-      ))}
-    </Card.Body>
-  </Card>
-) : (
-  <p>No specifications available.</p>
-)}
+                {product.specifications ? (
+                  <ul>
+                    {Object.entries(product.specifications).map(([key, value]) => (
+                      <li key={key}>
+                        <strong>{key.charAt(0).toUpperCase() + key.slice(1)}:</strong>{" "}
+                        {value}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No specifications available.</p>
+                )}
               </Tab>
               <Tab eventKey="reviews" title={t("common.review")}>
                 <Card className="p-3 shadow-sm border-0 rounded-4">

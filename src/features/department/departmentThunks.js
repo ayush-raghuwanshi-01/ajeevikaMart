@@ -74,6 +74,12 @@ export const addDepartmentUser = createAsyncThunk(
   async (userData, thunkAPI) => {
     try {
       const response = await apiAddUser(userData);
+
+      // HANDLE BACKEND ERROR RESPONSE
+      if (response?.errorMessage) {
+        return thunkAPI.rejectWithValue(response);
+      }
+
       return response; // response contains successMessage / errorMessage
     } catch (err) {
       return thunkAPI.rejectWithValue(err);

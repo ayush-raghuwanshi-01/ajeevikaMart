@@ -111,6 +111,17 @@ export const fetchAllShgForExport = async (options = {}) => {
 };
 
 /** Financial Years (static for now) */
-export const fetchFinancialYears = [
-  { id: "1", year: "2025-26" }
-];
+const API_FY = `${BASE}/api/financial-year/list`;
+
+export const fetchFinancialYears = async () => {
+  try {
+    const { data } = await api.get(API_FY, { withCredentials: true });
+    return (data || []).map((fy) => ({
+      label: fy.year || fy.financialYear,
+      value: fy.id || fy.financialYearId,
+    }));
+  } catch (e) {
+    console.error("FY fetch error", e);
+    return [];
+  }
+};

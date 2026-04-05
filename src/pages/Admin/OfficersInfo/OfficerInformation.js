@@ -349,8 +349,8 @@ const OfficerInformation = () => {
   const exportMapping = [
     { label: "District", key: "district" },
     { label: "Block", key: "block" },
-    { label: "Local Body", key: "localBody" },
-    { label: "Educational Block", key: "educationalBlock" },
+    // { label: "Local Body", key: "localBody" },
+    // { label: "Educational Block", key: "educationalBlock" },
     { label: "Username", key: "username" },
     { label: "Name", key: "name" },
     { label: "Email ID", key: "email" },

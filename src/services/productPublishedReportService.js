@@ -19,12 +19,25 @@ export const productMemberTypes = [
   { id: "Individual", name: "Individual" },
   { id: "Group", name: "Group" },
 ];
+const API_FINANCIAL_YEARS = `${BASE}/api/financial-year/list`;
 
-/** Financial Years (static for now) */
-export const fetchFinancialYears = [
-  { id: "1", year: "2025-26" },
-];
+export const fetchFinancialYears = async () => {
+  try {
+    const { data } = await api.get(API_FINANCIAL_YEARS, {
+      withCredentials: true,
+    });
 
+    return Array.isArray(data)
+      ? data.map((fy) => ({
+          id: fy.id,
+          year: fy.financialYear,
+        }))
+      : [];
+  } catch (err) {
+    console.error("Fetch Financial Years Error:", err);
+    return [];
+  }
+};
 /** Normalize Product row */
 const normalizeProductRow = (row) => ({
   productId: row.productId || "-",

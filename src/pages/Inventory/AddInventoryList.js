@@ -368,36 +368,36 @@ function AddInventoryList() {
   //     setLoading(false);
   //   }
   // };
-const fetchList = async () => {
-  setLoading(true);
+  const fetchList = async () => {
+    setLoading(true);
 
-  try {
-    const categoryCsv = buildCategoryCsv();
+    try {
+      const categoryCsv = buildCategoryCsv();
 
-    const { list, totalRecords } = await fetchSHGProductDetails({
-      categoryCsv,
-      search: search.trim(),
-      district: districtId || "",
-      minLimit: page * size,
-      maxLimit: size,
-    });
+      const { list, totalRecords } = await fetchSHGProductDetails({
+        categoryCsv,
+        search: search.trim(),
+        district: districtId || "",
+        minLimit: page * size,
+        maxLimit: size,
+      });
 
-    const mappedRows = Array.isArray(list)
-      ? list.map(mapInventoryToRow)
-      : [];
+      const mappedRows = Array.isArray(list)
+        ? list.map(mapInventoryToRow)
+        : [];
 
-    setRows(mappedRows);
-    checkPmsIdsExist(mappedRows);
+      setRows(mappedRows);
+      checkPmsIdsExist(mappedRows);
 
-    setTotalElements(totalRecords || 0);
-  } catch (e) {
-    console.error("Fetch SHG product details failed", e);
-    setRows([]);
-    setTotalElements(0);
-  } finally {
-    setLoading(false);
-  }
-};
+      setTotalElements(totalRecords || 0);
+    } catch (e) {
+      console.error("Fetch SHG product details failed", e);
+      setRows([]);
+      setTotalElements(0);
+    } finally {
+      setLoading(false);
+    }
+  };
 
 
 
@@ -407,9 +407,9 @@ const fetchList = async () => {
   //   // eslint-disable-next-line react-hooks/exhaustive-deps
   // }, [page, categoryId, subCategoryId, districtId]);
 
-useEffect(() => {
-  fetchList();
-}, [page, size, categoryId, subCategoryId, districtId]);
+  useEffect(() => {
+    fetchList();
+  }, [page, size, categoryId, subCategoryId, districtId, search]);
 
   // --------------- RENDER ---------------
   return (
@@ -529,11 +529,24 @@ useEffect(() => {
         </Col>
 
         <Col md={3} className="mt-2">
-          <Button
+          {/* <Button
             variant="outline-danger"
             onClick={() => {
               fetchList();
 
+            }}
+          >
+            Clear Filters
+          </Button> */}
+          <Button
+            variant="outline-danger"
+            onClick={() => {
+              setCategoryId("");
+              setSubCategoryId("");
+              setDistrictId("");
+              setSearch("");
+
+              setPage(0); //  important for refresh
             }}
           >
             Clear Filters

@@ -11,6 +11,7 @@ const BASE_URL = `${process.env.REACT_APP_API_URL}`;
 const API_ENDPOINTS = {
   DEPARTMENT: "/admin1/admin_dashboard",
   SHG: "/admin1/shg/dashboard",
+  WAREHOUSE: "/admin1/warehouse/sales_report"
 };
 // Chart data
 
@@ -78,6 +79,7 @@ const [cancelCount, setCancelCount] = useState(0);
 const [returnCount, setReturnCount] = useState(0);
 const [loading, setLoading] = useState(true);
 const [error, setError] = useState(null);
+const [totalShg, setTotalShg] = useState(0);
 useEffect(() => {
   if (!role) return;
 
@@ -102,7 +104,7 @@ setError(null);
       setTotalOrders(data.conversionStats?.["Order Placed"] || 0);
       setCancelCount(data.conversionStats?.["Cancel Order"] || 0);
       setReturnCount(data.conversionStats?.["Return Order"] || 0);
-
+setTotalShg(data.totalShg || 0);
       /* ===== Bar Chart ===== */
       setBarData(
         (data.districtProductCounts || []).map(d => ({
@@ -149,7 +151,8 @@ setError(null);
   <p className="text-muted">Overview of sales & orders</p>
 </div>
 <Row className="mb-4">
-  <Col md={3}>
+  
+   <Col md={3}>
     <StatCard
       icon="₹"
       iconBg="bg-purple"
@@ -157,9 +160,9 @@ setError(null);
       statusVariant="secondary"
       title="Total Sale"
      value={`₹${totalSale.toLocaleString("en-IN")}`}
-      subtitle="Overall sales till date"
-      trend="12% from last month"
-      trendType="up"
+    //  subtitle="Overall sales till date"
+    //  trend="12% from last month"
+     // trendType="up"
     />
   </Col>
 
@@ -171,9 +174,9 @@ setError(null);
       statusVariant="success"
       title="Total Orders"
     value={totalOrders.toLocaleString("en-IN")}
-      subtitle="Completed orders"
-      trend="8% from last month"
-      trendType="up"
+      // subtitle="Completed orders"
+      // trend="8% from last month"
+     // trendType="up"
     />
     
   </Col>
@@ -186,9 +189,9 @@ setError(null);
       statusVariant="warning"
       title="Cancelled Orders"
    value={cancelCount.toLocaleString("en-IN")}
-      subtitle="Orders cancelled by users"
-      trend="15% from last month"
-      trendType="down"
+      // subtitle="Orders cancelled by users"
+      // trend="15% from last month"
+      // trendType="down"
     />
     
   </Col>
@@ -201,12 +204,25 @@ setError(null);
       statusVariant="danger"
       title="Returned Orders"
       value={returnCount.toLocaleString("en-IN")}
-      subtitle="Orders returned"
-      trend="5% from last month"
-      trendType="down"
+      // subtitle="Orders returned"
+      // trend="5% from last month"
+      // trendType="down"
     />
   
   </Col>
+
+  {role !== "ROLE_SHG" && (
+ <Col md={3} className="mt-4">
+    <StatCard
+      icon="👥"
+      iconBg="bg-blue"
+      status="Groups"
+      statusVariant="primary"
+      title="Total SHGs"
+      value={totalShg.toLocaleString("en-IN")}
+    />
+  </Col>
+)}
 </Row>
 
 
@@ -338,6 +354,17 @@ setError(null);
 
 
      {role === "ROLE_SHG" && (
+  <Row>
+    <Col md={12}>
+      <Card className="p-3 mb-4">
+        <h6 className="mb-3">Conversion rate by order status</h6>
+        <ConversionChart data={areaData} />
+      </Card>
+    </Col>
+  </Row>
+)}
+
+{role === "ROLE_WAREHOUSE" && (
   <Row>
     <Col md={12}>
       <Card className="p-3 mb-4">

@@ -4,10 +4,20 @@ const BASE = process.env.REACT_APP_API_URL || "";
 
 // Main Product Request API
 //const API_PRODUCT_LIST = `${BASE}/department/fetchProductReqListUser`;
-const API_PRODUCT_LIST = `${BASE}/api/orders/getAllOrders`;
+//const API_PRODUCT_LIST = `${BASE}/api/orders/getAllOrders`;
+const API_ALL_ORDERS = `${BASE}/api/orders/getAllOrders`;
+const API_WAREHOUSE_ORDERS = `${BASE}/api/orders/getAllOrderItems`;
 
 //Action
 const ACTION_URL = `${BASE}/department/updateRequirementList`;
+
+const getUserFromStorage = () => {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "{}");
+  } catch {
+    return {};
+  }
+};
 
 /** Normalize DataTables response */
 const normalizeResponse = (resp) => ({
@@ -30,6 +40,11 @@ const buildParams = ({
   block = "",
   localbody = "",
 } = {}) => {
+  const user = getUserFromStorage();
+
+  console.log("localStorage user:", user);
+  console.log("userId:", user?.userId);
+  console.log("role:", user?.role);
   const iDisplayStart = (page - 1) * pageSize;
   const iDisplayLength = pageSize;
 
@@ -47,6 +62,8 @@ const buildParams = ({
     status,
     orderStatus,
     itemStatus,
+    userId: user?.userId,     
+    role: user?.role,
     district,
     block,
     localbody,
@@ -63,15 +80,26 @@ const buildParams = ({
 
   return params;
 };
+/**
+ * Pick correct API URL based on role
+ */
+const getApiUrl = () => {
+  const user = getUserFromStorage();
+  const role = user?.role || "";
+  return role === "ROLE_WAREHOUSE" ? API_WAREHOUSE_ORDERS : API_ALL_ORDERS;
+};
 
 /**
- * Fetch paginated Purchase Product List
+ * Fetch paginated list
  */
 export const fetchPurchaseProductList = async (options = {}) => {
   const params = buildParams(options);
+  const url = getApiUrl();
+
+  console.log("Calling API:", url);
 
   try {
-    const { data } = await api.get(API_PRODUCT_LIST, {
+    const { data } = await api.get(url, {
       params,
       withCredentials: true,
     });
@@ -86,7 +114,6 @@ export const fetchPurchaseProductList = async (options = {}) => {
  * Fetch Full Data for Export
  */
 export const fetchPurchaseProductListFull = async (options = {}) => {
-  // Fetch only total count first
   const first = await fetchPurchaseProductList({
     ...options,
     page: 1,
@@ -96,7 +123,6 @@ export const fetchPurchaseProductListFull = async (options = {}) => {
   const total = first.totalRecords || 0;
   if (total === 0) return [];
 
-  // Fetch all rows
   const full = await fetchPurchaseProductList({
     ...options,
     page: 1,
@@ -109,5 +135,4 @@ export const fetchPurchaseProductListFull = async (options = {}) => {
 export default {
   fetchPurchaseProductList,
   fetchPurchaseProductListFull,
-  // updateRequirementList
 };

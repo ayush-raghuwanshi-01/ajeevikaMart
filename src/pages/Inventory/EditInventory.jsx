@@ -21,6 +21,8 @@ import { toast } from "react-toastify";
 const pink = { borderColor: "#d63384" };
 const API_BASE = process.env.REACT_APP_API_URL;
 
+
+
 const num = (v) =>
   v === "" || v === null || v === undefined ? null : Number(v);
 
@@ -42,6 +44,8 @@ export default function EditInventory() {
   const [images, setImages] = useState([null, null, null, null, null]);
   const [replaceImage, setReplaceImage] = useState([false, false, false, false, false]);
   const [originalImages, setOriginalImages] = useState([null, null, null, null, null]);
+
+  const [originalValues, setOriginalValues] = useState({});
 
   /* ---------------- FORM MODEL ---------------- */
   const [model, setModel] = useState({
@@ -69,59 +73,59 @@ export default function EditInventory() {
 
   const setField = (k, v) => setModel((m) => ({ ...m, [k]: v }));
 
-const priceBreakup = useMemo(() => {
-  const mrp = Number(model.mrp);
-  const discountPercent = Number(model.discountPercent);
-  const sgst = Number(model.gstSgstPercent);
-  const cgst = Number(model.gstCgstPercent);
-  const igst = Number(model.gstIgstPercent);
+  const priceBreakup = useMemo(() => {
+    const mrp = Number(model.mrp);
+    const discountPercent = Number(model.discountPercent);
+    const sgst = Number(model.gstSgstPercent);
+    const cgst = Number(model.gstCgstPercent);
+    const igst = Number(model.gstIgstPercent);
 
-  if (isNaN(mrp) || mrp <= 0) {
+    if (isNaN(mrp) || mrp <= 0) {
+      return {
+        discountAmount: 0,
+        basePrice: 0,
+        sgstAmount: 0,
+        cgstAmount: 0,
+        igstAmount: 0,
+        totalGstAmount: 0,
+        salePrice: 0,
+      };
+    }
+
+    // 1️⃣ GST on MRP
+    const sgstAmount = sgst ? round2((mrp * sgst) / 100) : 0;
+    const cgstAmount = cgst ? round2((mrp * cgst) / 100) : 0;
+    const igstAmount = igst ? round2((mrp * igst) / 100) : 0;
+
+    const totalGstAmount = round2(sgstAmount + cgstAmount);
+
+    // 2️⃣ MRP + GST
+    const priceWithGst = round2(mrp + totalGstAmount);
+
+    // 3️⃣ Discount on (MRP + GST)
+    const discountAmount = discountPercent
+      ? round2((priceWithGst * discountPercent) / 100)
+      : 0;
+
+    // 4️⃣ Final Sale Price
+    const salePrice = round2(priceWithGst - discountAmount);
+
     return {
-      discountAmount: 0,
-      basePrice: 0,
-      sgstAmount: 0,
-      cgstAmount: 0,
-      igstAmount: 0,
-      totalGstAmount: 0,
-      salePrice: 0,
+      discountAmount,
+      basePrice: priceWithGst, // renamed meaning: MRP + GST
+      sgstAmount,
+      cgstAmount,
+      igstAmount,
+      totalGstAmount,
+      salePrice,
     };
-  }
-
-  // 1️⃣ GST on MRP
-  const sgstAmount = sgst ? round2((mrp * sgst) / 100) : 0;
-  const cgstAmount = cgst ? round2((mrp * cgst) / 100) : 0;
-  const igstAmount = igst ? round2((mrp * igst) / 100) : 0;
-
-  const totalGstAmount = round2(sgstAmount + cgstAmount);
-
-  // 2️⃣ MRP + GST
-  const priceWithGst = round2(mrp + totalGstAmount);
-
-  // 3️⃣ Discount on (MRP + GST)
-  const discountAmount = discountPercent
-    ? round2((priceWithGst * discountPercent) / 100)
-    : 0;
-
-  // 4️⃣ Final Sale Price
-  const salePrice = round2(priceWithGst - discountAmount);
-
-  return {
-    discountAmount,
-    basePrice: priceWithGst, // renamed meaning: MRP + GST
-    sgstAmount,
-    cgstAmount,
-    igstAmount,
-    totalGstAmount,
-    salePrice,
-  };
-}, [
-  model.mrp,
-  model.discountPercent,
-  model.gstSgstPercent,
-  model.gstCgstPercent,
-  model.gstIgstPercent,
-]);
+  }, [
+    model.mrp,
+    model.discountPercent,
+    model.gstSgstPercent,
+    model.gstCgstPercent,
+    model.gstIgstPercent,
+  ]);
 
 
   useEffect(() => {
@@ -219,6 +223,11 @@ const priceBreakup = useMemo(() => {
             : null
         );
 
+        setOriginalValues({
+          mrp: res.mrp ?? "",
+          quantityAvailable: res.quantityAvailable ?? "",
+          discountPercent: res.discountPercent ?? "",
+        });
 
         setImages(imgs);
         setOriginalImages(imgs);
@@ -228,6 +237,7 @@ const priceBreakup = useMemo(() => {
         setLoading(false);
       }
     };
+
 
     loadInventory();
   }, [pmsId]);
@@ -434,29 +444,44 @@ const priceBreakup = useMemo(() => {
         receivedQuantity: Number(model.quantityAvailable),
       };
 
-      try {
-        const receiptResp = await createReceipt(receiptPayload);
+      const isMrpChanged =
+        Number(model.mrp || 0) !== Number(originalValues.mrp || 0);
 
-         // backend returns List<ReceiptResponseDto>
-        const receiptNo =
-          receiptResp?.[0]?.receiptNo ||
-          receiptResp?.data?.[0]?.receiptNo;
+      const isQtyChanged =
+        Number(model.quantityAvailable || 0) !== Number(originalValues.quantityAvailable || 0);
 
-        if (!receiptNo) {
-          throw new Error("Receipt number not returned");
+      const isDiscountChanged =
+        Number(model.discountPercent || 0) !== Number(originalValues.discountPercent || 0);
+
+      const shouldCreateReceipt =
+        isMrpChanged || isQtyChanged || isDiscountChanged;
+        
+      if (shouldCreateReceipt) {
+        try {
+          const receiptResp = await createReceipt(receiptPayload);
+
+          const receiptNo =
+            receiptResp?.[0]?.receiptNo ||
+            receiptResp?.data?.[0]?.receiptNo;
+
+          if (!receiptNo) {
+            throw new Error("Receipt number not returned");
+          }
+
+          navigate(`/admin/receipt/ShowReceiptPdf/${receiptNo}`, {
+            state: { backTo: "/admin/viewinventory" },
+          });
+
+        } catch (receiptError) {
+          toast.error("Receipt creation failed");
+          console.error("Receipt creation failed:", receiptError);
         }
-
-
-        navigate(`/admin/receipt/ShowReceiptPdf/${receiptNo}`, {
-          state: { backTo: "/admin/viewinventory" }
-        });
-      } catch (receiptError) {
-        toast.error("Receipt creation failed")
-        console.error("Receipt creation failed:", receiptError);
+      } else {
+        console.log("No changes → Skipping receipt API");
       }
 
-      alert("Inventory updated successfully");
-     
+    toast.success("Inventory updated successfully");
+
     } catch (e) {
       alert("Update failed");
     } finally {
@@ -539,7 +564,7 @@ const priceBreakup = useMemo(() => {
               <Form.Control value={model.hsnCode || "NA"} disabled />
             </Col>
 
-             <Col md={4}>
+            <Col md={4}>
               <Form.Label> Total Quantity</Form.Label>
               <Form.Control value={model.quantityAvailable}
                 onChange={(e) => setField("quantityAvailable", e.target.value)} />
@@ -578,13 +603,13 @@ const priceBreakup = useMemo(() => {
                       <Form.Label>
                         GST SGST % <span className="text-danger">*</span>
                       </Form.Label>
-                    <Form.Control
-  type="number"
-  step="0.01"
-  value={model.gstSgstPercent}
-  disabled
-  style={pink}
-/>
+                      <Form.Control
+                        type="number"
+                        step="0.01"
+                        value={model.gstSgstPercent}
+                        disabled
+                        style={pink}
+                      />
 
                       <Form.Control.Feedback type="invalid">
 
@@ -751,7 +776,7 @@ const priceBreakup = useMemo(() => {
             </Col>
 
 
-           
+
           </Row>
 
           {gstError && (
