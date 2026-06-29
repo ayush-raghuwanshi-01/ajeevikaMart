@@ -362,7 +362,7 @@ const OfficerInformation = () => {
 
   return (
     <div className="pink-box p-4 rounded shadow-sm">
-      <SectionHeader title="Department Officers Information" />
+      <SectionHeader title="Officers Information" />
 
       <DataTable
         config={{

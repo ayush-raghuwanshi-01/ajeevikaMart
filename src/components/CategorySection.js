@@ -43,7 +43,6 @@ function CategorySection() {
     const fetchCategories = async () => {
       try {
         const data = await getCategories();
-        console.log("Fetched categories:", data);
 
         // ✅ Limit to first 8 categories only
         const limitedData = Array.isArray(data) ? data.slice(0, 8) : [];

@@ -49,6 +49,44 @@ export default function FaqManagement() {
   const [errors, setErrors] = useState({});
   const BASE_PATH = "/home";
 
+  //test
+  const [samagraId, setSamagraId] = useState("");
+const [samagraData, setSamagraData] = useState(null);
+const [samagraLoading, setSamagraLoading] = useState(false);
+
+const fetchSamagraData = async () => {
+  if (!samagraId) {
+    triggerAlert("Please enter Samagra ID", "danger");
+    return;
+  }
+
+  setSamagraLoading(true);
+
+  try {
+    const res = await api.get(
+      `/srlm-on-wheels/samagra/${samagraId}`
+    );
+
+    console.log("Samagra Response", res.data);
+
+    setSamagraData(res.data);
+
+  } catch (error) {
+
+    console.error(error);
+
+    triggerAlert(
+      "Failed to fetch Samagra data",
+      "danger"
+    );
+
+  } finally {
+
+    setSamagraLoading(false);
+  }
+};
+//test
+
   const triggerAlert = (msg, type = "success") => {
     setAlertInfo({ show: true, message: msg, variant: type });
     setTimeout(
@@ -400,6 +438,84 @@ export default function FaqManagement() {
           </Card.Footer>
         )}
       </Card>
+
+    {/* SAMAGRA TEST SECTION */}
+
+<Card className="shadow-sm border-0 mt-4">
+  <Card.Header style={pinkTheme}>
+    <h4 className="mb-0">
+      🪪 Samagra API Test
+    </h4>
+  </Card.Header>
+
+  <Card.Body>
+
+    <Row className="align-items-end">
+
+      <Col md={6}>
+        <Form.Label className="fw-bold">
+          Enter Samagra ID
+        </Form.Label>
+
+        <Form.Control
+          type="text"
+          value={samagraId}
+          onChange={(e) =>
+            setSamagraId(e.target.value)
+          }
+          placeholder="Enter Samagra ID"
+        />
+      </Col>
+
+      <Col md={3}>
+        <Button
+          style={{
+            backgroundColor: "#d63384",
+            border: "none",
+            width: "100%",
+          }}
+          onClick={fetchSamagraData}
+          disabled={samagraLoading}
+        >
+          {samagraLoading ? (
+            <Spinner size="sm" />
+          ) : (
+            "Fetch Data"
+          )}
+        </Button>
+      </Col>
+    </Row>
+
+    {/* RESPONSE */}
+
+    {samagraData && (
+      <Card className="mt-4 border-0 bg-light">
+        <Card.Body>
+
+          <h5 className="mb-3">
+            Samagra Response
+          </h5>
+
+          <pre
+            style={{
+              whiteSpace: "pre-wrap",
+              fontSize: "14px",
+            }}
+          >
+            {JSON.stringify(
+              samagraData,
+              null,
+              2
+            )}
+          </pre>
+
+        </Card.Body>
+      </Card>
+    )}
+
+  </Card.Body>
+</Card>
+
     </Container>
   );
 }

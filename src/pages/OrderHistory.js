@@ -398,13 +398,27 @@ useEffect(() => {
           sellingPrice: item.totalPrice,
           total: item.totalPrice,
           image: `${API_URL}/images/${item.image || ""}`,
-          status: item.itemStatus?.statusName || "On the way",
+        status:
+  item.itemStatus?.statusName?.toLowerCase() === "cancelled"
+    ? "cancelled"
+    : item.statusName?.toLowerCase() === "cancelled"
+    ? "cancelled"
+    : item.itemStatus?.statusName ||
+      item.statusName ||
+      (item.cancelled ? "cancelled" : "On the way"),
           date: o.orderDate?.split("T")[0],
         })),
       ),
     );
 
     setSelectedOrder(null);
+    setOrders((prev) =>
+  prev.map((o) =>
+    o.id === selectedItem.id
+      ? { ...o, status: "cancelled" }
+      : o
+  )
+);
   } catch (err) {
     console.error(err);
     Swal.fire("Error", "Cancellation failed", "error");
@@ -505,13 +519,27 @@ const handleCancelOrderItem = async (selectedItem) => {
           sellingPrice: item.totalPrice,
           total: item.totalPrice,
           image: `${API_URL}/images/${item.image || ""}`,
-          status: item.itemStatus?.statusName || "On the way",
+         status:
+  item.itemStatus?.statusName?.toLowerCase() === "cancelled"
+    ? "cancelled"
+    : item.statusName?.toLowerCase() === "cancelled"
+    ? "cancelled"
+    : item.itemStatus?.statusName ||
+      item.statusName ||
+      (item.cancelled ? "cancelled" : "On the way"),
           date: o.orderDate?.split("T")[0],
         })),
       ),
     );
 
     setSelectedOrder(null);
+    setOrders((prev) =>
+  prev.map((o) =>
+    o.itemId === selectedItem.itemId
+      ? { ...o, status: "cancelled" }
+      : o
+  )
+);
   } catch (err) {
     console.error(err);
     Swal.fire("Error", "Cancellation failed", "error");
@@ -757,7 +785,14 @@ const handleCancelOrderItem = async (selectedItem) => {
             productName: item.productName,
             total: item.totalPrice,
             image: item.image ? `${API_URL}/images/${item.image}` : "",
-            status: item.itemStatus?.statusName || "On the way",
+         status:
+  item.itemStatus?.statusName?.toLowerCase() === "cancelled"
+    ? "cancelled"
+    : item.statusName?.toLowerCase() === "cancelled"
+    ? "cancelled"
+    : item.itemStatus?.statusName ||
+      item.statusName ||
+      (item.cancelled ? "cancelled" : "On the way"),
             // date: o.orderDate.split("T")[0]
             date: o.orderDate ? o.orderDate.split("T")[0] : "",
           })),

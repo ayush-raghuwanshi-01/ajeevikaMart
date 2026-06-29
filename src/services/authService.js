@@ -9,10 +9,6 @@ import api from "./api";
 
 // API Base (from .env or fallback)
 const API_BASE = process.env.REACT_APP_API_URL;
-//  || (isLocalhost
-//   ? "http://localhost:8080/aajiveekamart"
-//   : `${window.location.origin}/aajiveekamart`
-// );
 
 // Single axios instance with cookies enabled (JSESSIONID)
 // const api = axios.create({
@@ -51,8 +47,8 @@ const API_BASE = process.env.REACT_APP_API_URL;
 
 // ✅ Login (JSON)
 export const login = async (username, password) => {
-  // const { data } = await api.post(`/api/auth/login`, { username, password }, { withCredentials: true });
-  const res = await api.post(`/api/auth/login`, { username, password });
+ 
+  const res = await api.post('/api/auth/user-login', { username, password });
 
   const authHeader = res.headers['authorization'];
   if (authHeader && authHeader.startsWith("Bearer ")) {

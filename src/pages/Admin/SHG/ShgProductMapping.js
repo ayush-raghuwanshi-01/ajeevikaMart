@@ -18,10 +18,6 @@ const IMAGE_FALLBACK = `${process.env.REACT_APP_IMAGE_BASE_URL}/images/no-image-
 // ======================================================================
 // AXIOS INSTANCE  (BASE URL FROM .env)
 // ======================================================================
-// const api = api.create({
-//   baseURL:
-//     process.env.REACT_APP_API_URL,// || "http://localhost:8080/aajiveekamart",
-// });
 
 // ----------------------------------------------------------------------
 // Small helper: extract plain group code from "Name [12345]" or "[12345]" or "12345"

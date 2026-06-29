@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {useDispatch }  from "react-redux";
+import { useDispatch } from "react-redux";
 import {
   Navbar,
   Nav,
@@ -16,17 +16,17 @@ import { useAuth } from "../context/AuthContext";
 import { LogoutModal } from "./Modal/LogoutModal";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { clearCart ,deleteCartFromBackend} from "../store/cartSlice";
-import { useLocation } from "react-router-dom";
+import { clearCart, deleteCartFromBackend } from "../store/cartSlice";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 
 function NavBar() {
-  const dispatch=useDispatch();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { user, logoutUser } = useAuth();
   const [showSearch, setShowSearch] = useState(false);
   const [categories, setCategories] = useState([]);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const location=useLocation();
-// const cartStatus=location.state?.from
+  const location = useLocation();
   const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
 
   const cartCount = useSelector((state) => {
@@ -49,20 +49,14 @@ function NavBar() {
     fetchCategories();
   }, []);
 
-  //dynamic name ----palak
   const getName = (item) => {
     if (lang === "hi" && item.categoryNameHindi) {
       return item.categoryNameHindi;
     }
-    return item.categoryName; // English default
+    return item.categoryName;
   };
-//   console.log("***********", cartStatus);
-// if(cartStatus=="paymentResult"){
-//   console.log("((**********************");
-//   dispatch(clearCart());
-//    dispatch(deleteCartFromBackend());
-// }
- useEffect(() => {
+
+  useEffect(() => {
     if (location.state?.from === "paymentResult") {
       dispatch(clearCart());
     }
@@ -78,7 +72,6 @@ function NavBar() {
             <img src={`${IMAGE_URL}/images/mki.png`} width="100" />
           </div>
           <div className="text-center topbar-center">
-            {/* <img src={`${IMAGE_URL}/images/logo4.png`} width="130" className="img-fluid" alt="Aajeevika Mart"/> */}
             <img src={`${IMAGE_URL}/images/logo4.png`} className="img-fluid w-25" alt="Aajeevika Mart" />
           </div>
           <div className="d-flex align-items-center topbar-logo-group">
@@ -107,19 +100,19 @@ function NavBar() {
           <Navbar.Collapse id="menu-bar">
             <Nav className="mx-auto fw-semibold align-items-center flex-nowrap">
 
-              <Nav.Link href="/aajiveekamart/" className="nav-item-link"><span>{t("common.home")}</span></Nav.Link>
+              <Nav.Link as={Link} to="/" className="nav-item-link"><span>{t("common.home")}</span></Nav.Link>
 
               {categories.slice(0, 5).map((cat) =>
                 cat.childList?.length ? (
                   <NavDropdown key={cat.id} title={getName(cat)} className="nav-item-link">
                     {cat.childList.map(sub => (
-                      <NavDropdown.Item key={sub.id} href={`/aajiveekamart/productlist/${cat.id}/${sub.id}`}>
+                      <NavDropdown.Item as={Link} key={sub.id} to={`/productlist/${cat.id}/${sub.id}`}>
                         {getName(sub)}
                       </NavDropdown.Item>
                     ))}
                   </NavDropdown>
                 ) : (
-                  <Nav.Link key={cat.id} href={`/aajiveekamart/productlist/${cat.id}`} className="nav-item-link">
+                  <Nav.Link as={Link} key={cat.id} to={`/productlist/${cat.id}`} className="nav-item-link">
                     {getName(cat)}
                   </Nav.Link>
                 )
@@ -128,52 +121,44 @@ function NavBar() {
               <NavDropdown title={t("common.collection")} id="category-dropdown" className="nav-item-link">
                 {categories.map(cat =>
                   cat.childList?.length ? (
-                    <NavDropdown
-                      key={cat.id} title={getName(cat)} drop="end">
+                    <NavDropdown key={cat.id} title={getName(cat)} drop="end">
                       {cat.childList.map(sub => (
-                        <NavDropdown.Item
-
-                          key={sub.id} href={`/aajiveekamart/productlist/${cat.id}/${sub.id}`} >
+                        <NavDropdown.Item as={Link} key={sub.id} to={`/productlist/${cat.id}/${sub.id}`}>
                           {getName(sub)}
                         </NavDropdown.Item>
                       ))}
                     </NavDropdown>
                   ) : (
-                    <NavDropdown.Item key={cat.id} href={`/aajiveekamart/productlist/${cat.id}`} >
+                    <NavDropdown.Item as={Link} key={cat.id} to={`/productlist/${cat.id}`}>
                       {getName(cat)}
                     </NavDropdown.Item>
                   )
                 )}
               </NavDropdown>
 
-              <Nav.Link href="/aajiveekamart/odop" className="nav-item-link"><span>{t("common.odop")}</span></Nav.Link>
+              <Nav.Link as={Link} to="/odop" className="nav-item-link"><span>{t("common.odop")}</span></Nav.Link>
             </Nav>
 
             {/* Right section */}
             <div className="d-flex align-items-center mt-3 mt-lg-0 right-section">
-              {/* <div className="me-3" style={{ cursor: "pointer" }} onClick={() => setShowSearch(!showSearch)}>
-                  <FaSearch size={18} />
-                </div> */}
 
-                 <OverlayTrigger
-                    placement="bottom"
-                    overlay={<Tooltip id="order-history-tooltip">Cart</Tooltip>}
-                  >
-              <div className="position-relative me-3 d-none d-lg-block">
-                <a href="/aajiveekamart/cart" className="fs-5 text-dark">
-                  <FaShoppingCart />
-                  {cartCount > 0 && <Badge bg="danger" pill className="position-absolute top-0 start-100 translate-middle">{cartCount}</Badge>}
-                </a>
-              </div>
-
+              <OverlayTrigger
+                placement="bottom"
+                overlay={<Tooltip id="cart-tooltip">Cart</Tooltip>}
+              >
+                <div className="position-relative me-3 d-none d-lg-block">
+                  <Link to="/cart" className="fs-5 text-dark">
+                    <FaShoppingCart />
+                    {cartCount > 0 && <Badge bg="danger" pill className="position-absolute top-0 start-100 translate-middle">{cartCount}</Badge>}
+                  </Link>
+                </div>
               </OverlayTrigger>
-
 
               {!user ? (
                 <>
-                  <Button variant="outline-dark" href="/aajiveekamart/login" className="me-2">
+                  <Button variant="outline-dark" className="me-2" onClick={() => navigate("/login")}>
                     {t("common.login")}</Button>
-                  <Button variant="dark" href="/aajiveekamart/usertypeselection">{t("common.signup")}</Button>
+                  <Button variant="dark" onClick={() => navigate("/usertypeselection")}>{t("common.signup")}</Button>
                 </>
               ) : (
                 <>
@@ -181,21 +166,20 @@ function NavBar() {
                     placement="bottom"
                     overlay={<Tooltip id="order-history-tooltip">Order History</Tooltip>}
                   >
-                    <Nav.Link href="/aajiveekamart/orderhistory"><FaClipboardList size={18} /></Nav.Link>
+                    <Nav.Link as={Link} to="/orderhistory"><FaClipboardList size={18} /></Nav.Link>
                   </OverlayTrigger>
 
-                   <OverlayTrigger
+                  <OverlayTrigger
                     placement="bottom"
-                    overlay={<Tooltip id="order-history-tooltip">Profile</Tooltip>}
+                    overlay={<Tooltip id="profile-tooltip">Profile</Tooltip>}
                   >
-                  <NavDropdown align="end" title="👤" id="profile-dropdown" className="nav-item-link">
-                    
-                    <NavDropdown.Item href="/aajiveekamart/edit-profile">Edit Profile</NavDropdown.Item>
-                    <NavDropdown.Divider />
-                    <NavDropdown.Item href="/aajiveekamart/changepassword">Change Password</NavDropdown.Item>
-                    <NavDropdown.Divider />
-                    <button onClick={() => setShowLogoutModal(true)} className="dropdown-item text-danger fw-semibold">{t("common.logout")}</button>
-                  </NavDropdown>
+                    <NavDropdown align="end" title="👤" id="profile-dropdown" className="nav-item-link">
+                      <NavDropdown.Item as={Link} to="/edit-profile">Edit Profile</NavDropdown.Item>
+                      <NavDropdown.Divider />
+                      <NavDropdown.Item as={Link} to="/changepassword">Change Password</NavDropdown.Item>
+                      <NavDropdown.Divider />
+                      <button onClick={() => setShowLogoutModal(true)} className="dropdown-item text-danger fw-semibold">{t("common.logout")}</button>
+                    </NavDropdown>
                   </OverlayTrigger>
                 </>
               )}
@@ -214,7 +198,7 @@ function NavBar() {
           </div>
         )}
 
-        <LogoutModal show={showLogoutModal} onClose={() => setShowLogoutModal(false)}   onConfirm={() => logoutUser("manual")}/>
+        <LogoutModal show={showLogoutModal} onClose={() => setShowLogoutModal(false)} onConfirm={() => logoutUser("manual")} />
       </Navbar>
 
       <style>{`
@@ -248,19 +232,17 @@ function NavBar() {
           margin-top: 0 !important;
         }
 
-        /* Floating search */
         .search-floating { z-index: 1100; width: 90%; }
 
-        /* Responsive font adjustments */
         @media(max-width:1200px) { .custom-navbar .nav-link { font-size:14px !important; } }
         @media(max-width:992px) { .custom-navbar .nav-link { font-size:13px !important; } }
         @media(max-width:768px) { .custom-navbar .nav-link { font-size:12px !important; } }
 
         .navbar,
-.custom-navbar {
-  position: relative;
-  z-index: 1000 !important;
-}
+        .custom-navbar {
+          position: relative;
+          z-index: 1000 !important;
+        }
       `}</style>
     </>
   );

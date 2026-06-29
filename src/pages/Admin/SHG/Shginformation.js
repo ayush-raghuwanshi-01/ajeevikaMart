@@ -955,13 +955,17 @@ const Shginformation = () => {
                   <tr>
                     <th>S.No.</th>
                     <th>Member Name</th>
+                    <th>Bank Name</th>
+                    <th>Branch Name</th>
+                    <th>IFSC Code</th>
+                    <th>Account No.</th>
                     <th>Belonging Name</th>
                     <th>Gender</th>
                     <th>Social Category</th>
                     <th>Religion</th>
                     <th>Designation</th>
-                    <th style={{ minWidth: "140px" }}>DOB</th>
-                    <th style={{ minWidth: "140px" }}>Joining Date</th>
+                    <th style={{ minWidth: "100px" }}>DOB</th>
+                    <th style={{ minWidth: "100px" }}>Joining Date</th>
                     <th>Aadhar</th>
                     <th>Samagra</th>
                   </tr>
@@ -971,6 +975,10 @@ const Shginformation = () => {
                     <tr key={member.id}>
                       <td>{index + 1}</td>
                       <td>{member.memberName}</td>
+                      <td>{member.bankName}</td>
+                      <td>{member.branchName}</td>
+                      <td>{member.ifscCode}</td>
+                      <td>{member.acNo}</td>
                       <td>{member.belongingName}</td>
                       <td>{member.gender}</td>
                       <td>{member.socialCategory}</td>

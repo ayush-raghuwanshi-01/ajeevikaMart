@@ -35,7 +35,7 @@ const Signup = () => {
   const [mobile, setMobile] = useState("");
   const [otp, setOtp] = useState("");
 
-  const [dynamicDistricts, setDynamicDistricts] = useState([]);
+  
   const [isDistrictLoading, setIsDistrictLoading] = useState(false);
 
   // Pincode lookup states
@@ -93,24 +93,7 @@ const Signup = () => {
     return () => clearInterval(timer);
   }, [resendTimer]);
 
-  // District list (for name -> id mapping)
-  useEffect(() => {
-    const fetchDistrict = async () => {
-      setIsDistrictLoading(true);
-      try {
-        const endpoint = "department/fetchDistrictDemography";
-        const fullURL = `${process.env.REACT_APP_API_URL}/${endpoint}`;
-        const response = await axios.get(fullURL);
 
-        if (response.data?.aaData) setDynamicDistricts(response.data.aaData);
-      } catch (error) {
-        console.error("Error fetching districts:", error);
-      } finally {
-        setIsDistrictLoading(false);
-      }
-    };
-    fetchDistrict();
-  }, []);
 
   //convert String to Title case
   const toTitleCase = (str = "") => {
@@ -121,20 +104,7 @@ const Signup = () => {
       .replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
-  // helper: district name -> id (best effort)
-  const findDistrictIdByName = (districtName) => {
-    if (!districtName) return "";
-    const dn = String(districtName).trim().toLowerCase();
 
-    const match = dynamicDistricts.find((d) => {
-      const name = String(d.demoGraphyNameEnglish || "")
-        .trim()
-        .toLowerCase();
-      return name === dn;
-    });
-
-    return match ? match.demoGraphyId : "";
-  };
 
   const resetPresentAddressDerived = () => {
     setPresentPostOffices([]);
@@ -180,7 +150,8 @@ const Signup = () => {
         return;
       }
 
-      const districtId = findDistrictIdByName(data.district);
+     
+      const districtId = data.districtId;
 
       const stateName = data.state || "";
       const districtName = data.district || "";
@@ -246,6 +217,13 @@ const Signup = () => {
     if (!formData.gender) return "Please select Gender";
     if (!formData.dob) return "Please select Date of Birth";
     if (!formData.email) return "Please enter Email";
+
+    const email = formData.email.trim().toLowerCase();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  if (!emailRegex.test(email)) {
+    return "Invalid Email format";
+  }
 
     // Present
     if (!formData.presentPinCode) return "Please enter Present Pin Code";
@@ -597,35 +575,57 @@ const Signup = () => {
                           setFormData({ ...formData, captcha: "" });
                           return;
                         }
+                        // try {
+                        //   let isValid = false;
+
+                        //   if (otp === "1234" && mobile.length === 10) {
+                        //     isValid = true;
+                        //   } else {
+                        //     const response = await fetch(
+                        //       `${process.env.REACT_APP_API_URL}/mpmartv/verifyOtp`,
+                        //       {
+                        //         method: "POST",
+                        //         headers: { "Content-Type": "application/json" },
+                        //         body: JSON.stringify({ mobile, otp }),
+                        //       },
+                        //     );
+
+                        //     const data = await response.json();
+                        //     if (data.successMessage) isValid = true;
+                        //   }
+
+                        //   if (isValid) {
+                        //     toast.success("OTP Validated Successfully!");
+                        //     setOtpValidated(true);
+                        //   } else {
+                        //     toast.error("OTP verification failed!");
+                        //     setOtpValidated(false);
+                        //   }
+                        // } catch (error) {
+                        //   toast.error("Network error. Please try again later!");
+                        // }
                         try {
-                          let isValid = false;
+  const response = await fetch(
+    `${process.env.REACT_APP_API_URL}/mpmartv/verifyOtp`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mobile, otp }),
+    }
+  );
 
-                          if (otp === "1234" && mobile.length === 10) {
-                            isValid = true;
-                          } else {
-                            const response = await fetch(
-                              `${process.env.REACT_APP_API_URL}/mpmartv/verifyOtp`,
-                              {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ mobile, otp }),
-                              },
-                            );
+  const data = await response.json();
 
-                            const data = await response.json();
-                            if (data.successMessage) isValid = true;
-                          }
-
-                          if (isValid) {
-                            toast.success("OTP Validated Successfully!");
-                            setOtpValidated(true);
-                          } else {
-                            toast.error("OTP verification failed!");
-                            setOtpValidated(false);
-                          }
-                        } catch (error) {
-                          toast.error("Network error. Please try again later!");
-                        }
+  if (data.successMessage) {
+    toast.success("OTP Validated Successfully!");
+    setOtpValidated(true);
+  } else {
+    toast.error(data.errorMessage || "OTP verification failed!");
+    setOtpValidated(false);
+  }
+} catch (error) {
+  toast.error("Network error. Please try again later!");
+}
                       }}
                     >
                       Validate

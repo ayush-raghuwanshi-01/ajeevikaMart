@@ -7,7 +7,7 @@ import { toast } from 'react-toastify';
 import Swal from "sweetalert2";
 
 // ====== API BASE URL (from .env) ======
-const API_BASE_URL = process.env.REACT_APP_API_URL; // "http://localhost:8080/aajiveekamart";
+const API_BASE_URL = process.env.REACT_APP_API_URL;
 const BASE_URL = process.env.REACT_APP_API_URL || "";
 const IMAGE_FALLBACK = `${process.env.REACT_APP_IMAGE_BASE_URL}/images/no-image-available.png`;
 
@@ -106,22 +106,41 @@ function getSafeDemography() {
     const parsed = JSON.parse(raw);
 
 
+    // return {
+
+    //   demographyTypeName:
+
+    //     typeof parsed.demographyTypeName === "string"
+    //       ? parsed.demographyTypeName.replace(/[<>]/g, "")
+    //       : "",
+
+
+    //   demographyId:
+
+    //     Number.isInteger(Number(parsed.demographyId))
+    //       ? Number(parsed.demographyId)
+    //       : null,
+
+    // };
     return {
+  demographyTypeName:
+    typeof parsed.demographyTypeName === "string"
+      ? parsed.demographyTypeName.replace(/[<>]/g, "")
+      : "",
 
-      demographyTypeName:
+  demographyId:
+    Number.isInteger(Number(parsed.demographyId))
+      ? Number(parsed.demographyId)
+      : null,
 
-        typeof parsed.demographyTypeName === "string"
-          ? parsed.demographyTypeName.replace(/[<>]/g, "")
-          : "",
+  demographyTypeId:
+    Number.isInteger(Number(parsed.demographyTypeId))
+      ? Number(parsed.demographyTypeId)
+      : null,
 
-
-      demographyId:
-
-        Number.isInteger(Number(parsed.demographyId))
-          ? Number(parsed.demographyId)
-          : null,
-
-    };
+  districtName:
+    parsed.districtName || ""
+};
 
   }
 

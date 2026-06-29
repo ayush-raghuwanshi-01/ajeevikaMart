@@ -1,8 +1,7 @@
 import axios from "axios";
 import React, { useEffect, useState } from "react";
-import { Carousel, Accordion, Button, Container, Row, Col , Modal} from "react-bootstrap";
+import { Accordion, Button, Container, Row, Col, Modal } from "react-bootstrap";
 import { API_BASE } from "../services/inventoryService";
-import { useEffectEvent } from "react";
 
 function NewsAndFaq() {
 const [data, setData] = useState("");

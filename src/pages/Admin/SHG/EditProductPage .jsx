@@ -240,24 +240,90 @@ try {
 
 
   /* ========== Render image preview blocks ========== */
+  // const renderImageBlock = (imagePathKey, idx) => {
+  //   const preview = previewImages[imagePathKey];
+  //   const existingPath = product[imagePathKey];
+
+  //   const src = preview
+  //     ? preview // NEW IMAGE PREVIEW
+  //     : existingPath
+  //     ? existingPath.startsWith("http")
+  //       ? existingPath
+  //       : `${API_BASE_URL}${existingPath}`
+  //     : FALLBACK_IMAGE;
+
+  //   return (
+  //     <div
+  //       key={imagePathKey}
+  //       className="me-3 mb-3 p-2 border rounded shadow-sm text-center"
+  //       style={{ width: 140 }}
+  //     >
+  //       <img
+  //         src={src}
+  //         alt="product"
+  //         className="img-thumbnail"
+  //         style={{
+  //           width: 120,
+  //           height: 120,
+  //           objectFit: "cover",
+  //           marginBottom: 8,
+  //           cursor: "pointer",
+  //           transition: "transform 0.2s ease-in-out",
+  //         }}
+  //         onError={(e) => {
+  //           if (!errorHandledImages.current.has(idx)) {
+  //             errorHandledImages.current.add(idx);
+  //             e.target.src = FALLBACK_IMAGE;
+  //           }
+  //         }}
+  //         onClick={() => {
+  //           // Optional: open image in new tab on click
+  //           window.open(src, "_blank");
+  //         }}
+  //         onMouseOver={(e) => (e.currentTarget.style.transform = "scale(1.05)")}
+  //         onMouseOut={(e) => (e.currentTarget.style.transform = "scale(1)")}
+  //       />
+
+  //       <input
+  //         type="file"
+  //         className="form-control form-control-sm"
+  //         accept="image/*"
+  //         onChange={(e) => handleFileChange(imagePathKey, e.target.files[0])}
+  //         aria-label={`Upload image for ${imagePathKey}`}
+  //       />
+
+  //       {product[imagePathKey] && !replaceImage[imagePathKey] && (
+  //         <small className="text-muted d-block mt-1">Keeping existing</small>
+  //       )}
+
+  //       {replaceImage[imagePathKey] && (
+  //         <small className="text-success d-block mt-1">New image selected</small>
+  //       )}
+  //     </div>
+  //   );
+  // };
   const renderImageBlock = (imagePathKey, idx) => {
-    const preview = previewImages[imagePathKey];
-    const existingPath = product[imagePathKey];
+  const preview = previewImages[imagePathKey];
+  const existingPath = product[imagePathKey];
 
-    const src = preview
-      ? preview // NEW IMAGE PREVIEW
-      : existingPath
-      ? existingPath.startsWith("http")
-        ? existingPath
-        : `${API_BASE_URL}${existingPath}`
-      : FALLBACK_IMAGE;
+  let src = null;
 
-    return (
-      <div
-        key={imagePathKey}
-        className="me-3 mb-3 p-2 border rounded shadow-sm text-center"
-        style={{ width: 140 }}
-      >
+  if (preview) {
+    src = preview; // NEW IMAGE
+  } else if (existingPath) {
+    src = existingPath.startsWith("http")
+      ? existingPath
+      : `${API_BASE_URL}${existingPath}`;
+  }
+
+  return (
+    <div
+      key={imagePathKey}
+      className="me-3 mb-3 p-2 border rounded shadow-sm text-center"
+      style={{ width: 140 }}
+    >
+      {/* ✅ IMAGE ONLY IF EXISTS */}
+      {src ? (
         <img
           src={src}
           alt="product"
@@ -268,40 +334,51 @@ try {
             objectFit: "cover",
             marginBottom: 8,
             cursor: "pointer",
-            transition: "transform 0.2s ease-in-out",
           }}
           onError={(e) => {
             if (!errorHandledImages.current.has(idx)) {
               errorHandledImages.current.add(idx);
-              e.target.src = FALLBACK_IMAGE;
+              e.target.src = FALLBACK_IMAGE; // only error case
             }
           }}
-          onClick={() => {
-            // Optional: open image in new tab on click
-            window.open(src, "_blank");
+          onClick={() => window.open(src, "_blank")}
+        />
+      ) : (
+        <div
+          style={{
+            width: 120,
+            height: 120,
+            marginBottom: 8,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            border: "1px dashed #ccc",
+            fontSize: 12,
+            color: "#999",
           }}
-          onMouseOver={(e) => (e.currentTarget.style.transform = "scale(1.05)")}
-          onMouseOut={(e) => (e.currentTarget.style.transform = "scale(1)")}
-        />
+        >
+          No Image
+        </div>
+      )}
 
-        <input
-          type="file"
-          className="form-control form-control-sm"
-          accept="image/*"
-          onChange={(e) => handleFileChange(imagePathKey, e.target.files[0])}
-          aria-label={`Upload image for ${imagePathKey}`}
-        />
+      <input
+        type="file"
+        className="form-control form-control-sm"
+        accept="image/*"
+        onChange={(e) => handleFileChange(imagePathKey, e.target.files[0])}
+      />
 
-        {product[imagePathKey] && !replaceImage[imagePathKey] && (
-          <small className="text-muted d-block mt-1">Keeping existing</small>
-        )}
+      {/* ✅ Only show when existing image */}
+      {existingPath && !replaceImage[imagePathKey] && (
+        <small className="text-muted d-block mt-1">Keeping existing</small>
+      )}
 
-        {replaceImage[imagePathKey] && (
-          <small className="text-success d-block mt-1">New image selected</small>
-        )}
-      </div>
-    );
-  };
+      {replaceImage[imagePathKey] && (
+        <small className="text-success d-block mt-1">New image selected</small>
+      )}
+    </div>
+  );
+};
 
   if (loading)
     return (

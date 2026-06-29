@@ -52,13 +52,12 @@ const [buyNowItem, setBuyNowItem] = useState(location.state?.buyNowItem || null)
 
   const [isPermanentPinLoading, setIsPermanentPinLoading] = useState(false);
 
-  const [dynamicDistricts, setDynamicDistricts] = useState([]);
-  const [isDistrictLoading, setIsDistrictLoading] = useState(false);
+
 
   const [fetchAddressFlag, setFetchAddressFlag] = useState(false);
   const searchParams = new URLSearchParams(location.search);
   const isBuyNow = searchParams.get("buyNow") === "true";
-
+const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
     mobile: "",
@@ -137,24 +136,7 @@ const [buyNowItem, setBuyNowItem] = useState(location.state?.buyNowItem || null)
     fetchAddresses();
   }, [user, fetchAddressFlag]);
 const displayItems = buyNowItem ? [buyNowItem] : cartItems;
-  // District list (for name -> id mapping)
-  useEffect(() => {
-    const fetchDistrict = async () => {
-      setIsDistrictLoading(true);
-      try {
-        const endpoint = "department/fetchDistrictDemography";
-        const fullURL = `${process.env.REACT_APP_API_URL}/${endpoint}`;
-        const response = await axios.get(fullURL);
 
-        if (response.data?.aaData) setDynamicDistricts(response.data.aaData);
-      } catch (error) {
-        console.error("Error fetching districts:", error);
-      } finally {
-        setIsDistrictLoading(false);
-      }
-    };
-    fetchDistrict();
-  }, []);
   const fetchPincodeDetails = async (pin, type) => {
     if (!/^\d{6}$/.test(pin)) return;
 
@@ -172,7 +154,8 @@ const displayItems = buyNowItem ? [buyNowItem] : cartItems;
         return;
       }
 
-      const districtId = findDistrictIdByName(data.district);
+     
+      const districtId = data.districtId || "";
 
       const stateName = data.state || "";
       const districtName = data.district || "";
@@ -200,20 +183,7 @@ const displayItems = buyNowItem ? [buyNowItem] : cartItems;
       setIsPresentPinLoading(false);
     }
   };
-  // helper: district name -> id (best effort)
-  const findDistrictIdByName = (districtName) => {
-    if (!districtName) return "";
-    const dn = String(districtName).trim().toLowerCase();
 
-    const match = dynamicDistricts.find((d) => {
-      const name = String(d.demoGraphyNameEnglish || "")
-        .trim()
-        .toLowerCase();
-      return name === dn;
-    });
-
-    return match ? match.demoGraphyId : "";
-  };
 
   const handleSaveNewAddress = async () => {
     if (
@@ -237,7 +207,7 @@ const displayItems = buyNowItem ? [buyNowItem] : cartItems;
         fullAddress: formData.presentFullAddress,
         districtId: formData.districtId,
       };
-
+  
       const res = await api.post(
         `${APP_URL}/api/customerAddress/addCustomerAddress`,
         payload,
@@ -463,97 +433,28 @@ if (buyNowItem) {
   }, [displayItems]);
   console.log("displayItems::", displayItems);
 
-  const createOrderOnCOD = async () => {
-    try {
-      // STEP 2 → Create order
-      var isCOD = 1;
+const createOrderOnCOD = async () => {
+  // prevent multiple clicks
+  if (isPlacingOrder) return;
 
-      let url = `${APP_URL}/mpmart/createOrderFromCart/${isCOD}`;
-
-      if (selectedAddressId != null) {
-        url += `?shippingAddressId=${selectedAddressId}`;
-      }
-      const orderRes = await api.post(url, {}, { withCredentials: true });
-      console.log("order Res", orderRes.data);
-      setOrderData(orderRes.data);
-      dispatch(setCurrentOrder(orderRes.data));
-
-      if (paymentMode === "COD") {
-        // COD → Direct Invoice
-        Swal.fire({
-          title: "Success",
-          text: "Order placed successfully with Cash on Delivery",
-          icon: "success",
-          confirmButtonText: "OK",
-          confirmButtonColor: "#ff4081",
-        }).then((result) => {
-          if (result.isConfirmed) {
-            //TODO update order and order item status & update inventory quantiyt
-
-            dispatch(clearCart());
-            navigate("/orderhistory");
-          }
-          dispatch(clearCart());
-        });
-        // toast.success("Order placed successfully with Cash on Delivery");
-        // navigate("/orderhistory");
-      } else {
-        navigate("/paymentInfo");
-      }
-    } catch (error) {
-      if (
-        error.response &&
-        error.response.data?.errorCode === "INSUFFICIENT_STOCK"
-      ) {
-        const { inventoryId, availableQty } = error.response.data;
-        // Clear previous highlights
-        displayItems.forEach((item) => {
-          const rowEl = document.getElementById(`cart-row-${item.id}`);
-          if (rowEl) rowEl.classList.remove("border-danger");
-        });
-        // Find the failed cart item by inventoryId
-        const failedItem = displayItems.find(
-          (item) => item.id === inventoryId || item.inventoryId === inventoryId,
-        );
-        const productName = failedItem ? failedItem.name : "selected product";
-        const message = `Quantity selected for "${productName}" exceeds available stock. Available quantity: ${availableQty}`;
-        toast.error(message);
-        //setMessage(message);
-        // Highlight the cart row if found
-        if (failedItem) {
-          const rowEl = document.getElementById(`cart-row-${failedItem.id}`);
-          if (rowEl) rowEl.classList.add("border-danger");
-        }
-        return;
-      }
-      if (error.response?.status === 401) {
-        toast.error("Session expired. Please login again.");
-        navigate("/login", { state: { from: "/cart" } });
-        return;
-      } else {
-        toast.error("Unable to create order. Please try again later.");
-        //setMessage("Unable to create order. Please try again later.");
-      }
-    }
-  };
-const createOrderForBuyNow = async () => {
   try {
-    const payload = {
-      inventoryId: buyNowItem.id,
-      quantity: buyNowItem.quantity,
-      paymentMode: 1,               // COD only
-      shippingAddressId: selectedAddressId
-    };
+    setIsPlacingOrder(true);
 
-    const res = await api.post(
-      `${APP_URL}/mpmart/buyNow/createOrder`,
-      payload,
-      { withCredentials: true }
-    );
+    var isCOD = 1;
 
-    dispatch(setCurrentOrder(res.data.data));
+    let url = `${APP_URL}/mpmart/createOrderFromCart/${isCOD}`;
 
-    // ✅ Same as createOrderOnCOD success handling
+    if (selectedAddressId != null) {
+      url += `?shippingAddressId=${selectedAddressId}`;
+    }
+
+    const orderRes = await api.post(url, {}, { withCredentials: true });
+
+    console.log("order Res", orderRes.data);
+
+    setOrderData(orderRes.data);
+    dispatch(setCurrentOrder(orderRes.data));
+
     Swal.fire({
       title: "Success",
       text: "Order placed successfully with Cash on Delivery",
@@ -565,13 +466,101 @@ const createOrderForBuyNow = async () => {
         dispatch(clearCart());
         navigate("/orderhistory");
       }
-      dispatch(clearCart());
     });
 
   } catch (error) {
+
+    if (
+      error.response &&
+      error.response.data?.errorCode === "INSUFFICIENT_STOCK"
+    ) {
+
+      const { inventoryId, availableQty } = error.response.data;
+
+      displayItems.forEach((item) => {
+        const rowEl = document.getElementById(`cart-row-${item.id}`);
+        if (rowEl) rowEl.classList.remove("border-danger");
+      });
+
+      const failedItem = displayItems.find(
+        (item) => item.id === inventoryId || item.inventoryId === inventoryId,
+      );
+
+      const productName = failedItem ? failedItem.name : "selected product";
+
+      const message = `Quantity selected for "${productName}" exceeds available stock. Available quantity: ${availableQty}`;
+
+      toast.error(message);
+
+      if (failedItem) {
+        const rowEl = document.getElementById(`cart-row-${failedItem.id}`);
+        if (rowEl) rowEl.classList.add("border-danger");
+      }
+
+      return;
+    }
+
+    if (error.response?.status === 401) {
+      toast.error("Session expired. Please login again.");
+      navigate("/login", { state: { from: "/cart" } });
+      return;
+    }
+
+    toast.error("Unable to create order. Please try again later.");
+
+  } finally {
+    setIsPlacingOrder(false);
+  }
+};
+const createOrderForBuyNow = async () => {
+
+  // prevent multiple clicks
+  if (isPlacingOrder) return;
+
+  try {
+
+    setIsPlacingOrder(true);
+
+    const payload = {
+      inventoryId: buyNowItem.id,
+      quantity: buyNowItem.quantity,
+      paymentMode: 1,
+      shippingAddressId: selectedAddressId
+    };
+
+    const res = await api.post(
+      `${APP_URL}/mpmart/buyNow/createOrder`,
+      payload,
+      { withCredentials: true }
+    );
+
+    dispatch(setCurrentOrder(res.data.data));
+
+    Swal.fire({
+      title: "Success",
+      text: "Order placed successfully with Cash on Delivery",
+      icon: "success",
+      confirmButtonText: "OK",
+      confirmButtonColor: "#ff4081",
+    }).then((result) => {
+
+      if (result.isConfirmed) {
+        dispatch(clearCart());
+        navigate("/orderhistory");
+      }
+
+    });
+
+  } catch (error) {
+
     toast.error(
       error.response?.data?.message || "Unable to place order"
     );
+
+  } finally {
+
+    setIsPlacingOrder(false);
+
   }
 };
   const handleProceedToCheckout = async () => {
@@ -975,18 +964,29 @@ const createOrderForBuyNow = async () => {
               </Form>
 
               <Button
-                className="mt-4 w-100 py-2 fw-bold"
-                style={{
-                  backgroundColor: "#ff4081",
-                  border: "none",
-                  borderRadius: "30px",
-                }}
-                onClick={handleProceedToCheckout}
-              >
-                {paymentMode === "COD"
-                  ? "Place Order (COD)"
-                  : `Proceed To Checkout`}
-              </Button>
+  className="mt-4 w-100 py-2 fw-bold"
+  style={{
+    backgroundColor: "#ff4081",
+    border: "none",
+    borderRadius: "30px",
+  }}
+  onClick={handleProceedToCheckout}
+  disabled={isPlacingOrder}
+>
+  {isPlacingOrder ? (
+    <>
+      <span
+        className="spinner-border spinner-border-sm me-2"
+        role="status"
+      />
+      Processing...
+    </>
+  ) : paymentMode === "COD" ? (
+    "Place Order (COD)"
+  ) : (
+    "Proceed To Checkout"
+  )}
+</Button>
             </Card>
           </Col>
         </Row>

@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { Container, Row, Col, Form, Button, Alert } from "react-bootstrap";
 import axios from "axios";
@@ -6,6 +7,7 @@ import "./../Login/Login.css";
 import { toast } from "react-toastify";
 import { sanitizeText } from "../../utils/security";
 import api from "../../services/api";
+
 const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
 const BASE_URL = process.env.REACT_APP_API_URL;
 
@@ -13,25 +15,94 @@ const ForgotPasswordPage = () => {
   const [formData, setFormData] = useState({
     mobileNumber: "",
     captchaText: "",
-    number:""
+    selectedUserId: "",
   });
 
-  const [captchaCode] = useState("QJN4"); // demo captcha
+  const [captchaCode] = useState("QJN4");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
 
+  // users dropdown
+  const [usersList, setUsersList] = useState([]);
+  const [usersFetched, setUsersFetched] = useState(false);
+
   const navigate = useNavigate();
 
-  // ---------------- Send OTP ----------------
+  // ---------------- FETCH USERS ----------------
+  const handleFetchUsers = async () => {
+    setError("");
+    setMessage("");
+    setUsersList([]);
+    setUsersFetched(false);
+
+    if (!formData.mobileNumber) {
+      setError("Mobile number is required");
+      return;
+    }
+
+    if (formData.mobileNumber.length !== 10) {
+      setError("Enter valid 10 digit mobile number");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await axios.get(
+        `${BASE_URL}/mpmartv/getUsersByMobile`,
+        {
+          params: {
+            mobile: formData.mobileNumber,
+          },
+        }
+      );
+
+      const data = response.data;
+
+      if (data.status && data.users?.length > 0) {
+        setUsersList(data.users);
+        setUsersFetched(true);
+
+        toast.success("Users fetched successfully");
+      } else {
+        setError(data.message || "No users found");
+      }
+    } catch (err) {
+      console.error(err);
+
+      setError(
+        err.response?.data?.message || "Unable to fetch users"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ---------------- SEND OTP ----------------
   const handleSendOtp = async () => {
     setError("");
     setMessage("");
 
     if (!formData.mobileNumber) {
       setError("Mobile number is required");
+      return;
+    }
+
+    if (!formData.selectedUserId) {
+      setError("Please select user");
+      return;
+    }
+
+    if (!formData.captchaText) {
+      setError("Captcha is required");
+      return;
+    }
+
+    if (formData.captchaText !== captchaCode) {
+      setError("Invalid captcha");
       return;
     }
 
@@ -42,9 +113,14 @@ const ForgotPasswordPage = () => {
         `${BASE_URL}/mpmartv/sendOtpForgotPassword`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          // IMPORTANT
           body: JSON.stringify({
             mobile: formData.mobileNumber,
+            userId: formData.selectedUserId,
           }),
         }
       );
@@ -70,55 +146,69 @@ const ForgotPasswordPage = () => {
     }
   };
 
-  // ---------------- Verify OTP + Reset Password ----------------
+  // ---------------- VERIFY OTP ----------------
   const handleVerifyOtp = async () => {
     setError("");
     setMessage("");
 
     if (!otp || otp.trim().length < 4) {
-      toast.error("Enter a valid OTP");
+      toast.error("Enter valid OTP");
       return;
     }
 
     try {
       setLoading(true);
 
-          //  TESTING OTP BYPASS
-    if (otp.trim() === "1234") {
-      toast.success("OTP verified (test mode)");
+      // TEST MODE
+      if (otp.trim() === "1234") {
+        toast.success("OTP verified (test mode)");
 
-      const resetRes = await api.post(
-        `${BASE_URL}/setpassword/resetpassword`,
-        {
-          mobileNumber: formData.mobileNumber,
-          captchaText: formData.captchaText,
-          number: otp.trim(), 
-        },
-        { headers: { "Content-Type": "application/json" } }
-      );
+        const resetRes = await api.post(
+          `${BASE_URL}/setpassword/resetpassword`,
+          {
+            mobileNumber: formData.mobileNumber,
+            captchaText: formData.captchaText,
+            userId: formData.selectedUserId,
+          otp: otp.trim(),
+          },
+          {
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }
+        );
 
-      //if (resetRes.status === 200 && resetRes.data.status === "SUCCESS") {
-      if (resetRes.status === 200 && resetRes.data.status === true) {
-        setMessage(resetRes.data.message || "Password reset successful");
-        toast.success("Password reset successful");
+        if (resetRes.status === 200 && resetRes.data.status === true) {
+      setMessage(
+  `Password reset successful. 
+Your OTP is now your password.`
+);
 
-        setTimeout(() => navigate("/login"), 3000);
-      } else {
-        setError(resetRes.data.message || "Password reset failed");
+toast.success(
+  `OTP verified successfully2. 
+OTP is now your password.`
+);
+
+          setTimeout(() => navigate("/login"), 3000);
+        } else {
+          setError(resetRes.data.message || "Password reset failed");
+        }
+
+        return;
       }
 
-      return; //  stop further execution
-    }
-
-
-      //  Verify OTP
+      // VERIFY OTP
       const verifyRes = await axios.post(
         `${BASE_URL}/mpmartv/verifyOtp`,
         {
           mobile: formData.mobileNumber,
           otp: otp.trim(),
         },
-        { headers: { "Content-Type": "application/json" } }
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
       );
 
       const verifyData = verifyRes.data;
@@ -128,27 +218,48 @@ const ForgotPasswordPage = () => {
         return;
       }
 
-      if (verifyData.errorMessage) {
-        toast.error(verifyData.errorMessage);
-        return;
-      }
+      if (
+  verifyData.errorMessage ||
+  verifyData.status === false
+) {
+  setError(
+    verifyData.errorMessage || "Invalid OTP"
+  );
 
+  toast.error(
+    verifyData.errorMessage || "Invalid OTP"
+  );
+
+  return;
+}
       toast.success(verifyData.successMessage || "OTP verified");
 
-      //  Reset Password
+      // RESET PASSWORD
       const resetRes = await axios.post(
         `${BASE_URL}/setpassword/resetpassword`,
         {
           mobileNumber: formData.mobileNumber,
           captchaText: formData.captchaText,
-          number: otp.trim()
+          userId: formData.selectedUserId,
+       otp: otp.trim(),
         },
-        { headers: { "Content-Type": "application/json" } }
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
       );
 
-      if (resetRes.status === 200 && resetRes.data.status === "SUCCESS") {
-        setMessage(resetRes.data.message || "Password reset successful");
-        toast.success("Password reset successful");
+      if (resetRes.status === 200 && resetRes.data.status === true) {
+      setMessage(
+  `Password reset successful. 
+Your OTP  is now your password.`
+);
+
+toast.success(
+  `OTP verified successfully. 
+OTP is now your password.`
+);
 
         setTimeout(() => {
           navigate("/login");
@@ -158,6 +269,7 @@ const ForgotPasswordPage = () => {
       }
     } catch (err) {
       console.error("OTP Verify Error:", err);
+
       setError(
         err.response?.data?.errorMessage ||
           "Something went wrong. Please try again."
@@ -179,7 +291,10 @@ const ForgotPasswordPage = () => {
     >
       <div className="overlay"></div>
 
-      <Container fluid className="d-flex justify-content-center align-items-center">
+      <Container
+        fluid
+        className="d-flex justify-content-center align-items-center"
+      >
         <Row className="justify-content-center w-100">
           <Col xs={12} sm={10} md={8} lg={6} xl={4}>
             <div className="glass-card p-4 p-md-5">
@@ -192,59 +307,134 @@ const ForgotPasswordPage = () => {
                 />
               </div>
 
-              <h4 className="text-center text-white mb-2">{sanitizeText("Forgot Password")}</h4>
+              <h4 className="text-center text-white mb-2">
+                {sanitizeText("Login With OTP")}
+              </h4>
+
               <p className="text-center text-white mb-4">
-                {sanitizeText("Enter your registered mobile number to receive an OTP.")}
+                {sanitizeText(
+                  "Enter mobile number and select user to receive OTP."
+                )}
               </p>
 
               {error && <Alert variant="danger">{error}</Alert>}
-              {message && <Alert variant="success">{message}</Alert>}
+
+              {message && (
+                <Alert variant="success">{message}</Alert>
+              )}
 
               <Form>
-                {/* Mobile */}
+                {/* MOBILE */}
                 <Form.Group className="mb-3">
-                  <Form.Label>{sanitizeText("Mobile Number")}</Form.Label>
-                  <Form.Control
-                    type="tel"
-                    maxLength={10}
-                    placeholder="Enter registered mobile number"
-                    value={formData.mobileNumber}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        mobileNumber: e.target.value,
-                      })
-                    }
-                  />
-                </Form.Group>
+                  <Form.Label>
+                    {sanitizeText("Mobile Number")}
+                  </Form.Label>
 
-                {/* Captcha */}
-                <Form.Group className="mb-3">
-                  <Form.Label>{sanitizeText("Captcha")}</Form.Label>
-                  <Row className="g-2">
-                    <Col xs={6}>
+                  <Row>
+                    <Col xs={8}>
                       <Form.Control
-                        type="text"
-                        placeholder="Enter captcha"
-                        value={formData.captchaText}
-                        onChange={(e) =>
+                        type="tel"
+                        maxLength={10}
+                        placeholder="Enter mobile number"
+                        value={formData.mobileNumber}
+                        onChange={(e) => {
                           setFormData({
                             ...formData,
-                            captchaText: e.target.value,
-                          })
-                        }
+                            mobileNumber: e.target.value.replace(
+                              /\D/g,
+                              ""
+                            ),
+                          });
+
+                          setUsersFetched(false);
+                          setUsersList([]);
+                          setOtpSent(false);
+                        }}
                       />
                     </Col>
-                    <Col xs={6}>
-                      <div className="captcha-box">{captchaCode}</div>
+
+                    <Col xs={4}>
+                      <Button
+                        type="button"
+                        className="w-100 login-btn"
+                        onClick={handleFetchUsers}
+                        disabled={loading}
+                      >
+                       
+                        {loading ? "Please..." : "Fetch Users"}
+                      </Button>
                     </Col>
                   </Row>
                 </Form.Group>
+
+                {/* USER DROPDOWN */}
+                {usersFetched && (
+                  <Form.Group className="mb-3">
+                    <Form.Label>
+                      {sanitizeText("Select User")}
+                    </Form.Label>
+
+                    <Form.Select
+                      value={formData.selectedUserId}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          selectedUserId: e.target.value,
+                        })
+                      }
+                    >
+                      <option value="">
+                        -- Select User --
+                      </option>
+
+                      {usersList.map((user, index) => (
+                        <option
+                          key={index}
+                          value={user.userId}
+                        >
+                          {user.username} ({user.role})
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </Form.Group>
+                )}
+
+                {/* CAPTCHA */}
+                {usersFetched && (
+                  <Form.Group className="mb-3">
+                    <Form.Label>
+                      {sanitizeText("Captcha")}
+                    </Form.Label>
+
+                    <Row className="g-2">
+                      <Col xs={6}>
+                        <Form.Control
+                          type="text"
+                          placeholder="Enter captcha"
+                          value={formData.captchaText}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              captchaText: e.target.value,
+                            })
+                          }
+                        />
+                      </Col>
+
+                      <Col xs={6}>
+                        <div className="captcha-box">
+                          {captchaCode}
+                        </div>
+                      </Col>
+                    </Row>
+                  </Form.Group>
+                )}
 
                 {/* OTP */}
                 {otpSent && (
                   <Form.Group className="mb-3">
                     <Form.Label>{sanitizeText("OTP")}</Form.Label>
+
                     <Form.Control
                       type="text"
                       maxLength={6}
@@ -255,21 +445,27 @@ const ForgotPasswordPage = () => {
                   </Form.Group>
                 )}
 
-                {/* Button */}
-                <Button
-                  type="button"
-                  className="w-100 login-btn mb-3"
-                  disabled={loading}
-                  onClick={otpSent ? handleVerifyOtp : handleSendOtp}
-                >
-                  {loading
-                    ? otpSent
-                      ? "Verifying..."
-                      : "Sending..."
-                    : otpSent
-                    ? "Verify OTP"
-                    : "Send OTP"}
-                </Button>
+                {/* BUTTON */}
+                {usersFetched && (
+                  <Button
+                    type="button"
+                    className="w-100 login-btn mb-3"
+                    disabled={loading}
+                    onClick={
+                      otpSent
+                        ? handleVerifyOtp
+                        : handleSendOtp
+                    }
+                  >
+                    {loading
+                      ? otpSent
+                        ? "Verifying..."
+                        : "Sending..."
+                      : otpSent
+                      ? "Verify OTP"
+                      : "Send OTP"}
+                  </Button>
+                )}
 
                 <div className="text-center text-white">
                   Back to{" "}
@@ -291,3 +487,4 @@ const ForgotPasswordPage = () => {
 };
 
 export default ForgotPasswordPage;
+

@@ -1,22 +1,33 @@
-import React from "react";
-import Layout from "../layout/Layout";
+import React, { lazy, Suspense } from "react";
 import HeroSection from "../components/HeroSection";
 import CategorySection from "../components/CategorySection";
-import TrendingProducts from "../components/TrendingProducts";
-import LocationProducts from "../components/LocationProducts"
-import NewsAndFaq from "../components/NewsAndFaq";
-// import AdvanceSearch from "../components/AdvanceSearch";
+import LazySection from "../components/LazySection";
+
+// Lazy load heavy below-fold components
+const TrendingProducts = lazy(() => import("../components/TrendingProducts"));
+const LocationProducts = lazy(() => import("../components/LocationProducts"));
+const NewsAndFaq = lazy(() => import("../components/NewsAndFaq"));
 
 function Home() {
   return (
     <>
       <HeroSection />
-      {/* <AdvanceSearch /> */}
       <CategorySection />
-      <TrendingProducts />
-      <LocationProducts />
-      <NewsAndFaq />
-  
+      <LazySection height="400px">
+        <Suspense fallback={<div className="text-center py-5">Loading...</div>}>
+          <TrendingProducts />
+        </Suspense>
+      </LazySection>
+      <LazySection height="600px">
+        <Suspense fallback={<div className="text-center py-5">Loading...</div>}>
+          <LocationProducts />
+        </Suspense>
+      </LazySection>
+      <LazySection height="300px">
+        <Suspense fallback={<div className="text-center py-5">Loading...</div>}>
+          <NewsAndFaq />
+        </Suspense>
+      </LazySection>
     </>
   );
 }

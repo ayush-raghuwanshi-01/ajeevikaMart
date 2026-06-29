@@ -39,18 +39,21 @@ function HeroSection() {
       subtitle:
         t("common.subTitle1"),
       showSearch: true,
+      loading: "eager", // First slide loads immediately
     },
     {
       image: `${IMAGE_BASE_URL}/images/DIDI CAFE CM House Bhopal.jpg`,
       title: t("common.title2"),
       subtitle: t("common.subTitle2"),
       showSearch: false,
+      loading: "lazy",
     },
     {
       image: `${IMAGE_BASE_URL}/images/DIDI CAFE Vikas Bhavan.jpg`,
       title: t("common.title3"),
       subtitle: t("common.subTitle3"),
       showSearch: false,
+      loading: "lazy",
     },
   ];
 

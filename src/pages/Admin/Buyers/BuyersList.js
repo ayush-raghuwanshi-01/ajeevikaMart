@@ -170,12 +170,13 @@ const mappedData = (response.data || []).map((item) => ({
        { header: "Present State ", accessor: "presentStateName" },
        { header: "Present District ", accessor: "presentDistrictName" },
        { header: "Present Postoffice ", accessor: "presentPostofficeName" },
+        { header: "Present Pincode", accessor: "presentPinCode" },
+      { header: "Present Address", accessor: "presentFullAddress" },
        { header: "Permanent State ", accessor: "permanentStateName" },
        { header: "Permanent District ", accessor: "permanentDistrictName" },
        { header: "Permanent Office Name ", accessor: "permanentPostofficeName" },
 
-      { header: "Present Pincode", accessor: "presentPinCode" },
-      { header: "Present Address", accessor: "presentFullAddress" },
+     
 
       { header: "Permanent City", accessor: "permanentCity" },
       { header: "Permanent Pincode", accessor: "permanentPinCode" },

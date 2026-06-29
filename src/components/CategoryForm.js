@@ -35,7 +35,7 @@ function CategoryForm({ initialData, onSaved }) {
 
   const fetchParentCategories = async () => {
     try {
-      const res = await axios.get("http://localhost:8080/api/categories");
+      const res = await axios.get("/api/categories");
       setParents(res.data.data || []);
     } catch (err) {
       console.error("Failed to load categories", err);
@@ -88,12 +88,12 @@ function CategoryForm({ initialData, onSaved }) {
     try {
       if (initialData) {
         await axios.put(
-          `http://localhost:8080/api/categories/${initialData.categoryId}`,
+          `/api/categories/${initialData.categoryId}`,
           formData,
         );
         toast.success("✅ Category updated successfully!");
       } else {
-        await axios.post("http://localhost:8080/api/categories", formData);
+        await axios.post("/api/categories", formData);
         toast.success("✅ Category created successfully!");
       }
       onSaved?.();

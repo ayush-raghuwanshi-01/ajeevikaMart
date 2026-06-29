@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { MapContainer, GeoJSON } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import mpData from "../assets/mpGeo.json";
 import { Modal } from "react-bootstrap";
 
 // FIXED MAP COLORS
@@ -40,6 +39,9 @@ export default function MPOdopMap() {
   useEffect(() => {
     async function loadData() {
       try {
+        // Lazy load GeoJSON (52 MB) only when component mounts
+        const mpData = await import("../assets/mpGeo.json").then(m => m.default);
+
         const res = await fetch(`${BASE_URL}/mpmart/fetchOdopData`);
         const apiData = await res.json();
 
@@ -73,20 +75,24 @@ export default function MPOdopMap() {
     };
   }
 
-  async function openModal(name) {
-    try {
-      setShowModal(true);
+async function openModal(name) {
+  try {
+    setShowModal(true);
 
-      const res = await fetch(
-        `${BASE_URL}/mpmart/fetchOdopData/district?district=${name}`
-      );
-      const data = await res.json();
+    const res = await fetch(
+      `${BASE_URL}/mpmart/fetchOdopData/district?district=${name}`
+    );
 
-      setDistrictData(data);
-    } catch (err) {
-      alert("⚠ Failed loading district details.");
-    }
+    const response = await res.json();
+
+    console.log("API RESPONSE =", response);
+
+    setDistrictData(response.data);
+
+  } catch (err) {
+    alert("⚠ Failed loading district details.");
   }
+}
 
   function onImageClick(url) {
     setLightboxImage(url);

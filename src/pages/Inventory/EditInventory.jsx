@@ -454,7 +454,7 @@ export default function EditInventory() {
         Number(model.discountPercent || 0) !== Number(originalValues.discountPercent || 0);
 
       const shouldCreateReceipt =
-        isMrpChanged || isQtyChanged || isDiscountChanged;
+         isQtyChanged //|| isMrpChanged  || isDiscountChanged;
         
       if (shouldCreateReceipt) {
         try {

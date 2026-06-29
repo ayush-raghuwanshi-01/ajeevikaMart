@@ -57,7 +57,7 @@ const UserTypeSelection = ({ onSelect }) => {
               <div className="icon mb-3 fs-1">🛍️</div>
               <h5 className="fw-bold mb-2">Buyer</h5>
               <p className="text-muted small mb-0">
-                Login as a customer to explore and shop.
+                Signup as a customer to explore and shop.
               </p>
             </div>
           </div>
@@ -80,7 +80,7 @@ const UserTypeSelection = ({ onSelect }) => {
               <div className="icon mb-3 fs-1">💼</div>
               <h5 className="fw-bold mb-2">Seller</h5>
               <p className="text-muted small mb-0">
-                Login as a seller to manage your store.
+                Signup as a seller to manage your store.
               </p>
             </div>
           </div>

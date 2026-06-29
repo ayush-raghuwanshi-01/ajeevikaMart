@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Container, Form, Button, Spinner, Row, Col } from "react-bootstrap";
 import RegistrationAccess from "./RegistrationAccess";
-import MobileDetails from "./MobileDetails";
 import PrimaryDetails from "./PrimaryDetails";
 import BankDetails from "./BankDetails";
 import MemberDetails from "./MemberDetails";
@@ -14,25 +13,34 @@ const RegistrationForm = () => {
   const [shgData, setShgData] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  //  user-editable states
   const [newMobileNumber, setNewMobileNumber] = useState("");
   const [shgOwnerName, setShgOwnerName] = useState("");
   const [shgOwnerDesignation, setShgOwnerDesignation] = useState("");
-  const [whatsappMobile, setWhatsappMobile] = useState(""); // optional WhatsApp/mobile number, will set as main mobile no in db
+  const [whatsappMobile, setWhatsappMobile] = useState("");
+
+  // ✅ ERROR STATE
+  const [errors, setErrors] = useState({});
+
+  const navigate = useNavigate();
 
   const handleVerified = () => setVerified(true);
+  const [verifiedMobileNo, setVerifiedMobileNo] = useState("");
 
-  //  When data is fetched, also prefill manual fields if available
   const handleShgFetched = (data) => {
-    console.log("data from register::", data);
     setShgData(data);
-    setNewMobileNumber(data.newMobileNo || "");
+
+   const verifiedMobile =
+  data?.newMobileNumber ||
+  data?.mobileNo ||
+  "";
+
+setNewMobileNumber(verifiedMobile);
+setVerifiedMobileNo(verifiedMobile);
     setShgOwnerName(data?.srlm?.shgOwnerName || "");
     setShgOwnerDesignation(data?.srlm?.shgOwnerDesignation || "");
-    setWhatsappMobile(data.mobileNo || ""); // fill optional WhatsApp number if available
+    setWhatsappMobile(data?.newMobileNumber || data?.srlm?.mobileNo || "");
   };
 
-  //  Reset everything after successful submission
   const resetForm = () => {
     setVerified(false);
     setShgData(null);
@@ -40,31 +48,48 @@ const RegistrationForm = () => {
     setShgOwnerName("");
     setShgOwnerDesignation("");
     setWhatsappMobile("");
+    setErrors({});
   };
 
-  const navigate = useNavigate();
+  // ✅ VALIDATION FUNCTION
+  const validateForm = () => {
+    let newErrors = {};
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
     if (!shgOwnerName.trim()) {
-      toast.warn(" Please enter Group Owner Name");
-      return;
+      newErrors.shgOwnerName = "Group Owner Name is required";
     }
 
     if (!shgOwnerDesignation.trim()) {
-      toast.warn(" Please enter Designation");
-      return;
+      newErrors.shgOwnerDesignation = "Designation is required";
     }
 
     if (!shgData?.srlm) {
-      toast.warn(" SHG data not available");
+      newErrors.shgData = "SHG data not available";
+    }
+
+    setErrors(newErrors);
+
+    // ❗ focus first invalid field
+    if (newErrors.shgOwnerName) {
+      document.getElementById("shgOwnerName")?.focus();
+    } else if (newErrors.shgOwnerDesignation) {
+      document.getElementById("shgOwnerDesignation")?.focus();
+    }
+
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!validateForm()) {
+      toast.warn("Please fill all required fields");
       return;
     }
-    
-    const confirmMessage = "Are you sure you want to submit?";
+
     const result = await Swal.fire({
       title: "Confirm",
-      text: confirmMessage,
+      text: "Are you sure you want to submit?",
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "Yes",
@@ -73,10 +98,10 @@ const RegistrationForm = () => {
       cancelButtonColor: "#7f7e7e",
     });
 
-    //  retain DB value if user field left blank
+    if (!result.isConfirmed) return;
+
     const payload = {
       srlm: {
-        id: shgData?.srlm?.id || "",
         shgGroupCode: shgData?.srlm?.shgGroupCode || "",
         groupName: shgData?.srlm?.groupName || "",
         groupFormationDate: shgData?.srlm?.groupFormationDate || "",
@@ -85,7 +110,6 @@ const RegistrationForm = () => {
           bankName: shgData?.srlm?.srlmBankDetailsBean?.bankName || "",
           branchName: shgData?.srlm?.srlmBankDetailsBean?.branchName || "",
           ifscCode: shgData?.srlm?.srlmBankDetailsBean?.ifscCode || "",
-          //bankAccountNo: shgData?.srlm?.srlmBankDetailsBean?.bankAccountNo || "",
         },
         location: {
           state: {
@@ -103,89 +127,49 @@ const RegistrationForm = () => {
           },
         },
         listSrlmSHGMember:
-          shgData?.srlm?.listSrlmSHGMember?.map((member) => ({
-            shgMemberCode: member?.shgMemberCode || "",
-            memberName: member?.memberName || "",
-            //address: member?.address || "—",
-            //mobile: member?.mobile || "—",
-            // gender:member?.gender||""
+          shgData?.srlm?.listSrlmSHGMember?.map((m) => ({
+            shgMemberCode: m?.shgMemberCode || "",
+            memberName: m?.memberName || "",
           })) || [],
-        subDepartmentBean: {
-          subDepartmentNameEnglish:
-            shgData?.srlm?.subDepartmentBean?.subDepartmentNameEnglish ||
-            "Madhya Pradesh State Rural Livelihood Mission (MPSRLM)",
-          department: {
-            departmentNameEnglish:
-              shgData?.srlm?.subDepartmentBean?.department
-                ?.departmentNameEnglish ||
-              "Department of Panchayat and Rural Development",
-          },
-        },
       },
 
-      //  root-level editable fields
       shgCode: shgData?.srlm?.shgGroupCode || "",
-      mobileNo: shgData?.srlm?.mobileNo || whatsappMobile.trim() || "",
-      newMobileNo: newMobileNumber?.trim(),
-      shgOwnerName: shgOwnerName?.trim() || shgData?.srlm?.shgOwnerName || "",
-      shgOwnerDesignation:
-        shgOwnerDesignation?.trim() || shgData?.srlm?.shgOwnerDesignation || "",
+      // mobileNo: whatsappMobile?.trim() || shgData?.srlm?.mobileNo || "",
+      // newMobileNumber: newMobileNumber?.trim(),
+      // newMobileNo: newMobileNumber?.trim(),
+
+    mobileNo: verifiedMobileNo?.trim(),
+
+// Alternate / WhatsApp Number
+newMobileNo: whatsappMobile?.trim(),
+
+      shgOwnerName: shgOwnerName.trim(),
+      shgOwnerDesignation: shgOwnerDesignation.trim(),
     };
 
     try {
       setLoading(true);
+
       const response = await fetch(
         `${process.env.REACT_APP_API_URL}/mpmartv/RegisterSHG`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
-        },
+        }
       );
 
-      const result = await response.json();
+      const apiResult = await response.json();
 
-      //   if (response.ok) {
-      //     toast.success("🎉Registration successful!");
-      //     resetForm();
-      //     setTimeout(() => {
-      //       navigate("/login");
-      //     }, 2000);
-      //   } else {
-      //     toast.error("❌ error occurred: " + (result.message || "unknown error"));
-      //   }
-      // } catch (error) {
-      //   console.error("❌ API Error:", error);
-      //   toast.error("🚫 There was an error connecting to the server!");
-      // } finally {
-      //   setLoading(false);
-      // }
-      const groupCode = payload.shgCode;
-      // SUCCESS CASE
-      if (response.ok && result.successMessage) {
-        toast.success(result.successMessage);
+      if (response.ok && apiResult.successMessage) {
+        toast.success(apiResult.successMessage);
         resetForm();
         setTimeout(() => navigate("/login"), 2000);
+      } else {
+        toast.error(apiResult.errorMessage || "Unknown error");
       }
-      // ERROR CASE
-      else if (result.errorMessage) {
-        let errorText = result.errorMessage;
-
-        if (errorText.toLowerCase().includes("already registered")) {
-          errorText = `SHG with Group Code ${groupCode} already registered!`;
-          setTimeout(() => navigate("/usertypeselection"), 3000);
-        }
-
-        toast.error(errorText);
-      }
-
-      //  FALLBACK (unexpected response)
-      else {
-        toast.error("Unknown error occurred!");
-      }
-    } catch (error) {
-      console.error("API Error:", error);
-      toast.error(" Server connection error!");
+    } catch (err) {
+      toast.error("Server error");
     } finally {
       setLoading(false);
     }
@@ -199,128 +183,70 @@ const RegistrationForm = () => {
             Self Help Group Registration
           </h4>
 
-          {/* Step 1: SHG verification */}
           <RegistrationAccess
             onVerified={handleVerified}
             onShgFetched={handleShgFetched}
+            setVerifiedMobileNo={setVerifiedMobileNo}
           />
 
-          {/* Step 2: Full Form */}
           {verified && (
-            <Form onSubmit={handleSubmit}>
-              {/* 🔹 user-editable section */}
+            <Form noValidate onSubmit={handleSubmit}>
               <Row className="g-3">
-                <Col md={6} style={{ display: "none" }}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>New Mobile Number</Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={newMobileNumber}
-                      onChange={(e) => setNewMobileNumber(e.target.value)}
-                      placeholder="Please enter the Mobile Number"
-                    />
-                  </Form.Group>
-                </Col>
                 <Col md={6}>
-                  {/* <Form.Group className="mb-3">
-                <Form.Label>समूह स्वामी का नाम</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={shgOwnerName}
-                  onChange={(e) => setShgOwnerName(e.target.value)}
-                  placeholder="नाम दर्ज करें"
-                />
-              </Form.Group> */}
-                  <Form.Group className="mb-3">
+                  <Form.Group>
                     <Form.Label>
                       Group Owner Name <span className="text-danger">*</span>
                     </Form.Label>
                     <Form.Control
-                      type="text"
+                      id="shgOwnerName"
                       value={shgOwnerName}
-                      required
+                      isInvalid={!!errors.shgOwnerName}
                       onChange={(e) => {
-                        const value = e.target.value;
-                        const regex = /^[A-Za-z\u0900-\u097F ]*$/;
-
-                        if (regex.test(value)) {
-                          setShgOwnerName(value);
-                        }
+                        setShgOwnerName(e.target.value);
+                        setErrors((p) => ({ ...p, shgOwnerName: "" }));
                       }}
-                      placeholder="enter name"
                     />
+                    <Form.Control.Feedback type="invalid">
+                      {errors.shgOwnerName}
+                    </Form.Control.Feedback>
                   </Form.Group>
                 </Col>
+
                 <Col md={6}>
-                  {/* <Form.Group className="mb-4">
-                <Form.Label>पदनाम</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={shgOwnerDesignation}
-                  onChange={(e) => setShgOwnerDesignation(e.target.value)}
-                  placeholder="पदनाम दर्ज करें"
-                />
-              </Form.Group> */}
-                  <Form.Group className="mb-4">
+                  <Form.Group>
                     <Form.Label>
                       Designation <span className="text-danger">*</span>
                     </Form.Label>
                     <Form.Control
-                      type="text"
+                      id="shgOwnerDesignation"
                       value={shgOwnerDesignation}
-                      required
+                      isInvalid={!!errors.shgOwnerDesignation}
                       onChange={(e) => {
-                        const value = e.target.value;
-                        // Allow only Hindi + English alphabets + spaces
-                        const regex = /^[A-Za-z\u0900-\u097F ]*$/;
-                        if (regex.test(value)) {
-                          setShgOwnerDesignation(value);
-                        }
+                        setShgOwnerDesignation(e.target.value);
+                        setErrors((p) => ({
+                          ...p,
+                          shgOwnerDesignation: "",
+                        }));
                       }}
-                      placeholder="Enter Designation"
                     />
+                    <Form.Control.Feedback type="invalid">
+                      {errors.shgOwnerDesignation}
+                    </Form.Control.Feedback>
                   </Form.Group>
                 </Col>
               </Row>
-              {/* 🔹 read-only details */}
-              {/* <PrimaryDetails shgData={shgData} /> */}
+
               <PrimaryDetails
                 shgData={shgData}
                 whatsappMobile={whatsappMobile}
-                setWhatsappMobile={setWhatsappMobile} // must be passed
+                setWhatsappMobile={setWhatsappMobile}
               />
               <BankDetails shgData={shgData} />
               <MemberDetails shgData={shgData} />
 
-              {/*  Submit Button */}
               <div className="text-center mt-4">
-                <Button
-                  type="submit"
-                  variant="success"
-                  disabled={loading}
-                  className="px-4 me-3"
-                >
-                  {loading ? (
-                    <>
-                      <Spinner animation="border" size="sm" className="me-2" />
-                      Submitting .....
-                    </>
-                  ) : (
-                    "Submit"
-                  )}
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="secondary"
-                  //onClick={resetForm}
-                  onClick={() => {
-                    resetForm();
-                    navigate("/shgregister", { state: { reset: true } });
-                  }}
-                  disabled={loading}
-                >
-                  Reset
+                <Button type="submit" disabled={loading}>
+                  {loading ? "Submitting..." : "Submit"}
                 </Button>
               </div>
             </Form>

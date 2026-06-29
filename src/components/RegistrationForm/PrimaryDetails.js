@@ -90,7 +90,7 @@ console.log("shgData",shgData)
             <Form.Label>State</Form.Label>
             <Form.Control
               type="text"
-              value={location.state?.demoGraphyNameEnglish || ""}
+              value="Madhya Pradesh"
               readOnly
               style={{ backgroundColor: "#e9ecef" }}  
             />
@@ -103,7 +103,7 @@ console.log("shgData",shgData)
             <Form.Label>District</Form.Label>
             <Form.Control
               type="text"
-              value={location.district?.demoGraphyNameEnglish || ""}
+              value={location.district?.demoGraphyNameEnglish ||  srlm?.districtName || "" }
               readOnly
               style={{ backgroundColor: "#e9ecef" }}
             />
@@ -116,7 +116,7 @@ console.log("shgData",shgData)
             <Form.Label>Block</Form.Label>
             <Form.Control
               type="text"
-              value={location.block?.demoGraphyNameEnglish || ""}
+              value={location.block?.demoGraphyNameEnglish || srlm?.blockName || ""}
               readOnly
               style={{ backgroundColor: "#e9ecef" }}
             />

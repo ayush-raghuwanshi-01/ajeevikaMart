@@ -68,8 +68,7 @@ export default function EditProfile() {
   const [serverVariant, setServerVariant] = useState("success");
   const [sameAsPresent, setSameAsPresent] = useState(false);
 
-  const [districts, setDistricts] = useState([]);
-  const [districtLoading, setIsDistrictLoading] = useState(false);
+
 
   // ✅ pincode lookup states
   const [presentPostOffices, setPresentPostOffices] = useState([]);
@@ -81,31 +80,8 @@ export default function EditProfile() {
   const { user } = useContext(AuthContext);
   const role = user?.role;
 
-  // ===================== LOAD DISTRICTS =====================
-  const loadDistricts = async () => {
-    setIsDistrictLoading(true);
-    try {
-      const data = await fetchDistrict();
-      if (data) setDistricts(data);
-    } catch (err) {
-      console.error("Error loading districts:", err);
-    } finally {
-      setIsDistrictLoading(false);
-    }
-  };
 
-  // helper: district name -> id
-  const findDistrictIdByName = (districtName) => {
-    if (!districtName) return "";
-    const dn = String(districtName).trim().toLowerCase();
-    const match = (districts || []).find((d) => {
-      const name = String(d.demoGraphyNameEnglish || "")
-        .trim()
-        .toLowerCase();
-      return name === dn;
-    });
-    return match ? match.demoGraphyId : "";
-  };
+
 
   // ===================== FETCH ON LOAD =====================
   useEffect(() => {
@@ -114,11 +90,11 @@ export default function EditProfile() {
     } else if (role === "ROLE_SHG") {
       const shgId = user?.username?.replace(/\D/g, "");
       fetchSHGDetails(shgId);
-    } else if (role === "ROLE_CUSTOMER") {
-      loadDistricts();
-      fetchCustomerDetails(user?.userId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    } 
+    
+    else if (role === "ROLE_CUSTOMER") {
+  fetchCustomerDetails(user?.userId);
+}
   }, [role, user?.id]);
 
   const fetchOnLoad = async () => {
@@ -392,8 +368,8 @@ export default function EditProfile() {
       const districtName = data.district || "";
 
       // districtId mapping (by district name)
-      const districtId = findDistrictIdByName(districtName);
-
+      //const districtId = findDistrictIdByName(districtName);
+      const districtId = data.districtId || "";
       // PO list
       const poList = Array.isArray(data.postOffices) ? data.postOffices : [];
       if (type === "present") setPresentPostOffices(poList);

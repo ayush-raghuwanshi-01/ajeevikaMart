@@ -1,6 +1,9 @@
 import React from "react";
 import { Container, Row, Col } from "react-bootstrap";
-  const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
+import { Link } from "react-router-dom";
+
+const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
+
 function Footer() {
   return (
     <>
@@ -14,9 +17,9 @@ function Footer() {
             <p style={{ color: "#ffffff" }}>Reach out to us and we will get back to you!</p>
           </Col>
           <Col md={3} className="offset-1">
-            <a href="/aajiveekamart/contactus" className="btn">
+            <Link to="/contactus" className="btn">
               Get in touch <i className="fas fa-arrow-up-right-from-square"></i>
-            </a>
+            </Link>
           </Col>
         </Row>
       </div>
@@ -26,35 +29,33 @@ function Footer() {
         <div className="px-2">
           <Row>
             {/* Left Section: Logo & Last Updated */}
-            <Col md={2} className="text-left text-md-start offset-1" >
+            <Col md={2} className="text-left text-md-start offset-1">
               <div
                 className="d-inline-flex align-items-center px-3 py-2 rounded-pill"
                 style={{ backgroundColor: "#ffffff" }}
               >
-                <a className="navbar-brand d-flex align-items-center" href="#">
+                <Link className="navbar-brand d-flex align-items-center" to="/">
                   <img src={`${IMAGE_URL}/images/AAJEEVIKALOGO.png`} alt="logo" width="60" />
                   <div className="ms-2">
-                    <span className="sub-logo-title" style={{ color: "#000",fontSize:"14px" }}>
+                    <span className="sub-logo-title" style={{ color: "#000", fontSize: "14px" }}>
                       Madhya Pradesh
                     </span>
-                    <div className="logo-text" style={{ color: "#000",fontSize:"12px"  }}>
+                    <div className="logo-text" style={{ color: "#000", fontSize: "12px" }}>
                       Aajivika Mart
                     </div>
                   </div>
-                </a>
+                </Link>
               </div>
-              {/* <p className="last-updated mt-2 text-light">Last updated: 26-09-25</p> */}
             </Col>
 
             {/* Center Section: Navigation Links */}
             <Col md={6} className="text-center my-4 my-md-0">
               <nav style={{ color: "#ffffff" }}>
-                <a href="/aajiveekamart">Home</a> |{" "}
-                <a href="/aajiveekamart/aboutus">About Us</a> |{" "}
+                <Link to="/">Home</Link> |{" "}
+                <Link to="/aboutus">About Us</Link> |{" "}
                 <a href="https://diary.mp.gov.in/" target="_blank" rel="noreferrer">
                   Daily Calendar {new Date().getFullYear()}
                 </a>{" "}
-                
               </nav>
               <div className="social-icons mt-3">
                 <a href="#">
@@ -84,9 +85,7 @@ function Footer() {
                   textAlign: "justify",
                 }}
               >
-              Vikas Bhawannear Central bank,   <br />Arera Hills, Bhopal, Madhya Pradesh 462027
-              
-             
+                Vikas Bhawannear Central bank, <br />Arera Hills, Bhopal, Madhya Pradesh 462027
               </p>
             </Col>
           </Row>
@@ -108,37 +107,37 @@ function Footer() {
             </a>
           </Col>
           <Col md={6}>
-            <a
-              href="/aajiveekamart/termandcondition"
+            <Link
+              to="/termandcondition"
               className="fw-bold"
               style={{ color: "#ffffff", textDecoration: "none" }}
             >
               Terms and Conditions
-            </a>{" "}
+            </Link>{" "}
             |{" "}
-            <a
-              href="/aajiveekamart/privacypolicy"
+            <Link
+              to="/privacypolicy"
               className="fw-bold"
               style={{ color: "#ffffff", textDecoration: "none" }}
             >
               Privacy Policy
-            </a>{" "}
+            </Link>{" "}
             |{" "}
-             <a
-              href="/aajiveekamart/paymentpolicy"
+            <Link
+              to="/paymentpolicy"
               className="fw-bold"
               style={{ color: "#ffffff", textDecoration: "none" }}
             >
               Payment Policy
-            </a>{" "}
+            </Link>{" "}
             |{" "}
-            <a
-              href="/aajiveekamart/contactus"
+            <Link
+              to="/contactus"
               className="fw-bold"
               style={{ color: "#ffffff", textDecoration: "none" }}
             >
               Contact Us
-            </a>
+            </Link>
           </Col>
         </Row>
       </div>

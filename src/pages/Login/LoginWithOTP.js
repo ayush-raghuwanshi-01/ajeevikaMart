@@ -37,6 +37,10 @@ const LoginWithOTP = () => {
   const navigate = useNavigate();
   const redirectTimeoutRef = useRef(null);
 
+
+const [users, setUsers] = useState([]);
+const [selectedUser, setSelectedUser] = useState(null);
+const [userFetched, setUserFetched] = useState(false);
   // Generate simple captcha
   function generateCaptcha() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -47,52 +51,64 @@ const LoginWithOTP = () => {
 
   const validateMobile = (m) => /^\d{10}$/.test(m);
 
+const fetchUsers = async () => {
+  if (!validateMobile(mobile)) {
+    toast.error("Enter valid mobile");
+    return;
+  }
+
+  try {
+    setLoading(true);
+
+    const res = await api.get(
+      `${process.env.REACT_APP_API_URL}/mpmartv/getUsersByMobile?mobile=${mobile}`
+    );
+
+    if (res.data.status) {
+      setUsers(res.data.users);
+      setUserFetched(true);
+    } else {
+      toast.error(res.data.message);
+    }
+  } catch (err) {
+    toast.error("Error fetching users");
+  } finally {
+    setLoading(false);
+  }
+};
   // Send OTP
-  const handleSendOtp = async () => {
-    setError("");
-    setMessage("");
+const handleSendOtp = async () => {
+  if (!selectedUser) {
+    toast.error("Please select user");
+    return;
+  }
 
-    if (!validateMobile(mobile)) {
-      toast.error("Enter a valid 10-digit mobile number.");
-      return;
+  try {
+    setLoading(true);
+
+    const params = new URLSearchParams({
+      userId: selectedUser.userId,
+    }).toString();
+
+    const response = await api.get(
+      `${process.env.REACT_APP_API_URL}/mpmartv/generateOtpForLogin?${params}`
+    );
+
+    const result = response.data;
+
+    if (result.status) {
+      setUserName(result.userName);
+      setMessage("OTP sent successfully!");
+      setOtpSent(true);
+    } else {
+      setError(result.message || "Error sending OTP");
     }
-    
-    if ((!captchaInput || captchaInput.trim() === "") && isValidationNeeded) {
-      toast.error("Please enter the captcha");
-      return;
-     }
-     
-    if (captchaInput.trim().toUpperCase() !== captcha.toUpperCase()  && isValidationNeeded) {
-      toast.error("Incorrect captcha.");
-      setCaptcha(generateCaptcha());
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const params = new URLSearchParams({ myId: mobile.trim() }).toString();
-      const response = await api.get(
-        `${process.env.REACT_APP_API_URL}/mpmartv/generateOtpForLogin?${params}`,
-      );
-
-  const result = response.data; 
-if (result.status === true) {
-  setUserName(result.userName); // capture userName from response
-  setMessage("OTP sent successfully!");
-  setOtpSent(true);
-} else if (result.message === "Invalid User") {
-  setError("Invalid user!");
-} else {
-  setError("Error sending OTP.");
-}
-
-    } catch (err) {
-      console.error(err);
-      setError("Error sending OTP.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  } catch (err) {
+    setError("Error sending OTP");
+  } finally {
+    setLoading(false);
+  }
+};
 
   
   // Verify OTP
@@ -109,7 +125,7 @@ if (result.status === true) {
     try {
       setLoading(true);
       //const res = await login(mobile.trim(), otp.trim());
-      const res = await login(userName.trim(), otp.trim());
+const res = await login(selectedUser.username, otp)
 
       if (res?.status === "SUCCESS") {
         loginUser(res);
@@ -154,11 +170,8 @@ if (result.status === true) {
   };
 
   // Cleanup redirect timeout if component unmounts or modal closes manually
-  useEffect(() => {
-    return () => {
-      if (redirectTimeoutRef.current) clearTimeout(redirectTimeoutRef.current);
-    };
-  }, []);
+
+
 
   return (
     <div
@@ -211,6 +224,13 @@ if (result.status === true) {
                   </InputGroup>
                 </Form.Group>
 
+<Button  variant="primary" className="w-100 login-btn mb-3" onClick={handleSendOtp} disabled={loading}
+ 
+  onClick={fetchUsers}
+
+>
+  Fetch Users
+</Button>
                 {/* OTP Field */}
                 {otpSent && (
                   <Form.Group className="mb-3">
@@ -230,6 +250,31 @@ if (result.status === true) {
                     </InputGroup>
                   </Form.Group>
                 )}
+
+{userFetched && !otpSent && (
+  <Form.Group className="mb-3">
+    <Form.Label>Select User</Form.Label>
+
+    <Form.Select
+      value={selectedUser?.userId || ""}
+      onChange={(e) => {
+        const selected = users.find(
+          (u) => String(u.userId) === e.target.value
+        );
+
+        setSelectedUser(selected);
+      }}
+    >
+      <option value="">-- Select User --</option>
+
+      {users.map((u) => (
+        <option key={u.userId} value={u.userId}>
+          {u.username} ({u.role})
+        </option>
+      ))}
+    </Form.Select>
+  </Form.Group>
+)}
 
                 {/* Captcha (before OTP sent) */}
                 {!otpSent && (

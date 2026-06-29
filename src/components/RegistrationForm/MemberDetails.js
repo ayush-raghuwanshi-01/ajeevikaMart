@@ -3,7 +3,6 @@ import SectionHeader from "../Shared/SectionHeader";
 import { Table } from "react-bootstrap";
 
 const MemberDetails = ({ shgData }) => {
-  // ✅ Safely access member list
   const members = shgData?.srlm?.listSrlmSHGMember || [];
 
   return (
@@ -15,6 +14,9 @@ const MemberDetails = ({ shgData }) => {
             <th>S.No.</th>
             <th>Member's code</th>
             <th>Member's name</th>
+            <th>Bank Name</th>
+            <th>Branch Name</th>
+            <th>IFSC code</th>
             <th>Address</th>
             <th>Mobile Number</th>
           </tr>
@@ -26,15 +28,17 @@ const MemberDetails = ({ shgData }) => {
                 <td className="text-center">{index + 1}</td>
                 <td>{member.shgMemberCode || "—"}</td>
                 <td>{member.memberName || "—"}</td>
-                <td>{"—"}</td>
-               
+                <td>{member.bankName || "—"}</td>
+                <td>{member.branchName || "—"}</td>
+                <td>{member.ifscCode || "—"}</td>
+                <td>{member.address || "—"}</td>
                 <td>{member.mobileNo || "—"}</td>
               </tr>
             ))
           ) : (
             <tr>
-              <td colSpan="9" className="text-center text-muted">
-               No member data available
+              <td colSpan="5" className="text-center text-muted">
+                No member data available
               </td>
             </tr>
           )}

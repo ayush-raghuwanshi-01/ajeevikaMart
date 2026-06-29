@@ -119,7 +119,7 @@ const mapOrdersToRows = (orders = []) => {
         taxAmount,
         totalAmount,
         isCancelled: isCancelled ? "Yes" : "No",
-        cancelledReason: cancelledReason || "—",
+     cancelledReason: item.cancellationReasonText || "—",
 
         __raw: { order, item },
       });

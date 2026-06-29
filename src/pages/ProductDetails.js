@@ -18,7 +18,7 @@ import axios from "axios";
 
 
 import { useDispatch } from "react-redux";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import Swal from "sweetalert2";
 
 import { addToCart,clearCart } from "../store/cartSlice"; // use your slice
@@ -325,7 +325,7 @@ const addToCartHandler = async (redirectTo = null) => {
       >
         <Container>
           <Breadcrumb className="mb-3">
-            <Breadcrumb.Item href="/aajiveekamart/">{t("common.home")}</Breadcrumb.Item>
+            <Breadcrumb.Item linkAs={Link} linkProps={{ to: "/" }}>{t("common.home")}</Breadcrumb.Item>
             <Breadcrumb.Item active>{product.category_name}</Breadcrumb.Item>
             <Breadcrumb.Item active>
               {lang === "hi" && product.product_name_hindi

@@ -1,5 +1,5 @@
 // Simple fetch helpers with JSON + credentials
-const API_BASE = process.env.REACT_APP_API_URL;// || "http://localhost:8080/aajiveekamart";
+const API_BASE = process.env.REACT_APP_API_URL;
 
 async function httpGet(path, { params, signal } = {}) {
   const url = new URL(`${API_BASE}${path}`);

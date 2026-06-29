@@ -103,10 +103,14 @@ const handleViewAll = () => {
                   gstSgstAmount={prod.gstSgstAmount}
                   gstIgstAmount={prod.gstIgstAmount}
                   gstTotalAmount={prod.gstTotalAmount}
+                  // image={
+                  //   prod.imagePath
+                  //     ? `${API_URL}${prod.imagePath}`
+                  //     : `${IMAGE_BASE_URL}/images/no-image-available.png`
+                  // }
                   image={
-                    prod.imagePath
-                      ? `${API_URL}${prod.imagePath}`
-                      : `${IMAGE_BASE_URL}/images/no-image-available.png`
+                       `${API_URL}${prod.imagePath}`
+                     
                   }
                  rating={prod.avgRating ?? 0}
                  reviews={prod.totalReviews ?? 0}
