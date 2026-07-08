@@ -86,6 +86,14 @@ const ServiceProviderApprovalList = lazy(() =>
 const ServicesApprovalList = lazy(() =>
   import("./pages/Admin/ServiceProviderApprovalList/ServicesApprovalList")
 );
+
+const DistrictServiceRequest = lazy(() =>
+  import("./pages/Admin/DistrictServiceRequest/DistrictServiceRequest")
+);
+
+const ServiceRequestList = lazy(() =>
+  import("./pages/Admin/DistrictServiceRequest/ServiceRequestList")
+);
 // ─── Loading fallback ──────────────────────────────────────────────────────
 const PageLoader = () => (
   <div className="d-flex justify-content-center align-items-center" style={{ minHeight: "60vh" }}>
@@ -193,6 +201,10 @@ function App() {
               <Route path="addService" element={<AddService />} />
          <Route path="view-services" element={<ViewAllServices />} />
               <Route path="serviceProviderApprovalList" element={<ServiceProviderApprovalList />}/>
+                 
+                 <Route path="serviceRequest" element={<DistrictServiceRequest />}/>
+                 <Route path="serviceRequestList" element={<ServiceRequestList />}/>
+
                  <Route path="servicesApprovalList" element={<ServicesApprovalList />}/>
               <Route path="edit-profile" element={<EditProfile />} />
               <Route path="shgRegistrationReport" element={<ShgRegistrationReport />} />
