@@ -69,11 +69,6 @@ const [shippingAddress, setShippingAddress] = useState("");
 
 
 
-  // const cartStatus = location.state?.from
-  // if (cartStatus == "paymentResult") {
-  //   dispatch(clearCart());
-  //   dispatch(deleteCartFromBackend());
-  // }
   //******************fetch customer details********************************* */
   useEffect(() => {
     if (user?.userId && selectedOrder) {
@@ -159,13 +154,9 @@ const [shippingAddress, setShippingAddress] = useState("");
 
             // Final image URL
             const finalImage = img
-              ? `${API_URL}/images/${img}`
+              ? `${API_URL}/${img}`
               : `${IMAGE_URL}/images/AAJEEVIKALOGO.png`;
-            //`${IMAGE_URL}/assets/images/${img}`;
-            //console.log("image: " + finalImage);
-            // const finalImage = "/data/aajiveeka/uploads/staging/inventory/14/image1.jpg"
-            // ---- RETURN UI OBJECT ----
-            // console.log("order : ", o);
+        
             const lc_user = localStorage.getItem("user");
             const o_user = JSON.parse(lc_user);
             return {
@@ -189,13 +180,7 @@ const [shippingAddress, setShippingAddress] = useState("");
               // date: o.orderDate?.split("T")[0] || "",
               date: o.orderDate ? o.orderDate.split("T")[0] : "",
 
-              // status:
-              //   o.orderStatusId === 1 ? "Delivered" :
-              //     o.orderStatusId === 6 ? "Cancelled" :
-              //       "On the way", // Default status, maybe for statusId=2 (Processing/Shipped)
-              // status: item.itemStatus?.statusName || "On the way",
-
-              //  status: o.orderStatusName,
+         
               status:
                 item.itemStatus?.statusName ||
                 item.statusName ||
@@ -228,11 +213,20 @@ const [shippingAddress, setShippingAddress] = useState("");
       .catch((err) => console.error("Error loading orders:", err));
   }, [user]);
 
+// --- Cancellation Reasons Fetching ---
 useEffect(() => {
   const loadReasons = async () => {
     try {
       const res = await api.get(`${BASE_URL}/api/cancellation/cancellation-reasons`);
-      setCancellationReasons(res.data || []);
+      
+      // Naye API format ke according res.data.data use karenge
+      if (res.data && res.data.status === "success") {
+        setCancellationReasons(res.data.data || []);
+      } else {
+     
+        setCancellationReasons([]); 
+      }
+      
     } catch (err) {
       console.error("Failed to load cancellation reasons", err);
     }
@@ -241,11 +235,19 @@ useEffect(() => {
   loadReasons();
 }, []);
 
+// --- Return Reasons Fetching ---
 useEffect(() => {
   const loadReturnReasons = async () => {
     try {
       const res = await api.get(`${BASE_URL}/api/cancellation/return-reasons`);
-      setReturnReasons(res.data || []);
+      
+    
+      if (res.data && res.data.status === "success") {
+        setReturnReasons(res.data.data || []);
+      } else {
+        setReturnReasons([]);
+      }
+      
     } catch (err) {
       console.error("Failed to load return reasons", err);
     }
@@ -546,166 +548,6 @@ const handleCancelOrderItem = async (selectedItem) => {
   }
 };
 
-  // const handleCancelOrder = async (orderItem) => {
-  //   const userId = user?.userId;
-
-  //   if (!userId) {
-  //     alert("User not logged in");
-  //     return;
-  //   }
-
-  //   const isConfirmed = window.confirm(
-  //     `Cancel this item: ${orderItem.productName}?`
-  //   );
-
-  //   if (!isConfirmed) return;
-
-  //   try {
-  //     const payload = {
-  //       orderId: orderItem.id,
-  //       orderItemId: orderItem.itemId,
-  //       qty: orderItem.quantity,
-  //       reason: "User Cancelled",
-  //       cancelledBy: userId
-  //     };
-
-  //     const res = await fetch(`${API_URL}/order-items/cancel`, {
-  //       method: "POST",
-  //       headers: { "Content-Type": "application/json" },
-  //       body: JSON.stringify(payload),
-  //     });
-
-  //     if (!res.ok) throw new Error("Cancellation failed");
-
-  //     alert("Item cancellation request submitted!");
-
-  //     // REFRESH ORDERS AFTER CANCELLATION
-  //     const updated = await fetchUserOrders(userId);
-  //     setOrders(
-  //       updated.flatMap(o =>
-  //         o.items.map(item => ({
-  //           id: o.orderId,
-  //           uniqueKey: `${o.orderId}-${item.orderItemId}`,
-  //           orderNumber: o.orderNumber,
-  //           itemId: item.orderItemId,
-  //           productName: item.productName,
-  //           quantity: item.quantity,
-  //           image: `${API_URL}/images/${item.image || ""}`,
-  //           status: item.itemStatus?.statusName || "On the way",
-  //           listingPrice: item.unitPrice,
-  //           sellingPrice: item.totalPrice,
-  //           total: item.totalPrice,
-  //           date: o.orderDate?.split("T")[0],
-  //         }))
-  //       )
-  //     );
-
-  //     setSelectedOrder(null);
-
-  //   } catch (e) {
-  //     console.error(e);
-  //     alert("Failed to cancel. Try again.");
-  //   }
-  // };
-
-  // const handleCancelOrder = async (orderToCancel) => {
-  //   // 1. Define necessary constants
-  //   const orderId = orderToCancel.id;
-  //   const userId = user?.userId;
-  //   const CANCELLED_STATUS_ID = 6; // Confirm this ID is correct for 'Cancelled' in your backend
-
-  //   console.log(orderId + ", " + userId);
-  //   if (!userId || !orderId) {
-  //     console.error("Missing user ID or order ID for cancellation.");
-  //     return;
-  //   }
-
-  //   // 2. User Confirmation
-  //   const isConfirmed = window.confirm(
-  //     `Are you sure you want to cancel Order ${orderId} (${orderToCancel.productName})?`
-  //   );
-
-  //   if (isConfirmed) {
-  //     try {
-  //       // 3. Call the backend API using Axios
-  //       const result = await updateOrderStatusInBackend(
-  //         orderId,
-  //         CANCELLED_STATUS_ID,
-  //         userId // changedBy parameter
-  //       );
-  //       console.log("result: " + result);
-  //       // 4. Success Feedback
-  //       alert(` Order ${result.orderId} status successfully updated to CANCELED!`);
-
-  //       // 5. Refresh the UI data
-  //       const updatedData = await fetchUserOrders(userId);
-
-  //       const orderArray = Array.isArray(updatedData) ? updatedData : [];
-
-  //       // Re-map the new raw data to the UI friendly format
-  //       const uiOrders = orderArray.flatMap((o) =>
-  //         o.items?.map((item) => ({
-  //           id: o.orderId,
-  //           uniqueKey: `${o.orderId}-${item.orderItemId}`,
-  //           orderNumber: o.orderNumber,
-  //           inventoryId: item.inventoryId,
-  //           itemId: item.orderItemId,
-  //           productId: item.productId,
-  //           productName: item.productName,
-  //           quantity: item.quantity,
-  //           listingPrice: item.unitPrice,
-  //           sellingPrice: item.totalPrice,
-  //           total: item.totalPrice,
-  //           image: item.image ? `${API_URL}/images/${item.image.replace(/^\/+/, "").replace(/^images\//, "")}` : `${IMAGE_URL}/images/AAJEEVIKALOGO.png`,
-  //           date: o.orderDate?.split("T")[0] || "",
-  //           // Update status mapping to reflect the new API structure
-  //           status: o.orderStatusId === 1 ? "Delivered" : (o.orderStatusId === 6 ? "Cancelled" : "On the way"),
-  //           address: "Default Address",
-  //           customer: "Customer",
-  //           phone: "0000000000",
-  //           totalFees: 0,
-  //           payment: "Cash on Delivery"
-  //         })) || []
-  //       );
-  //       // console.log("ui orders: " + uiOrders.item[0]);
-  //       setOrders(uiOrders);
-  //       setSelectedOrder(null); // Return to the list view after update
-
-  //     } catch (error) {
-  //       // 6. Error Handling
-  //       console.error("Cancellation Failed:", error);
-  //       alert(" Failed to cancel order. Please check the console for details or try again.");
-  //     }
-  //   }
-  // };
-
-  // const handleCancelOrder = (orderToCancel) => {
-  //   // 1. Show a confirmation dialog (e.g., alert/modal)
-  //   const isConfirmed = window.confirm(
-  //     `Are you sure you want to cancel order item: ${orderToCancel.productName}?`
-  //   );
-
-  //   if (isConfirmed) {
-  //     console.log("Cancelling Order Item ID:", orderToCancel.itemId);
-  //     // 2. Call your order cancellation API function here
-  //     // e.g., cancelOrderItem(orderToCancel.itemId).then(...)
-
-  //     // For now, log and refresh the page (in a real app, update state/re-fetch orders)
-  //     alert("Cancellation request sent!");
-  //     // You might want to re-fetch orders here: fetchUserOrders(user?.userId).then(setOrders);
-  //   }
-  // };
-
-  // const handleRequestRefund = (orderToRefund) => {
-  //   // 1. Show a form or confirmation dialog
-  //   alert(`Initiating refund process for: ${orderToRefund.productName}. This will open a refund form.`);
-
-  //   console.log("Requesting Refund for Order Item ID:", orderToRefund.itemId);
-  //   // 2. Call your refund request API function here
-  //   // e.g., requestRefund(orderToRefund.itemId).then(...)
-
-  //   // You might open a modal with a reason field here instead of an alert.
-  // };
 
   const formatStatus = (status) => {
     switch (status) {
@@ -750,10 +592,7 @@ const handleCancelOrderItem = async (selectedItem) => {
         alert("Refund already submitted for this order");
         return;
       }
-      // if(response.refundStatus === 'Refund already initiated for this item cancellation'){
-      //   alert(response.refundStatus);
-      //   return;
-      // }
+ 
 
       const confirmMessage = "Are you sure you want to submit this Refund?";
       const result = await Swal.fire({
@@ -833,42 +672,6 @@ const handleCancelOrderItem = async (selectedItem) => {
     setShowRefundModal(true);
   };
 
-  // const handleRequestRefund = async (order) => {
-  //   let referenceId = 0;//= order.itemId; // fallback
-  //   console.log("order.status: " + order.status + ", id: " + order.id);
-  //   // Only fetch cancellationId if order is cancelled
-  //   if (order.status === "cancelled") {
-  //     const cancellationId = await fetchCancellationId(order.id);
-  //     console.log("cancellation id val: " + cancellationId);
-  //     if (cancellationId) {
-  //       referenceId = cancellationId;
-  //     }
-  //   }
-
-  //   setRefundForm({
-  //     orderId: order.id,
-  //     referenceId: referenceId,
-  //     refundSource: "cancel",
-  //     refundMethod: "source_payment",
-  //     refundAmount: order.total,
-  //     transactionReference: ""
-  //   });
-
-  //   setShowRefundModal(true);
-  // };
-
-  // const handleRequestRefund = (order) => {
-  //   setRefundForm({
-  //     orderId: order.id,
-  //     referenceId: order.itemId,   // or cancellationId if delivered via cancellation
-  //     refundSource: "cancel",
-  //     refundMethod: "source_payment",
-  //     refundAmount: order.total,
-  //     transactionReference: ""
-  //   });
-
-  //   setShowRefundModal(true);
-  // };
 
   const handleBack = () => setSelectedOrder(null);
 
@@ -1489,8 +1292,6 @@ let hasDeliveredItem = false;
     Return Item
   </Button>
 )}
-
-
                   <hr />
              
                   <hr />
@@ -1517,26 +1318,18 @@ let hasDeliveredItem = false;
                     )}
 
                   {/*  REFUND BUTTON AREA */}
-                  {/* {selectedOrder.status === "Delivered" && (
-                    <Button
-                      variant="warning" // Warning color for refund requests
-                      className="w-100 mt-2 rounded-pill"
-                      onClick={() => handleRequestRefund(selectedOrder)} //  NEW HANDLER
-                    >
-                      Request Refund
-                    </Button>
-                  )} */}
-                  {/*  REFUND BUTTON AREA */}
-                  {(selectedOrder.status === "cancelled" ||
-                    selectedOrder.status === "delivered") && (
-                    <Button
-                      variant="warning"
-                      className="w-100 mt-2 rounded-pill"
-                      onClick={() => handleRequestRefund(selectedOrder)}
-                    >
-                      Request Refund
-                    </Button>
-                  )}
+                 
+              {selectedOrder.status && 
+              String(selectedOrder.status).toLowerCase() === "cancelled" && 
+              selectedOrder.payment === "Online Payment" && (
+              <Button
+                    variant="warning"
+                    className="w-100 mt-2 rounded-pill"
+                onClick={() => handleRequestRefund(selectedOrder)}
+               >
+                   Request Refund
+              </Button>
+                )}
                 </Card>
                 {/* {selectedOrder.status === "delivered" && ( */}
                 {selectedOrder.status &&
