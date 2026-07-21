@@ -23,16 +23,12 @@ export default function AddService() {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
 
-    
-    const [model, setModel] = useState({
+const [model, setModel] = useState({
     categoryId: "",
     subcategoryId: "",
     serviceName: "",
     description: "",
-    serviceSubscriptionAmount: "",
- 
 });
-
     const [errs, setErrs] = useState({});
 
     /* ---------------- FETCH CATEGORIES ---------------- */
@@ -88,18 +84,7 @@ export default function AddService() {
             setModel((prev) => ({ ...prev, description: value }));
             if (!value.trim()) error = "Description is required";
         }
-if (key === "serviceSubscriptionAmount") {
-    setModel((prev) => ({
-        ...prev,
-        serviceSubscriptionAmount: value,
-    }));
 
-    if (!value) {
-        error = "Subscription amount is required";
-    } else if (isNaN(value) || Number(value) < 0) {
-        error = "Enter valid amount";
-    }
-}
 
 
         setErrs((prev) => ({ ...prev, [key]: error }));
@@ -116,11 +101,6 @@ if (key === "serviceSubscriptionAmount") {
             e.serviceName = "Service name is required";
         if (!model.description.trim())
             e.description = "Description is required";
-        if (!model.serviceSubscriptionAmount)
-            e.serviceSubscriptionAmount = "Subscription amount is required";
-
-   
-
         setErrs(e);
         return Object.keys(e).length === 0;
     };
@@ -147,7 +127,7 @@ if (key === "serviceSubscriptionAmount") {
     subcategoryId: Number(model.subcategoryId),
     serviceName: model.serviceName.trim(),
     description: model.description.trim(),
-    serviceSubscriptionAmount: Number(model.serviceSubscriptionAmount),
+   
     
 };
 
@@ -166,7 +146,7 @@ if (key === "serviceSubscriptionAmount") {
     subcategoryId: "",
     serviceName: "",
     description: "",
-    serviceSubscriptionAmount: "",
+   
  
 });
 
@@ -317,30 +297,7 @@ if (key === "serviceSubscriptionAmount") {
                                 </Form.Control.Feedback>
                             </Col>
 
-                            {/* Service Subscription Amount */}
-<Col md={6}>
-    <Form.Label>
-        Service Subscription Amount{" "}
-        <span className="text-danger">*</span>
-    </Form.Label>
-
-   <Form.Control
-    type="number"
-    min="0"
-    value={model.serviceSubscriptionAmount}
-    onChange={(e) =>
-        setField("serviceSubscriptionAmount", e.target.value)
-    }
-    onWheel={(e) => e.target.blur()}
-    isInvalid={!!errs.serviceSubscriptionAmount}
-    style={pink}
-/>
-
-    <Form.Control.Feedback type="invalid">
-        {errs.serviceSubscriptionAmount}
-    </Form.Control.Feedback>
-</Col>
-
+                          
 
                         </Row>
                     )}
