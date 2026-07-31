@@ -667,7 +667,7 @@ const createOrderForBuyNow = async () => {
   return (
     <div style={{ backgroundColor: "#fff5f8", minHeight: "100vh" }}>
       {/* Header / Breadcrumb */}
-      <div
+      {/* <div
         style={{ backgroundColor: "#ff4081", padding: "20px", color: "white" }}
       >
         <Container>
@@ -680,7 +680,7 @@ const createOrderForBuyNow = async () => {
             </Breadcrumb.Item>
           </Breadcrumb>
         </Container>
-      </div>
+      </div> */}
 
       <Container className="my-5">
         {message && (

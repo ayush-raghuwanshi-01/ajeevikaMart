@@ -94,6 +94,10 @@ const DistrictServiceRequest = lazy(() =>
 const ServiceRequestList = lazy(() =>
   import("./pages/Admin/DistrictServiceRequest/ServiceRequestList")
 );
+
+// ─── Service Provider Dashboard (Testing) ──────────────────────
+const SpDashboard = lazy(() => import("./pages/ServiceProvider/SpDashboard"));
+
 // ─── Loading fallback ──────────────────────────────────────────────────────
 const PageLoader = () => (
   <div className="d-flex justify-content-center align-items-center" style={{ minHeight: "60vh" }}>
@@ -146,6 +150,9 @@ function App() {
 
             <Route path="/change-password-otp" element={<ProtectedRoute><ChangePassword /></ProtectedRoute>} />
             <Route path="/changepassword" element={<ProtectedRoute><Layout><ChangePassword /></Layout></ProtectedRoute>} />
+
+            {/* Service Provider Dashboard (Testing) */}
+            <Route path="/sp/dashboard" element={<SpDashboard />} />  
 
             {/* Static Pages */}
             <Route path="/aboutus" element={<Layout><AboutUs /></Layout>} />

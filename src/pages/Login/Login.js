@@ -144,10 +144,20 @@ const LoginPage = () => {
         const role = (res.role || "").toUpperCase();
 
 
-        if (role.includes("SERVICE_PROVIDER")) {
-               toast.error("You are not authorized to login.");
-             return;
-        } 
+        //SP CHANGES -for testing
+        // if (role.includes("SERVICE_PROVIDER")) {
+        //        toast.error("You are not authorized to login.");
+        //      return;
+        // } 
+
+        
+        
+//SP CHANGES -for testing
+if (role.includes("SERVICE_PROVIDER")) {
+    toast.success("Login Successful!");
+    navigate("/sp/dashboard");
+    return;
+}
 
         // ⭐ CHANGE — navigation kept same, after cart fetch
         if (
