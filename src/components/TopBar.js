@@ -39,7 +39,7 @@ function TopBar() {
   }, [i18n]);
   const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
   return (
-    <div className="bg-dark text-light py-2 px-3 d-flex flex-wrap justify-content-between align-items-center">
+    <div className="bg-dark-blue text-light py-2 px-3 d-flex flex-wrap justify-content-between align-items-center">
       <div className="d-flex align-items-center mb-2 mb-md-0">
         <a
           href="https://www.india.gov.in/"

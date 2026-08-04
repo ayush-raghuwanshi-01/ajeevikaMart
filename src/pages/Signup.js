@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from "react";
 import {
-  Container,
   Row,
   Col,
   Form,
   Button,
-  Card,
   Spinner,
 } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -372,50 +370,53 @@ const Signup = () => {
     }
   };
 
+  const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
+
+  const stepLabels = ["Mobile Verify", "Personal Details", "Set Password"];
+
   return (
     <div
-      className="signup-wrapper d-flex justify-content-center align-items-center bg-light"
-      style={{ padding: "30px" }}
+      className="sp-wrapper"
+      style={{ backgroundImage: `url(${IMAGE_URL}/images/Signpubg.png)` }}
     >
-      <ToastContainer />
-      <Container style={{ maxWidth: "800px" }}>
-        <Card className="shadow-lg border-0 p-4 rounded-4">
-          {/* Stepper Header */}
-          <div className="d-flex justify-content-between align-items-center mb-4">
+      {/* Warm overlay */}
+      <div className="sp-bg-overlay" aria-hidden="true" />
+
+      {/* Centered form panel */}
+      <div className="sp-form-panel">
+        <ToastContainer />
+        <div className="sp-form-card">
+          {/* Logo on card */}
+          <img
+            src={`${IMAGE_URL}/images/aajeevika_logo_blue.png`}
+            alt="Aajeevika Mart"
+            className="sp-card-logo"
+            onClick={() => navigate("/")}
+          />
+          <h4 className="sp-card-title">Create Account</h4>
+          <p className="sp-card-subtitle">Buyer Registration</p>
+
+          {/* Stepper */}
+          <div className="sp-stepper">
             {[1, 2, 3].map((num) => (
-              <div
-                key={num}
-                className={`d-flex align-items-center flex-column ${step === num ? "text-primary fw-bold" : "text-muted"}`}
-                style={{ flex: 1 }}
-              >
-                <div
-                  className={`rounded-circle d-flex align-items-center justify-content-center border ${
-                    step >= num
-                      ? "bg-primary text-white border-primary"
-                      : "border-secondary text-secondary"
-                  }`}
-                  style={{ width: 40, height: 40, fontWeight: "bold" }}
-                >
-                  {num}
+              <React.Fragment key={num}>
+                <div className={`sp-step ${step === num ? "sp-step-active" : step > num ? "sp-step-done" : ""}`}>
+                  <div className="sp-step-circle">
+                    {step > num ? "✓" : num}
+                  </div>
+                  <span className="sp-step-label">{stepLabels[num - 1]}</span>
                 </div>
-                {num < 4 && (
-                  <div
-                    style={{
-                      height: 3,
-                      width: "100%",
-                      backgroundColor: step > num ? "#e91e63" : "#90979eff",
-                      marginTop: 4,
-                    }}
-                  />
+                {num < 3 && (
+                  <div className={`sp-step-line ${step > num ? "sp-step-line-done" : ""}`} />
                 )}
-              </div>
+              </React.Fragment>
             ))}
           </div>
 
           {/* Step 1 (OTP) - Visible & same */}
           {step === 1 && (
             <Form noValidate validated={validatedStep[1]} onSubmit={handleNext}>
-              <h5 className="fw-bold mb-3 text-center text-dark">
+              <h5 className="sp-section-heading">
                 Mobile Verification
               </h5>
 
@@ -649,7 +650,7 @@ const Signup = () => {
           {/* Step 2 */}
           {step === 2 && (
             <Form noValidate validated={validatedStep[2]} onSubmit={handleNext}>
-              <h5 className="fw-bold mb-3 text-primary">👤 Basic Details</h5>
+              <h5 className="sp-section-heading">👤 Basic Details</h5>
 
               <Row>
                 <Col md={6}>
@@ -721,7 +722,7 @@ const Signup = () => {
                 </Col>
               </Row>
 
-              <h5 className="fw-bold mb-3 text-primary mt-4">
+              <h5 className="sp-section-heading mt-4">
                 📞 Contact Details
               </h5>
               <Row>
@@ -753,8 +754,7 @@ const Signup = () => {
                 </Col>
               </Row>
 
-              {/* ===== Present Address ===== */}
-              <h5 className="fw-bold mb-3 text-primary mt-4">
+              <h5 className="sp-section-heading mt-4">
                 🏠 Present Address
               </h5>
 
@@ -877,8 +877,7 @@ const Signup = () => {
                 />
               </Form.Group>
 
-              {/* ===== Permanent Address ===== */}
-              <h5 className="fw-bold mb-3 text-primary mt-4">
+              <h5 className="sp-section-heading mt-4">
                 🏠 Permanent Address
               </h5>
               <Form.Group className="mb-3 form-check">
@@ -1092,7 +1091,7 @@ const Signup = () => {
                 handleSubmit(e);
               }}
             >
-              <h5 className="fw-bold mb-3 text-center">Login Credentials</h5>
+              <h5 className="sp-section-heading text-center">Login Credentials</h5>
 
               <Form.Group className="mb-3">
                 <Form.Label>Username *</Form.Label>
@@ -1144,8 +1143,14 @@ const Signup = () => {
               </div>
             </Form>
           )}
-        </Card>
-      </Container>
+        </div>
+        <p className="sp-login-text">
+          Already have an account?{" "}
+          <button className="sp-login-link" onClick={() => navigate("/login")}>
+            Sign in
+          </button>
+        </p>
+      </div>
     </div>
   );
 };

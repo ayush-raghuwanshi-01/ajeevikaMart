@@ -1,7 +1,9 @@
 import React from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { useNavigate } from "react-router-dom";
-  const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
+
+const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
+
 const UserTypeSelection = ({ onSelect }) => {
   const navigate = useNavigate();
 
@@ -16,73 +18,63 @@ const UserTypeSelection = ({ onSelect }) => {
 
   return (
     <div
-      className="user-type-container d-flex justify-content-center align-items-center"
-      style={{
-        background: `url(${IMAGE_URL}/images/product-1.jpg) center/cover no-repeat`,
-        height: "70vh",
-        position: "relative",
-      }}
+      className="uts-wrapper"
+      style={{ backgroundImage: `url(${IMAGE_URL}/images/Signpubg.png)` }}
     >
-      {/* Dark overlay */}
-      <div
-        className="overlay position-absolute top-0 start-0 w-100 h-100"
-        style={{
-          backgroundColor: "rgba(0, 0, 0, 0.5)",
-          zIndex: 1,
-        }}
-      ></div>
+      {/* Subtle warm overlay so content remains readable */}
+      <div className="uts-bg-overlay" aria-hidden="true" />
 
-      <div
-        className="text-center content text-white position-relative"
-        style={{ zIndex: 2 }}
-      >
-        <h4 className="mb-5 fw-bold display-5 text-shadow">Select User Type</h4>
+      {/* Centered content */}
+      <div className="uts-content-panel">
+        <div className="uts-heading-block">
+          <h2 className="uts-title">Select User Type</h2>
+          <div className="uts-title-divider">
+            <span className="uts-divider-diamond">◆</span>
+          </div>
+          <p className="uts-subtitle">Choose how you want to join Aajeevika Mart</p>
+        </div>
 
-        <div className="d-flex justify-content-center flex-wrap gap-4">
+        <div className="uts-cards-row">
           {/* Buyer Card */}
           <div
-            className="user-card card text-center p-3 shadow-lg"
+            className="uts-card"
             onClick={() => handleSelect("buyer")}
-            style={{
-              width: "200px",
-              cursor: "pointer",
-              border: "none",
-              borderRadius: "15px",
-              transition: "transform 0.3s ease",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.05)")}
-            onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
+            role="button"
+            tabIndex={0}
+            aria-label="Continue as Buyer"
+            onKeyDown={(e) => e.key === "Enter" && handleSelect("buyer")}
           >
-            <div className="card-body">
-              <div className="icon mb-3 fs-1">🛍️</div>
-              <h5 className="fw-bold mb-2">Buyer</h5>
-              <p className="text-muted small mb-0">
-                Signup as a customer to explore and shop.
-              </p>
+            <div className="uts-card-icon-wrap uts-icon-buyer">
+              <span className="uts-card-icon" aria-hidden="true">🛍️</span>
             </div>
+            <h5 className="uts-card-title uts-title-buyer">Buyer</h5>
+            <p className="uts-card-desc">
+              Signup as a customer to explore and shop amazing products.
+            </p>
+            <button className="uts-card-btn uts-btn-buyer" tabIndex={-1}>
+              Continue as Buyer →
+            </button>
           </div>
 
           {/* Seller Card */}
           <div
-            className="user-card card text-center p-3 shadow-lg"
+            className="uts-card"
             onClick={() => handleSelect("seller")}
-            style={{
-              width: "200px",
-              cursor: "pointer",
-              border: "none",
-              borderRadius: "15px",
-              transition: "transform 0.3s ease",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.05)")}
-            onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
+            role="button"
+            tabIndex={0}
+            aria-label="Continue as Seller"
+            onKeyDown={(e) => e.key === "Enter" && handleSelect("seller")}
           >
-            <div className="card-body">
-              <div className="icon mb-3 fs-1">💼</div>
-              <h5 className="fw-bold mb-2">Seller</h5>
-              <p className="text-muted small mb-0">
-                Signup as a seller to manage your store.
-              </p>
+            <div className="uts-card-icon-wrap uts-icon-seller">
+              <span className="uts-card-icon" aria-hidden="true">💼</span>
             </div>
+            <h5 className="uts-card-title uts-title-seller">Seller</h5>
+            <p className="uts-card-desc">
+              Signup as a seller to list your products and grow your business.
+            </p>
+            <button className="uts-card-btn uts-btn-seller" tabIndex={-1}>
+              Continue as Seller →
+            </button>
           </div>
         </div>
       </div>

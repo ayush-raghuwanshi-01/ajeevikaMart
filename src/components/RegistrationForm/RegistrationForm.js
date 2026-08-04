@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Container, Form, Button, Spinner, Row, Col } from "react-bootstrap";
+import { Form, Button, Row, Col } from "react-bootstrap";
 import RegistrationAccess from "./RegistrationAccess";
 import PrimaryDetails from "./PrimaryDetails";
 import BankDetails from "./BankDetails";
@@ -175,13 +175,28 @@ newMobileNo: whatsappMobile?.trim(),
     }
   };
 
+  const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
+
   return (
-    <div className="form-bg py-4">
-      <Container>
-        <div className="form-card p-4 shadow-sm bg-white rounded">
-          <h4 className="text-center text-primary fw-bold mb-4">
-            Self Help Group Registration
-          </h4>
+    <div
+      className="rf-wrapper"
+      style={{ backgroundImage: `url(${IMAGE_URL}/images/Signpubg.png)` }}
+    >
+      {/* Warm overlay */}
+      <div className="rf-bg-overlay" aria-hidden="true" />
+
+      {/* Centered form panel */}
+      <div className="rf-form-panel">
+        <div className="rf-form-card">
+          {/* Logo on card */}
+          <img
+            src={`${IMAGE_URL}/images/aajeevika_logo_blue.png`}
+            alt="Aajeevika Mart"
+            className="rf-card-logo"
+            onClick={() => navigate("/")}
+          />
+          <h4 className="rf-card-title">SHG Registration</h4>
+          <p className="rf-card-subtitle">Self Help Group Seller Registration</p>
 
           <RegistrationAccess
             onVerified={handleVerified}
@@ -245,14 +260,20 @@ newMobileNo: whatsappMobile?.trim(),
               <MemberDetails shgData={shgData} />
 
               <div className="text-center mt-4">
-                <Button type="submit" disabled={loading}>
-                  {loading ? "Submitting..." : "Submit"}
+                <Button type="submit" disabled={loading} className="rf-submit-btn">
+                  {loading ? "Submitting..." : "Submit Registration"}
                 </Button>
               </div>
             </Form>
           )}
         </div>
-      </Container>
+        <p className="rf-login-text">
+          Already registered?{" "}
+          <button className="rf-login-link" onClick={() => navigate("/login")}>
+            Sign in here
+          </button>
+        </p>
+      </div>
     </div>
   );
 };

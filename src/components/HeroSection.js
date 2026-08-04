@@ -1,13 +1,17 @@
 
 
 import React, { useState, useEffect } from "react";
-import { Carousel, Container, Badge } from "react-bootstrap";
+import { Container, Row, Col } from "react-bootstrap";
 import "./HeroSection.css"; // ✅ Add styles here
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { getCategories } from "../services/categoryService";
 import { fetchProductList } from "../services/productService";
 
+import bannerBg from '../assets/images/bannerimg.png';
+import bannerRight from '../assets/images/bannerRight.png';
+import { MdOutlineVerifiedUser, MdOutlineShoppingBag, MdPeopleOutline } from "react-icons/md";
+import { FiSearch } from "react-icons/fi";
 
 function HeroSection() {
 
@@ -18,13 +22,6 @@ function HeroSection() {
 
   const { t } = useTranslation();
 
-  const suggestions = [
-    "Handicrafts",
-    "Textiles",
-    "Agriculture",
-    "Food Products",
-    "Local Artisans",
-  ];
   const [categories, setCategories] = useState([]);
   const navigate = useNavigate();
 
@@ -33,32 +30,30 @@ function HeroSection() {
   const [showDropdown, setShowDropdown] = useState(false);
   const slides = [
     {
-      image: `${IMAGE_BASE_URL}/images/banner-1.jpg`,
+      image: bannerBg,
       title: t("common.title1"),
-
-      subtitle:
-        t("common.subTitle1"),
+      subtitle: t("common.subTitle1"),
       showSearch: true,
       loading: "eager", // First slide loads immediately
     },
-    {
-      image: `${IMAGE_BASE_URL}/images/DIDI CAFE CM House Bhopal.jpg`,
-      title: t("common.title2"),
-      subtitle: t("common.subTitle2"),
-      showSearch: false,
-      loading: "lazy",
-    },
-    {
-      image: `${IMAGE_BASE_URL}/images/DIDI CAFE Vikas Bhavan.jpg`,
-      title: t("common.title3"),
-      subtitle: t("common.subTitle3"),
-      showSearch: false,
-      loading: "lazy",
-    },
+    // {
+    //   image: `${IMAGE_BASE_URL}/images/DIDI CAFE CM House Bhopal.jpg`,
+    //   title: t("common.title2"),
+    //   subtitle: t("common.subTitle2"),
+    //   showSearch: false,
+    //   loading: "lazy",
+    // },
+    // {
+    //   image: `${IMAGE_BASE_URL}/images/DIDI CAFE Vikas Bhavan.jpg`,
+    //   title: t("common.title3"),
+    //   subtitle: t("common.subTitle3"),
+    //   showSearch: false,
+    //   loading: "lazy",
+    // },
   ];
 
   useEffect(() => {
-    
+
     const loadInitialData = async () => {
       try {
         // existing category call
@@ -134,14 +129,14 @@ function HeroSection() {
   };
 
   const addProduct = (product) => {
-  setSelectedProduct((prev) => [...prev, product]);
+    setSelectedProduct((prev) => [...prev, product]);
 
-  // DO NOT AUTO SELECT CATEGORY
-  // Just keep the product
+    // DO NOT AUTO SELECT CATEGORY
+    // Just keep the product
 
-  setSearchText("");
-  setShowDropdown(false);
-};
+    setSearchText("");
+    setShowDropdown(false);
+  };
 
 
 
@@ -157,15 +152,15 @@ function HeroSection() {
     //NEW PRODUCT LOGIC (ADDED)
 
     if (selectedProduct.length > 0) {
-  const p = selectedProduct[0];
+      const p = selectedProduct[0];
 
-  const parentId = p.category.parentId;
-  const subIds = p.category.id;
-  const productIds = selectedProduct.map(p => p.id).join(",");
+      const parentId = p.category.parentId;
+      const subIds = p.category.id;
+      const productIds = selectedProduct.map(p => p.id).join(",");
 
-  navigate(`/productlist/${parentId}/${subIds}/${productIds}`);
-  return;
-}
+      navigate(`/productlist/${parentId}/${subIds}/${productIds}`);
+      return;
+    }
 
 
 
@@ -194,161 +189,152 @@ function HeroSection() {
     }
   };
 
+  const slide = slides[0];
+
+  const formatTitle = (titleText) => {
+    if (!titleText) return "";
+    const text = titleText.toUpperCase();
+    const highlightWords = ["MADHYA PRADESH", "MADHYA PRADESH.", "मध्य प्रदेश", "मध्य प्रदेश।"];
+
+    for (const word of highlightWords) {
+      const idx = text.indexOf(word.toUpperCase());
+      if (idx !== -1) {
+        return (
+          <>
+            {text.substring(0, idx)}
+            <span className="highlight-text">{text.substring(idx, idx + word.length)}</span>
+            {text.substring(idx + word.length)}
+          </>
+        );
+      }
+    }
+
+    return text;
+  };
 
   return (
-    <Carousel controls={false} indicators={true} interval={5000} fade>
-      {slides.map((slide, idx) => (
-        <Carousel.Item key={idx}>
-          <div
-            className="hero-slide"
-            style={{
-              backgroundImage: `url('${slide.image}')`,
-            }}
-          >
-            <div className="hero-overlay">
-              <h1 className="hero-title" style={{ textTransform: "uppercase" }}>{slide.title}</h1>
-              <p className="hero-subtitle">{slide.subtitle}</p>
+    <div className="hero-section" style={{ backgroundImage: `url(${slide.image})` }}>
+      <Container className="h-100">
+        <Row className="h-100 align-items-center">
+          <Col lg={7} md={12} className="hero-left-content">
+            <h1 className="hero-title">{formatTitle(slide.title)}</h1>
+            <p className="hero-subtitle">{slide.subtitle}</p>
 
-              {slide.showSearch && (
-                <>
-                  <Container className="hero-search position-relative">
-                    <div className="multi-select-input">
-                      {/* CATEGORY CHIPS */}
-                      {selectedCategories.map((cat) => (
-                        <span key={`cat-${cat.id}`} className="selected-chip">
-                          {cat.name}
-                          <span
-                            className="remove-chip"
-                            onClick={() => removeCategory(cat.id)}
-                          >
-                            ×
-                          </span>
-                        </span>
-                      ))}
-
-                      {/* PRODUCT CHIPS */}
-                      {selectedProduct.map((prod) => (
-                        <span
-                          key={`prod-${prod.id}`}
-                          className="selected-chip product-chip"
-                        >
-                          {prod.productName}
-                          <span
-                            className="remove-chip"
-                            onClick={() =>
-                              setSelectedProduct(selectedProduct.filter(p => p.id !== prod.id))
-                            }
-                          >
-                            ×
-                          </span>
-                        </span>
-                      ))}
-
-
-                      <input
-                        type="text"
-                        className="search-input"
-                        placeholder={
-                          selectedCategories.length ? "" : "Search products, categories..."
-                        }
-                        value={searchText}
-                        onChange={(e) => {
-                          setSearchText(e.target.value);
-                          setShowDropdown(true);
-                          console.log("search text::", e.target.value)
-                        }}
-                        onFocus={() => setShowDropdown(true)}
-                      />
-                    </div>
-
-                    <button className="btn hero-btn" onClick={handleSearch}>
-                      🔍 Search
-                    </button>
-
-                    {showDropdown && searchText && (filteredCategories.length > 0 || filteredProducts.length > 0) && (
-                      <div className="autocomplete-dropdown">
-                        {filteredCategories.map((cat) => (
-                          <div
-                            key={cat.id}
-                            className={`autocomplete-item ${cat.type === "PARENT" ? "parent" : "child"}`}
-                            onClick={() => addCategory(cat)}
-                          >
-                            <span className="item-name">{cat.name}</span>
-                            {cat.type === "PARENT" && (
-                              <span className="item-tag">Category</span>
-                            )}
-                          </div>
-                        ))}
-                        {/* PRODUCT RESULTS */}
-
-                        {filteredProducts.map((product) => (
-                          <div
-                            key={product.id}
-                            className="autocomplete-item product"
-                            onClick={() => addProduct(product)}
-
-                          >
-                            <span className="item-name">{product.productName}</span>
-                            <span className="item-tag">Product</span>
-                          </div>
-                        ))}
-
-
-                      </div>
-
-                    )}
-                  </Container>
-
-
-                  {/* <div className="selected-categories mt-2">
-                    {selectedCategories.map((cat) => (
-                      <Badge
-                        key={cat.id}
-                        bg="primary"
-                        pill
-                        className="me-2"
-                        style={{ cursor: "pointer" }}
+            {slide.showSearch && (
+              <div className="hero-search-wrapper position-relative">
+                <div className="multi-select-input">
+                  {/* CATEGORY CHIPS */}
+                  {selectedCategories.map((cat) => (
+                    <span key={`cat-${cat.id}`} className="selected-chip">
+                      {cat.name}
+                      <span
+                        className="remove-chip"
                         onClick={() => removeCategory(cat.id)}
                       >
-                        {cat.name} ✕
-                      </Badge>
-                    ))}
-                  </div> */}
-                  {/* {selectedProduct.map((p) => (
-                    <span key={p.id} className="selected-chip product">
-                      {p.productName}
+                        ×
+                      </span>
+                    </span>
+                  ))}
+
+                  {/* PRODUCT CHIPS */}
+                  {selectedProduct.map((prod) => (
+                    <span
+                      key={`prod-${prod.id}`}
+                      className="selected-chip product-chip"
+                    >
+                      {prod.productName}
                       <span
                         className="remove-chip"
                         onClick={() =>
-                          setSelectedProduct(selectedProduct.filter(sp => sp.id !== p.id))
+                          setSelectedProduct(selectedProduct.filter(p => p.id !== prod.id))
                         }
                       >
                         ×
                       </span>
                     </span>
-                  ))} */}
+                  ))}
 
-                  {/* <div className="hero-tags">
-                    {suggestions.map((tag, i) => (
-                      <Badge
-                        key={i}
-                        pill
-                        bg="light"
-                        text="dark"
-                        className="hero-tag"
-                        onClick={() => alert(`Search for "${tag}"`)}
+                  <input
+                    type="text"
+                    className="search-input"
+                    placeholder={
+                      selectedCategories.length || selectedProduct.length ? "" : "Search for products, categories"
+                    }
+                    value={searchText}
+                    onChange={(e) => {
+                      setSearchText(e.target.value);
+                      setShowDropdown(true);
+                    }}
+                    onFocus={() => setShowDropdown(true)}
+                  />
+                </div>
+
+                <button className="btn hero-btn" onClick={handleSearch}>
+                  <FiSearch className="me-2" style={{ fontSize: '1.2rem' }} /> Search
+                </button>
+
+                {showDropdown && searchText && (filteredCategories.length > 0 || filteredProducts.length > 0) && (
+                  <div className="autocomplete-dropdown">
+                    {filteredCategories.map((cat) => (
+                      <div
+                        key={cat.id}
+                        className={`autocomplete-item ${cat.type === "PARENT" ? "parent" : "child"}`}
+                        onClick={() => addCategory(cat)}
                       >
-                        {tag}
-                      </Badge>
+                        <span className="item-name">{cat.name}</span>
+                        {cat.type === "PARENT" && (
+                          <span className="item-tag">Category</span>
+                        )}
+                      </div>
                     ))}
-                  </div> */}
-                </>
-              )}
+                    {/* PRODUCT RESULTS */}
+                    {filteredProducts.map((product) => (
+                      <div
+                        key={product.id}
+                        className="autocomplete-item product"
+                        onClick={() => addProduct(product)}
+                      >
+                        <span className="item-name">{product.productName}</span>
+                        <span className="item-tag">Product</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Feature Strip */}
+            <div className="hero-features mt-4 d-flex flex-wrap gap-4">
+              <div className="feature-item d-flex align-items-center gap-2">
+                <MdOutlineVerifiedUser className="feature-icon" />
+                <div className="feature-text">
+                  <h6 className="mb-0 fw-bold">Authentic Products</h6>
+                  <p className="mb-0 text-muted small">Made by local artisans</p>
+                </div>
+              </div>
+              <div className="feature-item d-flex align-items-center gap-2">
+                <MdPeopleOutline className="feature-icon" />
+                <div className="feature-text">
+                  <h6 className="mb-0 fw-bold">Empowering Women</h6>
+                  <p className="mb-0 text-muted small">Supporting livelihoods</p>
+                </div>
+              </div>
+              <div className="feature-item d-flex align-items-center gap-2">
+                <MdOutlineShoppingBag className="feature-icon" />
+                <div className="feature-text">
+                  <h6 className="mb-0 fw-bold">Secure Shopping</h6>
+                  <p className="mb-0 text-muted small">Safe & trusted platform</p>
+                </div>
+              </div>
             </div>
-          </div>
-        </Carousel.Item>
-      ))}
-    </Carousel>
+          </Col>
+
+          <Col lg={5} md={12} className="hero-right-content d-none d-lg-block text-center position-relative">
+            <img src={bannerRight} alt="Inspiring Women" className="img-fluid banner-right-img" />
+          </Col>
+        </Row>
+      </Container>
+    </div>
   );
 }
 

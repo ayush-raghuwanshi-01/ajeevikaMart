@@ -1,6 +1,5 @@
 // src/layout/Layout.js
 import React from "react";
-import TopBar from "../components/TopBar";
 import NavBar from "../components/NavBar";
 import Footer from "../components/Footer";
 import { sanitizeText } from "../utils/security";
@@ -13,7 +12,6 @@ function Layout({ children , showNavBar = true }) {
         Skip to main content
       </a>
 
-      <TopBar />
       {showNavBar && <NavBar />}
 
       {/* Page-specific content */}
