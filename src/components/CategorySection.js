@@ -1,161 +1,138 @@
-import React, { useEffect, useState } from "react";
-import { Container, Row, Col, Card, Spinner } from "react-bootstrap";
-import { Link } from "react-router-dom";
-import {
-  FaHammer,
-  FaSpa,
-  FaHome,
-  FaLeaf,
-  FaBolt,
-  FaTshirt,
-  FaTools,
-  FaYarn,
-  FaPaintBrush
-} from "react-icons/fa";
-import { FaBrush } from "react-icons/fa6";
-import { getCategories } from "../services/categoryService";
+import React from "react";
+import { Container, Card } from "react-bootstrap";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL || "/assets";
 
-// 🎨 Category to icon mapping
-const imageMap = {
-  "Arts and Crafts": `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/art.jpg`,
-  "Beauty & Personal Care": `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/beauty.jpg`,
-  Construction: `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/construction.jpg`,
-  Electrical: `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/electrical.jpg`,
-  Fashion: `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/fashion.jpg`,
-  "Handloom Product": `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/handloom.jpg`,
-  "Home & Kitchen": `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/home.jpg`,
-  "Medicinal Plant Based Products": `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/medicinal.jpg`,
-  Default: `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/art.jpg`,
-};
-
+const staticCategories = [
+  {
+    id: "handloom",
+    title: "Handloom",
+    desc: "Sarees, Dupattas, Fabrics",
+    img: `${IMAGE_URL}/images/categories/saree.png`
+  },
+  {
+    id: "fashion",
+    title: "Fashion",
+    desc: "Apparel, Jewelry, Accessories",
+    img: `${IMAGE_URL}/images/categories/Fashion.png`
+  },
+  {
+    id: "home-kitchen",
+    title: "Home & Kitchen",
+    desc: "Decor, Tableware, Essentials",
+    img: `${IMAGE_URL}/images/categories/homeKitchen.png`
+  },
+  {
+    id: "ayurveda",
+    title: "Ayurveda",
+    desc: "Herbal Products, Wellness",
+    img: `${IMAGE_URL}/images/categories/Ayurveda.png`
+  },
+  {
+    id: "odop",
+    title: "ODOP",
+    desc: "One District One Product",
+    img: `${IMAGE_URL}/images/categories/Odop.png`
+  }
+];
 
 function CategorySection() {
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language; // "en" or "hi"
-
-
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const data = await getCategories();
-
-        // ✅ Limit to first 8 categories only
-        const limitedData = Array.isArray(data) ? data.slice(0, 8) : [];
-        setCategories(limitedData);
-      } catch (err) {
-        console.error("Error fetching categories:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCategories();
-  }, []);
-
-  const getCatName = (cat) => {
-    if (lang === "hi" && cat.categoryNameHindi) {
-      return cat.categoryNameHindi;
-    }
-    return cat.categoryName; // English fallback
-  };
-const getImageUrl = (cat) => {
-  if (!cat?.defaultImage) {
-    return `${process.env.REACT_APP_IMAGE_BASE_URL}/images/categories/art.jpg`;
-  }
-
-  const img = cat.defaultImage;
-
-  // Already full URL
-  if (img.startsWith("http")) {
-    return img;
-  }
-
-  // If starts with /
-  if (img.startsWith("/")) {
-    return `${process.env.REACT_APP_API_URL}${img}`;
-  }
-
-  // Only filename
-  return `${process.env.REACT_APP_API_URL}/image/${img}`;
-};
+  const { t } = useTranslation();
+  const navigate = useNavigate();
 
   return (
-    <section className="py-5 bg-light">
-      <Container>
+    <section className="py-4 bg-white">
+      <Container >
         {/* Header */}
-        <div className="d-flex justify-content-between align-items-center mb-4">
-          <h3 className="fw-bold m-0">
-            <span>{t("common.shopByCategories")}</span>
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <h3 className="fw-bold m-0" style={{ fontSize: "1.5rem", color: "#1a1a1a" }}>
+            {t("common.shopByCategories") || "Shop by Categories"}
           </h3>
-
-          {/* <Link to="/categories" className="text-pink fw-semibold text-decoration-none">
-           {t("common.viewAll")} →
-          </Link> */}
+          <button
+            className="btn btn-outline-primary px-4 rounded-pill fw-semibold"
+            onClick={() => navigate("/categories")}
+          >
+            {t("common.viewAll") || "View All Categories"}
+          </button>
         </div>
 
-        {/* Loader */}
-        {loading ? (
-          <div className="text-center py-5">
-            <Spinner animation="border" variant="danger" />
-          </div>
-        ) : (
-          <Row className="g-4 justify-content-center">
-            {categories.map((cat, idx) => (
-              <Col key={cat.id || idx} xs={6} md={3}>
-                <Link to={`/productlist/${cat.id}`} className="text-decoration-none">
-                  <Card
-                    className="shadow-sm border-0 h-100"
-                    style={{
-                      borderRadius: "12px",
-                      overflow: "hidden",
-                      background: "#ffffff"
-                    }}
-                  >
-                    {/* IMAGE SECTION */}
-                    <div
-                      style={{
-                        width: "100%",
-                        height: "140px",
-                        backgroundColor: "#f7f7f7",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center"
-                      }}
-                    >
+        {/* Categories Row */}
+        <div className="d-flex overflow-auto hide-scrollbar category-scroll-container gap-3 pb-3">
+          {staticCategories.map((cat, idx) => (
+            <div key={idx} style={{ minWidth: "200px", minHeight: "180px", flex: "1", paddingTop: "5px" }}>
+              <Link to={`/productlist/${cat.id}`} className="text-decoration-none">
+                <Card
+                  className="border-0 h-100 category-card-modern"
+                  style={{
+                    backgroundColor: "#faf6f4", // Light beige from mockup
+                    borderRadius: "14px",
+                    overflow: "hidden",
+                    transition: "all 0.3s ease",
+                  }}
+                >
+                  <div className="d-flex h-100 align-items-center position-relative">
+                    {/* Text Content */}
+                    <div className="p-3 pe-1" >
+                      <h5 className="fw-bold text-dark mb-2" style={{ fontSize: "1.1rem" }}>{cat.title}</h5>
+                      <p className="text-muted mb-0" style={{ fontSize: "0.85rem", lineHeight: "1.4" }}>
+                        {cat.desc}
+                      </p>
+                    </div>
+                    {/* Image Content */}
+                    <div className="d-flex justify-content-end align-items-center pe-2 h-100" style={{ flex: "1 1 45%" }}>
                       <img
-                        // src={imageMap[cat.categoryName] || imageMap["Default"]}
-                        src={getImageUrl(cat)}
-                        alt={getCatName(cat)}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover"
-                        }}
+                        src={cat.img}
+                        alt={cat.title}
+                        className="category-img-modern"
                       />
                     </div>
-
-                    {/* TITLE */}
-                    <Card.Body className="text-center">
-                      <Card.Title
-                        className="fw-semibold text-dark"
-                        style={{ fontSize: "16px", marginTop: "10px" }}
-                      >
-                        {getCatName(cat)}
-                      </Card.Title>
-                    </Card.Body>
-                  </Card>
-                </Link>
-
-              </Col>
-            ))}
-          </Row>
-        )}
+                  </div>
+                </Card>
+              </Link>
+            </div>
+          ))}
+        </div>
       </Container>
+
+      <style>{`
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .hide-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+        .category-card-modern {
+          box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+          border: 1px solid #f2ece9 !important;
+        }
+        .category-card-modern:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 10px 25px rgba(233,30,99,0.12) !important;
+          border-color: #f8bbd0 !important;
+        }
+        .category-img-modern {
+          max-height: 110px;
+          max-width: 110px;
+          object-fit: contain;
+          transition: transform 0.3s ease;
+          filter: drop-shadow(0px 8px 12px rgba(0,0,0,0.1));
+        }
+        .category-card-modern:hover .category-img-modern {
+          transform: scale(1.08);
+        }
+        @media (max-width: 768px) {
+          .category-scroll-container > div {
+            min-width: 240px !important;
+          }
+          .category-img-modern {
+            max-height: 90px;
+            max-width: 90px;
+          }
+        }
+      `}</style>
     </section>
   );
 }

@@ -9,8 +9,16 @@ import {
   Form,
   Badge,
   OverlayTrigger, Tooltip,
+  Dropdown
 } from "react-bootstrap";
-import { FaSearch, FaShoppingCart, FaTimes, FaClipboardList } from "react-icons/fa";
+import {
+  FaSearch, FaShoppingCart, FaTimes, FaClipboardList,
+  FaGlobe, FaChevronDown, FaWheelchair, FaUser,
+  FaUserPlus, FaHome, FaLayerGroup, FaRegCircle,
+  FaThLarge, FaCog, FaBorderAll, FaShoppingBag,
+  FaCoffee, FaLeaf, FaUserCircle, FaBolt, FaTag, FaListUl,
+  FaSun, FaMoon
+} from "react-icons/fa";
 import { getCategories } from "../services/categoryService";
 import { useAuth } from "../context/AuthContext";
 import { LogoutModal } from "./Modal/LogoutModal";
@@ -37,6 +45,46 @@ function NavBar() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
 
+  const [darkMode, setDarkMode] = useState(localStorage.getItem("theme") === "dark");
+  const [fontSize, setFontSize] = useState(16);
+  const [isSticky, setIsSticky] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 180) {
+        setIsSticky(true);
+      } else {
+        setIsSticky(false);
+      }
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (darkMode) {
+      document.body.classList.add("bg-dark", "text-light");
+    } else {
+      document.body.classList.remove("bg-dark", "text-light");
+    }
+    localStorage.setItem("theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
+
+  useEffect(() => {
+    document.body.style.fontSize = `${fontSize}px`;
+  }, [fontSize]);
+
+  const toggleTheme = () => setDarkMode((prev) => !prev);
+  const increaseFont = () => setFontSize((prev) => Math.min(prev + 2, 24));
+  const decreaseFont = () => setFontSize((prev) => Math.max(prev - 2, 12));
+  const resetFont = () => setFontSize(16);
+
+  const handleLanguageChange = (e) => {
+    const newLang = e.target.value;
+    i18n.changeLanguage(newLang);
+    localStorage.setItem("lang", newLang);
+  };
+
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -62,130 +110,185 @@ function NavBar() {
     }
   }, [location.state, dispatch]);
 
+  const getCategoryIcon = (name) => {
+    if (!name) return <FaThLarge className="me-2 cat-icon" />;
+    const lowerName = name.toLowerCase();
+    if (lowerName.includes("handloom")) return <FaBorderAll className="me-2 cat-icon" />;
+    if (lowerName.includes("fashion") || lowerName.includes("clothing")) return <FaShoppingBag className="me-2 cat-icon" />;
+    if (lowerName.includes("home") || lowerName.includes("kitchen")) return <FaCoffee className="me-2 cat-icon" />;
+    if (lowerName.includes("ayurveda") || lowerName.includes("health")) return <FaLeaf className="me-2 cat-icon" />;
+    if (lowerName.includes("electrical")) return <FaBolt className="me-2 cat-icon" />;
+    if (lowerName.includes("new category")) return <FaTag className="me-2 cat-icon" />;
+    return <FaListUl className="me-2 cat-icon" />; // fallback
+  };
+
   return (
-    <>
+    <div className="header-wrapper">
       {/* Top Bar */}
-      <Navbar bg="light" className="shadow-sm border-bottom py-0">
-        <Container fluid className="topbar-container">
-          <div className="d-flex align-items-center topbar-logo-group">
-            <img src={`${IMAGE_URL}/images/emblem.png`} width="50" className="me-3" />
-            <img src={`${IMAGE_URL}/images/mki.png`} width="100" />
+      <div className="top-bar-custom d-none d-lg-flex bg-dark-blue">
+        <Container fluid className="px-4 d-flex justify-content-between align-items-center">
+          <div className="d-flex align-items-center top-bar-left">
+            <img src={`${IMAGE_URL}/images/India_flag_300.png`} width="20" alt="India Flag" className="me-2" />
+            <span className="text-white text-sm">Government of India</span>
           </div>
-          <div className="text-center topbar-center">
-            <img src={`${IMAGE_URL}/images/logo4.png`} className="img-fluid w-25" alt="Aajeevika Mart" />
-          </div>
-          <div className="d-flex align-items-center topbar-logo-group">
-            <img src={`${IMAGE_URL}/images/AAJEEVIKALOGO.png`} width="110" className="me-3" />
-            <img src={`${IMAGE_URL}/images/logo.png`} width="65" />
+          <div className="d-flex align-items-center top-bar-right gap-2">
+            <button className="btn btn-sm btn-light font-btn" onClick={increaseFont}>
+              {t("common.fontMax") || "A+"}
+            </button>
+            <button className="btn btn-sm btn-light font-btn" onClick={decreaseFont}>
+              {t("common.fontMin") || "A-"}
+            </button>
+            <button className="btn btn-sm btn-light font-btn" onClick={resetFont}>
+              {t("common.fontNormal") || "A"}
+            </button>
+
+            <select
+              className="form-select form-select-sm w-auto lang-select"
+              onChange={handleLanguageChange}
+              value={i18n.language}
+            >
+              <option value="en">English</option>
+              <option value="hi">हिंदी</option>
+            </select>
+
+            <button className="btn btn-sm btn-light theme-btn" onClick={toggleTheme}>
+              {darkMode ? <FaSun /> : <FaMoon />}
+            </button>
+
+            <Dropdown align="end">
+              <Dropdown.Toggle variant="light" size="sm" id="dropdown-more" className="more-dropdown">
+                More
+              </Dropdown.Toggle>
+
+              <Dropdown.Menu>
+                <Dropdown.Item href="#main-content">Skip to Main Content</Dropdown.Item>
+                <Dropdown.Item href="/accessibility">Accessibility Help</Dropdown.Item>
+                <Dropdown.Item href="/feedback">Feedback</Dropdown.Item>
+              </Dropdown.Menu>
+            </Dropdown>
           </div>
         </Container>
-      </Navbar>
+      </div>
+
+      {/* Middle Bar */}
+      <div className="middle-bar-custom bg-white border-bottom">
+        <Container fluid className="px-4 d-flex justify-content-between align-items-center flex-wrap">
+          <div className="d-flex align-items-center middle-bar-logos">
+            <img src={`${IMAGE_URL}/images/aajeevika_logo_blue.png`} width="60" height="74" className="me-1" alt="Mp Govt" />
+            <img src={`${IMAGE_URL}/images/logo4.png`} width="165" alt="Aajeevika Mart" />
+          </div>
+          <div className="d-flex align-items-center right-actions gap-3 mt-3 mt-md-0">
+            {/* Cart icon in middle bar (desktop) */}
+            <OverlayTrigger
+              placement="bottom"
+              overlay={<Tooltip id="cart-tooltip">Cart</Tooltip>}
+            >
+              <div className="position-relative d-none d-lg-block me-3">
+                <Link to="/cart" className="text-danger cart-icon-wrapper fs-3">
+                  <FaShoppingCart />
+                  {cartCount > 0 && <Badge bg="danger" pill className="position-absolute top-0 start-100 translate-middle badge-custom">{cartCount}</Badge>}
+                </Link>
+              </div>
+            </OverlayTrigger>
+
+            {/* Login/Signup Buttons */}
+            {!user ? (
+              <div className="auth-buttons d-flex gap-3">
+                <Button variant="outline-danger" className="btn-login d-flex align-items-center rounded-pill px-4" onClick={() => navigate("/login")}>
+                  <FaUser className="me-2" /> {t("common.login")}
+                </Button>
+                <Button variant="danger" className="btn-signup d-flex align-items-center rounded-pill px-4" onClick={() => navigate("/usertypeselection")}>
+                  <FaUserPlus className="me-2" /> {t("common.signup")}
+                </Button>
+              </div>
+            ) : (
+              <div className="user-actions d-flex align-items-center gap-4">
+                <OverlayTrigger placement="bottom" overlay={<Tooltip id="order-history-tooltip">Order History</Tooltip>}>
+                  <Nav.Link as={Link} to="/orderhistory" className="text-dark"><FaClipboardList size={24} /></Nav.Link>
+                </OverlayTrigger>
+
+                <OverlayTrigger placement="bottom" overlay={<Tooltip id="profile-tooltip">Profile</Tooltip>}>
+                  <NavDropdown align="end" title={<FaUserCircle size={28} className="text-dark" />} id="profile-dropdown" className="nav-item-link no-caret p-0">
+                    <NavDropdown.Item as={Link} to="/edit-profile">Edit Profile</NavDropdown.Item>
+                    <NavDropdown.Divider />
+                    <NavDropdown.Item as={Link} to="/changepassword">Change Password</NavDropdown.Item>
+                    <NavDropdown.Divider />
+                    <button onClick={() => setShowLogoutModal(true)} className="dropdown-item text-danger fw-semibold">{t("common.logout")}</button>
+                  </NavDropdown>
+                </OverlayTrigger>
+              </div>
+            )}
+          </div>
+        </Container>
+      </div>
 
       {/* Main Navbar */}
-      <Navbar expand="lg" className="shadow-sm custom-navbar py-0">
-        <Container fluid className="px-3">
+      <div className={`navbar-placeholder ${isSticky ? "active" : ""}`}></div>
+      <Navbar expand="lg" className={`main-navbar-custom bg-white py-1 ${isSticky ? 'sticky-nav shadow' : 'shadow-sm'}`}>
+        <Container fluid className="px-4">
           <Navbar.Toggle aria-controls="menu-bar" />
 
           {/* Mobile Cart */}
           <div className="d-flex align-items-center ms-auto d-lg-none">
             <div className="position-relative">
-              <FaShoppingCart size={19} />
-              {cartCount > 0 && (
-                <Badge bg="danger" pill className="position-absolute top-0 start-100 translate-middle">
-                  {cartCount}
-                </Badge>
-              )}
+              <Link to="/cart" className="text-danger fs-4">
+                <FaShoppingCart />
+                {cartCount > 0 && (
+                  <Badge bg="danger" pill className="position-absolute top-0 start-100 translate-middle badge-custom">
+                    {cartCount}
+                  </Badge>
+                )}
+              </Link>
             </div>
           </div>
+
           <Navbar.Collapse id="menu-bar">
-            <Nav className="mx-auto fw-semibold align-items-center flex-nowrap">
+            <Nav className="w-100 align-items-center flex-nowrap overflow-auto hide-scrollbar nav-links-container py-2 py-lg-0">
+              {/* Nav Links */}
+              <Nav.Link as={Link} to="/" className={`nav-item-link ${location.pathname === '/' ? 'active' : ''}`}>
+                <FaHome className="me-2 cat-icon" /> <span>{t("common.home")}</span>
+              </Nav.Link>
 
-              <Nav.Link as={Link} to="/" className="nav-item-link"><span>{t("common.home")}</span></Nav.Link>
-
-              {categories.slice(0, 5).map((cat) =>
-                cat.childList?.length ? (
-                  <NavDropdown key={cat.id} title={getName(cat)} className="nav-item-link">
+              {categories.slice(0, 5).map((cat) => {
+                const isActive = location.pathname.includes(`/productlist/${cat.id}`);
+                return cat.childList?.length ? (
+                  <NavDropdown key={cat.id} title={<>{getCategoryIcon(cat.categoryName)} <span>{getName(cat)}</span></>} className={`nav-item-link dropdown-hover ${isActive ? 'active' : ''}`}>
                     {cat.childList.map(sub => (
-                      <NavDropdown.Item as={Link} key={sub.id} to={`/productlist/${cat.id}/${sub.id}`}>
+                      <NavDropdown.Item as={Link} key={sub.id} to={`/productlist/${cat.id}/${sub.id}`} className="dropdown-submenu-item">
                         {getName(sub)}
                       </NavDropdown.Item>
                     ))}
                   </NavDropdown>
                 ) : (
-                  <Nav.Link as={Link} key={cat.id} to={`/productlist/${cat.id}`} className="nav-item-link">
-                    {getName(cat)}
+                  <Nav.Link as={Link} key={cat.id} to={`/productlist/${cat.id}`} className={`nav-item-link ${isActive ? 'active' : ''}`}>
+                    {getCategoryIcon(cat.categoryName)} <span>{getName(cat)}</span>
                   </Nav.Link>
-                )
-              )}
-
-              <NavDropdown title={t("common.collection")} id="category-dropdown" className="nav-item-link">
+                );
+              })}
+              {/* Collection */}
+              <NavDropdown title={<><FaThLarge className="me-2 cat-icon" /> <span>{t("common.collection")}</span></>} id="category-dropdown" className="nav-item-link dropdown-hover">
                 {categories.map(cat =>
                   cat.childList?.length ? (
-                    <NavDropdown key={cat.id} title={getName(cat)} drop="end">
+                    <NavDropdown key={cat.id} title={getName(cat)} drop="end" className="dropdown-submenu-item has-child-menu">
                       {cat.childList.map(sub => (
-                        <NavDropdown.Item as={Link} key={sub.id} to={`/productlist/${cat.id}/${sub.id}`}>
+                        <NavDropdown.Item as={Link} key={sub.id} to={`/productlist/${cat.id}/${sub.id}`} className="dropdown-submenu-item">
                           {getName(sub)}
                         </NavDropdown.Item>
                       ))}
                     </NavDropdown>
                   ) : (
-                    <NavDropdown.Item as={Link} key={cat.id} to={`/productlist/${cat.id}`}>
+                    <NavDropdown.Item as={Link} key={cat.id} to={`/productlist/${cat.id}`} className="dropdown-submenu-item">
                       {getName(cat)}
                     </NavDropdown.Item>
                   )
                 )}
               </NavDropdown>
 
-              <Nav.Link as={Link} to="/odop" className="nav-item-link"><span>{t("common.odop")}</span></Nav.Link>
+              <Nav.Link as={Link} to="/odop" className={`nav-item-link ${location.pathname === '/odop' ? 'active' : ''}`}>
+                <FaCog className="me-2 cat-icon" /> <span>{t("common.odop")}</span>
+              </Nav.Link>
             </Nav>
-
-            {/* Right section */}
-            <div className="d-flex align-items-center mt-3 mt-lg-0 right-section">
-
-              <OverlayTrigger
-                placement="bottom"
-                overlay={<Tooltip id="cart-tooltip">Cart</Tooltip>}
-              >
-                <div className="position-relative me-3 d-none d-lg-block">
-                  <Link to="/cart" className="fs-5 text-dark">
-                    <FaShoppingCart />
-                    {cartCount > 0 && <Badge bg="danger" pill className="position-absolute top-0 start-100 translate-middle">{cartCount}</Badge>}
-                  </Link>
-                </div>
-              </OverlayTrigger>
-
-              {!user ? (
-                <>
-                  <Button variant="outline-dark" className="me-2" onClick={() => navigate("/login")}>
-                    {t("common.login")}</Button>
-                  <Button variant="dark" onClick={() => navigate("/usertypeselection")}>{t("common.signup")}</Button>
-                </>
-              ) : (
-                <>
-                  <OverlayTrigger
-                    placement="bottom"
-                    overlay={<Tooltip id="order-history-tooltip">Order History</Tooltip>}
-                  >
-                    <Nav.Link as={Link} to="/orderhistory"><FaClipboardList size={18} /></Nav.Link>
-                  </OverlayTrigger>
-
-                  <OverlayTrigger
-                    placement="bottom"
-                    overlay={<Tooltip id="profile-tooltip">Profile</Tooltip>}
-                  >
-                    <NavDropdown align="end" title="👤" id="profile-dropdown" className="nav-item-link">
-                      <NavDropdown.Item as={Link} to="/edit-profile">Edit Profile</NavDropdown.Item>
-                      <NavDropdown.Divider />
-                      <NavDropdown.Item as={Link} to="/changepassword">Change Password</NavDropdown.Item>
-                      <NavDropdown.Divider />
-                      <button onClick={() => setShowLogoutModal(true)} className="dropdown-item text-danger fw-semibold">{t("common.logout")}</button>
-                    </NavDropdown>
-                  </OverlayTrigger>
-                </>
-              )}
-            </div>
           </Navbar.Collapse>
-
         </Container>
 
         {showSearch && (
@@ -202,49 +305,226 @@ function NavBar() {
       </Navbar>
 
       <style>{`
-        .custom-navbar .navbar-nav {
-          flex-wrap: nowrap !important;
-          gap: 6px;
+        /* Header Sticky Wrapper */
+        .header-wrapper {
+          width: 100%;
+          background-color: #fff;
         }
 
-        .custom-navbar .nav-item-link,
-        .custom-navbar .dropdown-toggle {
+        /* Sticky Nav transition and placeholder */
+        .navbar-placeholder {
+          display: none;
+          height: 60px; /* matches approximate height of navbar */
+        }
+        .navbar-placeholder.active {
+          display: block;
+        }
+
+        .main-navbar-custom {
+          width: 100%;
+          transition: all 0.3s ease-in-out;
+          z-index: 1040;
+        }
+
+        .sticky-nav {
+          position: fixed;
+          top: 0;
+          left: 0;
+          animation: slideDown 0.3s ease-in-out forwards;
+        }
+
+        @keyframes slideDown {
+          from {
+            transform: translateY(-100%);
+          }
+          to {
+            transform: translateY(0);
+          }
+        }
+
+        /* Top Bar */
+        .bg-dark-blue {
+          background-color: #1a1f3c;
+          padding: 6px 0;
+        }
+
+        .text-sm {
+          font-size: 0.85rem;
+        }
+
+        .cursor-pointer {
+          cursor: pointer;
+        }
+
+        .hover-text-pink {
+          transition: color 0.2s ease;
+        }
+        
+        .hover-text-pink:hover {
+          color: #e91e63 !important;
+        }
+
+        /* Buttons */
+        .btn-login {
+          border-color: #e91e63 !important;
+          color: #e91e63 !important;
+          font-weight: 500;
+          transition: all 0.3s ease;
+        }
+
+        .btn-login:hover {
+          background-color: #fce4ec !important;
+        }
+
+        .btn-signup {
+          background-color: #e91e63 !important;
+          border-color: #e91e63 !important;
+          font-weight: 500;
+          transition: all 0.3s ease;
+        }
+
+        .btn-signup:hover {
+          background-color: #d81b60 !important;
+          border-color: #d81b60 !important;
+        }
+
+        /* Navigation Links */
+        .nav-links-container {
+          gap: 8px;
+        }
+
+        .nav-item-link {
+          color: #444 !important;
+          font-weight: 600;
+          font-size: 0.95rem;
+          padding: 8px 18px !important;
+          border-radius: 50px !important;
           display: flex !important;
           align-items: center !important;
-          height: 50px;
-          padding: 0 8px !important;
-          line-height: normal !important;
+          transition: all 0.3s ease;
+          text-decoration: none;
         }
 
-        #profile-dropdown .nav-link,
-        #profile-dropdown .dropdown-toggle {
-          display: flex !important;
-          align-items: center !important;
-          height: 50px;
+        .nav-item-link:hover {
+          color: #e91e63 !important;
+          background-color: #fcfcfc;
         }
 
-        .custom-navbar {
-          min-height: 50px;
+        /* Active State */
+        .nav-item-link.active {
+          background-color: #e91e63 !important;
+          color: #fff !important;
+          box-shadow: 0 4px 10px rgba(233, 30, 99, 0.2);
         }
 
-        .right-section {
-          flex-shrink: 0 !important;
-          margin-top: 0 !important;
+        .cat-icon {
+          color: #888;
+          font-size: 1.1rem;
+        }
+
+        .nav-item-link.active .cat-icon {
+          color: #fff !important;
+        }
+
+        .nav-item-link:hover .cat-icon {
+          color: #e91e63;
+        }
+        
+        .nav-item-link .nav-link {
+          padding: 0 !important;
+          color: inherit !important;
+          display: flex;
+          align-items: center;
+        }
+
+        /* Nav Dropdowns */
+        .nav-item-link.dropdown {
+          padding: 0 !important;
+        }
+        .nav-item-link.dropdown > a {
+          padding: 8px 18px !important;
+          border-radius: 50px !important;
+        }
+        .nav-item-link.dropdown > a:hover {
+          color: #e91e63 !important;
+          background-color: #fcfcfc;
+          text-decoration: none;
+        }
+        .nav-item-link.dropdown.active > a {
+          background-color: #e91e63 !important;
+          color: #fff !important;
+        }
+        .nav-item-link.dropdown.active > a .cat-icon {
+          color: #fff !important;
+        }
+        .nav-item-link.dropdown > a:hover .cat-icon {
+          color: #e91e63 !important;
+        }
+
+        /* Dropdown Menus Formatting */
+        .dropdown-menu {
+          border: none;
+          border-radius: 8px;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+          padding: 8px 0;
+          margin-top: 8px;
+        }
+        
+        .dropdown-submenu-item {
+          padding: 10px 20px;
+          font-weight: 500;
+          font-size: 0.9rem;
+          color: #444;
+          transition: all 0.2s;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        
+        .dropdown-submenu-item:hover, .dropdown-submenu-item:focus {
+          background-color: #fce4ec;
+          color: #e91e63;
+        }
+        
+        /* Dropdown item caret simulation for nested menus */
+        .has-child-menu > a::after {
+          content: '\\25B8'; /* Right pointing small triangle */
+          font-size: 12px;
+          margin-left: auto;
+          color: #888;
+        }
+        .has-child-menu:hover > a::after {
+          color: #e91e63;
+        }
+
+        /* Dropdown Caret adjustment */
+        .dropdown-toggle::after {
+          vertical-align: middle;
+          margin-left: 0.5em;
+        }
+
+        .no-caret.dropdown-toggle::after {
+          display: none !important;
+        }
+
+        /* Badge Customization */
+        .badge-custom {
+          font-size: 0.65rem;
+          padding: 0.35em 0.55em;
+        }
+
+        /* Hiding scrollbar for horizontal mobile scroll */
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .hide-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
         }
 
         .search-floating { z-index: 1100; width: 90%; }
-
-        @media(max-width:1200px) { .custom-navbar .nav-link { font-size:14px !important; } }
-        @media(max-width:992px) { .custom-navbar .nav-link { font-size:13px !important; } }
-        @media(max-width:768px) { .custom-navbar .nav-link { font-size:12px !important; } }
-
-        .navbar,
-        .custom-navbar {
-          position: relative;
-          z-index: 1000 !important;
-        }
       `}</style>
-    </>
+    </div>
   );
 }
 

@@ -18,11 +18,11 @@ function TrendingProducts() {
   // const API_URL2 = process.env.REACT_APP_API_URL;
 
   const API_URL = `${process.env.REACT_APP_API_URL}`;
-const navigate = useNavigate();
+  const navigate = useNavigate();
 
-const handleViewAll = () => {
-  navigate("/trendingproductpage");
-};
+  const handleViewAll = () => {
+    navigate("/trendingproductpage");
+  };
 
   const fetchTrendingProducts = async () => {
 
@@ -69,12 +69,12 @@ const handleViewAll = () => {
   return (
     <section className="py-5">
       <Container>
-       <div className="d-flex justify-content-between align-items-center mb-4">
-  <h3 className="fw-bold m-0">{t("common.trendingProducts")}</h3>
-  <Button variant="outline-primary" onClick={handleViewAll}>
-    {t("common.viewAll")}
-  </Button>
-</div>
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h3 className="fw-bold m-0" style={{ fontSize: "1.5rem" }}>{t("common.trendingProducts")}</h3>
+          <Button variant="btn btn-outline-primary px-4 rounded-pill fw-semibold" onClick={handleViewAll}>
+            {t("common.viewAll")}
+          </Button>
+        </div>
 
         {loading ? (
           <div className="text-center py-5">
@@ -90,10 +90,10 @@ const handleViewAll = () => {
                   name={getName(prod)}
                   category={prod.categoryName}
                   // price={`₹${prod.sellingPrice}`}
-                   salePrice={prod.salePrice}
-                   mrpWithGst={prod.mrpWithGst}
-                    hasDiscount={prod.hasDiscount}
-                    discountPercent={prod.discountPercent}
+                  salePrice={prod.salePrice}
+                  mrpWithGst={prod.mrpWithGst}
+                  hasDiscount={prod.hasDiscount}
+                  discountPercent={prod.discountPercent}
 
                   quantityAvailable={prod.quantityAvailable}  //quantity_avaialable
                   cgst={prod.cgst}
@@ -109,11 +109,11 @@ const handleViewAll = () => {
                   //     : `${IMAGE_BASE_URL}/images/no-image-available.png`
                   // }
                   image={
-                       `${API_URL}${prod.imagePath}`
-                     
+                    `${API_URL}${prod.imagePath}`
+
                   }
-                 rating={prod.avgRating ?? 0}
-                 reviews={prod.totalReviews ?? 0}
+                  rating={prod.avgRating ?? 0}
+                  reviews={prod.totalReviews ?? 0}
 
                   onAddToCart={() => handleAddToCart(prod.productName)}
                 />
