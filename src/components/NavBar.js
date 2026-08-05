@@ -402,12 +402,13 @@ function NavBar() {
           display: flex !important;
           align-items: center !important;
           transition: all 0.3s ease;
-          text-decoration: none;
+          text-decoration: none !important;
         }
 
         .nav-item-link:hover {
           color: #e91e63 !important;
           background-color: #fcfcfc;
+          text-decoration: none !important;
         }
 
         /* Active State */
@@ -458,7 +459,7 @@ function NavBar() {
           color: #fff !important;
         }
         .nav-item-link.dropdown > a:hover .cat-icon {
-          color: #e91e63 !important;
+          // color: #e91e63 !important;
         }
 
         /* Dropdown Menus Formatting */

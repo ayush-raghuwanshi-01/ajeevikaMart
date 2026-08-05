@@ -1,12 +1,47 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Container, Row, Col, Card, Form, Spinner,Button  } from "react-bootstrap";
+import { Container, Row, Col, Card, Form, Spinner, Button, Pagination } from "react-bootstrap";
+import { FaThLarge, FaList } from "react-icons/fa";
 import axios from "axios";
 import ProductCard from "./../components/ProductCard";
 import { getCategories } from "../services/categoryService";
 import CategoryAccordion from "./../components/CategoryAccordion";
 import { useNavigate } from "react-router-dom";
+
+/* ── icon map: category name → emoji icon ── */
+const CATEGORY_ICON_MAP = {
+  default:              "🛍️",
+  "new category":       "✨",
+  "fashion":            "👗",
+  "home & kitchen":     "🏠",
+  "home and kitchen":   "🏠",
+  "electrical":         "⚡",
+  "handloom product":   "🧵",
+  "handloom":           "🧵",
+  "stationary":         "📓",
+  "stationery":         "📓",
+  "construction":       "🏗️",
+  "ayurveda products":  "🌿",
+  "ayurveda":           "🌿",
+  "uniform":            "👕",
+  "woolen cloths":      "🧶",
+  "woolen":             "🧶",
+  "services":           "🔧",
+  "medicinal plant based products": "🌱",
+  "medicinal":          "🌱",
+  "tech gadgets":       "💻",
+  "toys & games":       "🎮",
+  "toys and games":     "🎮",
+  "collection":         "🗂️",
+  "odop":               "⚙️",
+  "beauty":             "💄",
+  "art":                "🎨",
+  "food":               "🍱",
+  "handicraft":         "🏺",
+  "agriculture":        "🌾",
+  "health":             "💊",
+};
 
 function ProductList() {
   const navigate = useNavigate();
@@ -31,6 +66,7 @@ function ProductList() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
+  const [viewMode, setViewMode] = useState("grid"); // grid or list
 
   const imageBase = process.env.REACT_APP_API_URL;
   const apiBase = process.env.REACT_APP_API_URL;
@@ -130,6 +166,13 @@ function ProductList() {
     currentPage * itemsPerPage
   );
 
+  const totalPages = Math.ceil(products.length / itemsPerPage);
+
+  const handlePageChange = (pageNum) => {
+    setCurrentPage(pageNum);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const getCategoryTitle = () => {
     if (!categoryData) return t("products.allProducts");
     return i18n.language === "hi"
@@ -212,174 +255,258 @@ const clearFilters = () => {
 
   // ---------------- UI (unchanged) ----------------
   return (
-    <div style={{ backgroundColor: "#fff5f8", minHeight: "100vh" }}>
-      <div
-        style={{
-          backgroundImage: `url(${imageBase}/banner-1.jpg)`,
-          padding: "5px",
-          color: "#000",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      ></div>
+    <div style={{ backgroundColor: "#fff", minHeight: "100vh" }}>
+      {/* ── Hero Section ── */}
+      <div className="product-list-hero">
+        <Container>
+          <Row className="align-items-center">
+            <Col xs={12} md={7} lg={8}>
+              <h1 className="pl-hero-title">{getCategoryTitle()}</h1>
+              <nav aria-label="breadcrumb">
+                <ol className="breadcrumb pl-breadcrumb">
+                  <li className="breadcrumb-item">
+                    <Link to="/" className="pl-breadcrumb-link">Home</Link>
+                  </li>
+                  <li className="breadcrumb-item active pl-breadcrumb-active" aria-current="page">
+                    {getCategoryTitle()}
+                  </li>
+                </ol>
+              </nav>
+            </Col>
+            <Col xs={12} md={5} lg={4} className="text-end d-none d-md-flex justify-content-end align-items-end">
+              <img
+                src={`${process.env.PUBLIC_URL}/assets/images/shoopingBeg1.png`}
+                alt="Shopping bags illustration"
+                className="pl-hero-illustration"
+              />
+            </Col>
+          </Row>
+        </Container>
+      </div>
 
-      <Container className="mt-4">
-        <h2 className="mb-4">{getCategoryTitle()}</h2>
-
+      <Container className="mt-4 mb-5">
         <Row>
           {/* Sidebar */}
-        <Col md={3}>
-  <Card
-    className="shadow-sm filter-card"
-    style={{
-      borderRadius: "16px",
-      position: "sticky",
-      top: "20px",
-      border: "none"
-    }}
-  >
-    <Card.Body>
+          <Col lg={3} md={4} className="mb-4">
+            <Card className="filter-sidebar shadow-sm">
+              <Card.Body>
+                {/* FILTER TITLE */}
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <h5 className="filter-main-title mb-0">
+                    🔍 Filters
+                  </h5>
+                </div>
 
-      {/* FILTER TITLE */}
-      <h5 className="fw-bold mb-4 filter-title">
-        🔍 Filters
-      </h5>
+                {/* PRICE RANGE */}
+                <div className="filter-group">
+                  <h6 className="filter-group-title">⭐ Price Range</h6>
+                  <div className="price-range-inputs">
+                    <Form.Control
+                      type="text"
+                      placeholder="₹0 - ₹500"
+                      size="sm"
+                      readOnly
+                      className="mb-2"
+                      style={{ background: priceRange === "0-500" ? "#ffe4f0" : "#fff", cursor: "pointer" }}
+                      onClick={() => setPriceRange("0-500")}
+                    />
+                    <Form.Control
+                      type="text"
+                      placeholder="₹500 - ₹1000"
+                      size="sm"
+                      readOnly
+                      className="mb-2"
+                      style={{ background: priceRange === "500-1000" ? "#ffe4f0" : "#fff", cursor: "pointer" }}
+                      onClick={() => setPriceRange("500-1000")}
+                    />
+                    <Form.Control
+                      type="text"
+                      placeholder="₹1000 - ₹5000"
+                      size="sm"
+                      readOnly
+                      className="mb-2"
+                      style={{ background: priceRange === "1000-5000" ? "#ffe4f0" : "#fff", cursor: "pointer" }}
+                      onClick={() => setPriceRange("1000-5000")}
+                    />
+                    <Form.Control
+                      type="text"
+                      placeholder="Above ₹5000"
+                      size="sm"
+                      readOnly
+                      style={{ background: priceRange === "5000+" ? "#ffe4f0" : "#fff", cursor: "pointer" }}
+                      onClick={() => setPriceRange("5000+")}
+                    />
+                  </div>
+                </div>
 
-      {/* PRICE RANGE */}
-      <div className="filter-section">
-        <h6 className="filter-heading">💰 Price Range</h6>
+                {/* <hr className="filter-divider" /> */}
 
-        <div className="d-grid gap-2 mt-2">
+                {/* SORTING */}
+                {/* <div className="filter-group">
+                  <h6 className="filter-group-title">📊 Sort Products</h6>
+                  <Form.Select
+                    size="sm"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="filter-select"
+                  >
+                    <option value="">Select</option>
+                    <option value="newest">Newest</option>
+                    <option value="priceLowHigh">Price Low → High</option>
+                    <option value="priceHighLow">Price High → Low</option>
+                  </Form.Select>
+                </div> */}
 
-          <Button
-            className="filter-btn"
-            variant={priceRange === "0-500" ? "primary" : "outline-secondary"}
-            onClick={() => setPriceRange("0-500")}
-          >
-            ₹0 - ₹500
-          </Button>
+                <hr className="filter-divider" />
 
-          <Button
-            className="filter-btn"
-            variant={priceRange === "500-1000" ? "primary" : "outline-secondary"}
-            onClick={() => setPriceRange("500-1000")}
-          >
-            ₹500 - ₹1000
-          </Button>
+                {/* AVAILABILITY */}
+                <div className="filter-group">
+                  <Form.Check
+                    type="checkbox"
+                    id="availability-check"
+                    label="Only Show In Stock"
+                    checked={availability}
+                    onChange={(e) => setAvailability(e.target.checked)}
+                    className="filter-checkbox"
+                  />
+                </div>
 
-          <Button
-            className="filter-btn"
-            variant={priceRange === "1000-5000" ? "primary" : "outline-secondary"}
-            onClick={() => setPriceRange("1000-5000")}
-          >
-            ₹1000 - ₹5000
-          </Button>
+                <hr className="filter-divider" />
 
-          <Button
-            className="filter-btn"
-            variant={priceRange === "5000+" ? "primary" : "outline-secondary"}
-            onClick={() => setPriceRange("5000+")}
-          >
-            Above ₹5000
-          </Button>
+                {/* CATEGORY */}
+                <div className="filter-group">
+                  <h6 className="filter-group-title">
+                    <span className="filter-cat-icon-heading">📂</span> Categories
+                  </h6>
 
-        </div>
-      </div>
+                  <ul className="pl-cat-list">
+                    {categories
+                      .filter((c) => c.isEnabled === "Active")
+                      .map((cat) => {
+                        const label =
+                          i18n.language === "hi"
+                            ? cat.categoryNameHindi || cat.categoryName
+                            : cat.categoryName;
 
-      <hr />
+                        const iconKey = (cat.categoryName || "").toLowerCase().trim();
+                        const icon = CATEGORY_ICON_MAP[iconKey] || CATEGORY_ICON_MAP["default"];
+                        const isActive = selectedCategoryIds.includes(String(cat.id));
+                        const childCount = (cat.childList || []).filter(
+                          (x) => x.isEnabled === "Active"
+                        ).length;
 
-      {/* SORTING */}
-      <div className="filter-section">
-        <h6 className="filter-heading">📊 Sort Products</h6>
+                        return (
+                          <li
+                            key={cat.id}
+                            className={`pl-cat-item${isActive ? " pl-cat-item--active" : ""}`}
+                            onClick={() => {
+                              setSelectedCategoryIds([String(cat.id)]);
+                              setSelectedSubCategoryIds([]);
+                              navigate(`/productlist/${cat.id}`);
+                            }}
+                          >
+                            <span className="pl-cat-icon">{icon}</span>
+                            <span className="pl-cat-label">{label}</span>
+                            {childCount > 0 && (
+                              <span className="pl-cat-count">{childCount}</span>
+                            )}
+                          </li>
+                        );
+                      })}
+                  </ul>
 
-        <Form.Select
-          className="mt-2"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-        >
-          <option value="">Select</option>
-          <option value="newest">Newest</option>
-          <option value="priceLowHigh">Price Low → High</option>
-          <option value="priceHighLow">Price High → Low</option>
-        </Form.Select>
-      </div>
+                  {/* Sub-categories accordion — shown when a category is active */}
+                  {selectedCategoryIds.length > 0 && (
+                    <div className="pl-subcat-wrapper">
+                      <CategoryAccordion
+                        categories={categories.filter(
+                          (c) => selectedCategoryIds.includes(String(c.id))
+                        )}
+                        selectedCategoryIds={selectedCategoryIds}
+                        handleCategoryToggle={() => {}}
+                        selectedSubCategoryIds={selectedSubCategoryIds}
+                        handleSubCategoryToggle={(subId) => {
+                          setSelectedSubCategoryIds((prev) => {
+                            const sid = String(subId);
+                            const newList = prev.includes(sid)
+                              ? prev.filter((x) => x !== sid)
+                              : [...prev, sid];
+                            navigate(
+                              `/productlist/${selectedCategoryIds[0]}/${newList.join(",")}`
+                            );
+                            return newList;
+                          });
+                        }}
+                        lang={i18n.language}
+                      />
+                    </div>
+                  )}
+                </div>
 
-      <hr />
+                <hr className="filter-divider" />
 
-      {/* AVAILABILITY */}
-      <div className="filter-section">
-
-        <Form.Check
-          type="switch"
-          id="availability-switch"
-          label="Only Show In Stock"
-          checked={availability}
-          onChange={(e) => setAvailability(e.target.checked)}
-        />
-
-      </div>
-
-      <hr />
-
-      {/* CATEGORY */}
-      <div className="filter-section">
-
-        <h6 className="filter-heading">📂 Categories</h6>
-
-        <CategoryAccordion
-          categories={categories}
-          selectedCategoryIds={selectedCategoryIds}
-          handleCategoryToggle={(id) => {
-            setSelectedCategoryIds([String(id)]);
-            setSelectedSubCategoryIds([]);
-            navigate(`/productlist/${id}`);
-          }}
-          selectedSubCategoryIds={selectedSubCategoryIds}
-          handleSubCategoryToggle={(subId) => {
-
-            setSelectedSubCategoryIds((prev) => {
-              const sid = String(subId);
-
-              const newList = prev.includes(sid)
-                ? prev.filter((x) => x !== sid)
-                : [...prev, sid];
-
-              navigate(
-                `/productlist/${selectedCategoryIds[0]}/${newList.join(",")}`
-              );
-
-              return newList;
-            });
-
-          }}
-          lang={i18n.language}
-        />
-
-      </div>
-
-      <hr />
-
-      {/* CLEAR FILTER */}
-      <Button
-        variant="danger"
-        className="w-100 clear-filter-btn"
-        onClick={clearFilters}
-      >
-        Clear Filters
-      </Button>
-
-    </Card.Body>
-  </Card>
-</Col>
+                {/* CLEAR FILTER */}
+                <Button
+                  className="clear-filters-btn w-100"
+                  onClick={clearFilters}
+                >
+                  🔄 Clear Filters
+                </Button>
+              </Card.Body>
+            </Card>
+          </Col>
 
           {/* Products */}
-          <Col md={9}>
+          <Col lg={9} md={8}>
+            {/* Products Header Bar */}
+            <div className="products-header-bar mb-4">
+              <div className="results-count">
+                Showing <strong>1-{Math.min(paginatedProducts.length, products.length)}</strong> of <strong>{products.length}</strong> results
+              </div>
+              <div className="d-flex align-items-center gap-3">
+                {/* View Toggle */}
+                <div className="view-toggle-group">
+                  <Button
+                    variant={viewMode === "grid" ? "pink" : "outline-pink"}
+                    size="sm"
+                    onClick={() => setViewMode("grid")}
+                    className="view-toggle-btn"
+                  >
+                    <FaThLarge />
+                  </Button>
+                  <Button
+                    variant={viewMode === "list" ? "pink" : "outline-pink"}
+                    size="sm"
+                    onClick={() => setViewMode("list")}
+                    className="view-toggle-btn"
+                  >
+                    <FaList />
+                  </Button>
+                </div>
+
+                {/* Sort Dropdown */}
+                <Form.Select
+                  size="sm"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="sort-dropdown"
+                  style={{ width: "auto" }}
+                >
+                  <option value="">Sort by: Popularity</option>
+                  <option value="newest">Newest First</option>
+                  <option value="priceLowHigh">Price: Low to High</option>
+                  <option value="priceHighLow">Price: High to Low</option>
+                </Form.Select>
+              </div>
+            </div>
+
             {loading ? (
               <div className="text-center py-5">
                 <Spinner animation="border" variant="primary" />
               </div>
             ) : paginatedProducts.length === 0 ? (
-              <div className="text-center py-5">
+              <div className="text-center py-5 no-products-found">
+                <div className="no-products-icon mb-3">📦</div>
                 <h5 className="fw-semibold text-muted">
                   No Products Found
                 </h5>
@@ -388,52 +515,103 @@ const clearFilters = () => {
                 </p>
               </div>
             ) : (
-              <Row>
-                {paginatedProducts.map((prod) => {
-                  const fallbackImages =
-                    prod.images && prod.images.length
-                      ? prod.images
-                      : [
-                        prod.imageUrl1,
-                        prod.imageUrl2,
-                        prod.imageUrl3,
-                        prod.imageUrl4,
-                        prod.imageUrl5,
-                      ].filter(Boolean);
+              <>
+                <Row className={viewMode === "grid" ? "" : "g-3"}>
+                  {paginatedProducts.map((prod) => {
+                    const fallbackImages =
+                      prod.images && prod.images.length
+                        ? prod.images
+                        : [
+                          prod.imageUrl1,
+                          prod.imageUrl2,
+                          prod.imageUrl3,
+                          prod.imageUrl4,
+                          prod.imageUrl5,
+                        ].filter(Boolean);
 
-                  const images = (fallbackImages || []).map(normalizeImg);
+                    const images = (fallbackImages || []).map(normalizeImg);
 
-                  return (
-                    <Col
-                      key={prod.inventoryId}
-                      xs={12}
-                      sm={6}
-                      md={3}
-                      style={{ padding: "10px" }}
-                    >
-                      <ProductCard
-                        id={prod.inventoryId}
-                        productId={prod.productMasterId}
-                        name={getProductName(prod)}
-                        category={getCategoryTitle()}
-                     
-                        //   price={`₹${prod.salePrice || 0}`}
-                         salePrice={prod.salePrice}
-                   mrpWithGst={prod.mrpWithGst}
-                    hasDiscount={prod.hasDiscount}
-                      discountPercent={prod.discountPercent}   
+                    return (
+                      <Col
+                        key={prod.inventoryId}
+                        xs={12}
+                        sm={viewMode === "grid" ? 6 : 12}
+                        lg={viewMode === "grid" ? 4 : 12}
+                        xl={viewMode === "grid" ? 3 : 12}
+                        className="mb-4"
+                      >
+                        <ProductCard
+                          id={prod.inventoryId}
+                          productId={prod.productMasterId}
+                          name={getProductName(prod)}
+                          category={getCategoryTitle()}
+                          salePrice={prod.salePrice}
+                          mrpWithGst={prod.mrpWithGst}
+                          hasDiscount={prod.hasDiscount}
+                          discountPercent={prod.discountPercent}
+                          image={images[0] || DEFAULT_IMG}
+                          images={images}
+                          rating={Number(prod.avgRating) || 0}
+                          reviews={Number(prod.totalReviews) || 0}
+                          disableCardClick={true}
+                          quantityAvailable={prod.quantityAvailable}
+                        />
+                      </Col>
+                    );
+                  })}
+                </Row>
 
-                        image={images[0] || DEFAULT_IMG}
-                        images={images}
-                         rating={Number(prod.avgRating) || 0}
-                        reviews={Number(prod.totalReviews) || 0}
-                        disableCardClick={true}
-                        quantityAvailable={prod.quantityAvailable}
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="d-flex justify-content-center mt-5">
+                    <Pagination className="modern-pagination">
+                      <Pagination.First 
+                        onClick={() => handlePageChange(1)}
+                        disabled={currentPage === 1}
                       />
-                    </Col>
-                  );
-                })}
-              </Row>
+                      <Pagination.Prev 
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage === 1}
+                      />
+                      
+                      {[...Array(totalPages)].map((_, idx) => {
+                        const pageNum = idx + 1;
+                        // Show first, last, current, and adjacent pages
+                        if (
+                          pageNum === 1 ||
+                          pageNum === totalPages ||
+                          (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
+                        ) {
+                          return (
+                            <Pagination.Item
+                              key={pageNum}
+                              active={pageNum === currentPage}
+                              onClick={() => handlePageChange(pageNum)}
+                            >
+                              {pageNum}
+                            </Pagination.Item>
+                          );
+                        } else if (
+                          pageNum === currentPage - 2 ||
+                          pageNum === currentPage + 2
+                        ) {
+                          return <Pagination.Ellipsis key={pageNum} disabled />;
+                        }
+                        return null;
+                      })}
+                      
+                      <Pagination.Next 
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                      />
+                      <Pagination.Last 
+                        onClick={() => handlePageChange(totalPages)}
+                        disabled={currentPage === totalPages}
+                      />
+                    </Pagination>
+                  </div>
+                )}
+              </>
             )}
           </Col>
         </Row>

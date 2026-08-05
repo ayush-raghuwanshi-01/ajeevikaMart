@@ -10,7 +10,7 @@
   --pink-bg: #fff0f7;
   --text: #1a1a2e;
   --muted: #6b7280;
-  --border: #e5e7eb;
+  --border: #fff;
   --radius: 12px;
   --card-radius: 20px;
   --ease: 0.2s ease;
@@ -159,7 +159,7 @@
   width: 440px;
   min-width: 350px;
   max-width: 440px;
-  background: #fff;
+  background: #ffffff85;
   border-radius: var(--card-radius);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18), 0 2px 12px rgba(0, 0, 0, 0.10);
   padding: 2rem ;
@@ -353,7 +353,7 @@
   width: 100%;
   background: transparent;
   color: var(--text);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid #000;
   border-radius: var(--radius);
   padding: 10px 16px;
   font-size: 0.85rem;
