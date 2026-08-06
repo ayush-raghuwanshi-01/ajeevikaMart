@@ -61,6 +61,7 @@ const TermsConditions = lazy(() => import("./pages/TermsConditions"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const ContactUs = lazy(() => import("./pages/ContactUs"));
 const PaymentResult = lazy(() => import("./pages/Payments/PaymentResult"));
+const SpPaymentResult = lazy(() => import("./pages/Payments/SpPaymentResult"));
 const EditProductPage = lazy(() => import("./pages/Admin/SHG/EditProductPage "));
 const EditInventory = lazy(() => import("./pages/Inventory/EditInventory"));
 const AddWarehousePage = lazy(() => import("./pages/Admin/AddWarehouse/AddWarehousePage"));
@@ -142,6 +143,7 @@ function App() {
             <Route path="/usertypeselection" element={<Layout><UserTypeSelection /></Layout>} />
             <Route path="/signup" element={<Layout><Signup /></Layout>} />
             <Route path="/payment/result" element={<PaymentResult />} />
+            <Route path="/sp-payment/result" element={<SpPaymentResult />} />
 
             {/* Login */}
             <Route path="/login" element={<Login />} />
