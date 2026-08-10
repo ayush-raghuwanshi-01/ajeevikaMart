@@ -21,6 +21,15 @@ import { toast } from "react-toastify";
 const pink = { borderColor: "#d63384" };
 const API_BASE = process.env.REACT_APP_API_URL;
 
+const DIMENSION_UNITS = [
+  { value: "CM", label: "Centimeter (CM)" },
+  { value: "M", label: "Meter (M)" },
+];
+const WEIGHT_UNITS = [
+  { value: "G", label: "Gram (G)" },
+  { value: "KG", label: "Kilo Gram (KG)" },
+];
+
 
 
 const num = (v) =>
@@ -38,6 +47,7 @@ export default function EditInventory() {
 
   // Error state
   const [gstError, setGstError] = useState("");
+  const [errs, setErrs] = useState({});
 
 
   /* ---------------- IMAGE STATE ---------------- */
@@ -69,6 +79,12 @@ export default function EditInventory() {
     quantityAvailable: "",
     quantityReserved: "",
     discountedMSP: "",
+    packageLength: "",
+    packageWidth: "",
+    packageHeight: "",
+    packageWeight: "",
+    dimensionUnit: "CM",
+    weightUnit: "KG",
   });
 
   const setField = (k, v) => setModel((m) => ({ ...m, [k]: v }));
@@ -189,6 +205,13 @@ export default function EditInventory() {
           discountPercent: res.discountPercent ?? "",
           quantityAvailable: res.quantityAvailable ?? "",
           quantityReserved: res.quantityReserved ?? "",
+
+          packageLength: res.packageLength ?? "",
+          packageWidth: res.packageWidth ?? "",
+          packageHeight: res.packageHeight ?? "",
+          packageWeight: res.packageWeight ?? "",
+          dimensionUnit: res.dimensionUnit || "CM",
+          weightUnit: res.weightUnit || "KG",
 
           // Added name fields
           categoryName: res.categoryName || "NA",
@@ -363,6 +386,42 @@ export default function EditInventory() {
 
 
   /* ---------------- SUBMIT UPDATE ---------------- */
+  const validatePackageFields = () => {
+    const e = {};
+
+    const dimFields = [
+      ["packageLength", "Length"],
+      ["packageWidth", "Width"],
+      ["packageHeight", "Height"],
+    ];
+    dimFields.forEach(([key, label]) => {
+      const v = model[key];
+      if (v === "" || v === null || v === undefined || isNaN(Number(v))) {
+        e[key] = `${label} is required.`;
+      } else if (Number(v) <= 0) {
+        e[key] = `${label} must be greater than 0.`;
+      }
+    });
+
+    if (!model.dimensionUnit) {
+      e.dimensionUnit = "Please select a dimension unit (CM or Meter).";
+    }
+
+    const wt = model.packageWeight;
+    if (wt === "" || wt === null || wt === undefined || isNaN(Number(wt))) {
+      e.packageWeight = "Weight is required.";
+    } else if (Number(wt) <= 0) {
+      e.packageWeight = "Weight must be greater than 0.";
+    }
+
+    if (!model.weightUnit) {
+      e.weightUnit = "Please select a weight unit (Gram or KG).";
+    }
+
+    setErrs(e);
+    return Object.keys(e).length === 0;
+  };
+
   const submit = async () => {
     try {
 
@@ -372,6 +431,10 @@ export default function EditInventory() {
         Number(model.gstIgstPercent) <= 0
       ) {
         alert("GST values cannot be zero");
+        return;
+      }
+
+      if (!validatePackageFields()) {
         return;
       }
 
@@ -402,6 +465,8 @@ export default function EditInventory() {
           ["gstSgstPercent", "gstCgstPercent", "gstIgstPercent", "discountPercent"].includes(key)
         ) {
           fd.append(key, value === "" || value === null ? "0" : value);
+        } else if (key === "dimensionUnit" || key === "weightUnit") {
+          fd.append(key, value ? String(value).trim().toUpperCase() : value);
         } else {
           fd.append(key, value);
         }
@@ -568,6 +633,158 @@ export default function EditInventory() {
               <Form.Label> Total Quantity</Form.Label>
               <Form.Control value={model.quantityAvailable}
                 onChange={(e) => setField("quantityAvailable", e.target.value)} />
+            </Col>
+          </Row>
+
+          {/* ===== PACKAGING / SHIPPING DETAILS ===== */}
+          <Row className="g-3 mt-2">
+            <Col md={12}>
+              <Card className="mb-3 border">
+                <Card.Header
+                  className="fw-bold"
+                  style={{
+                    background: "#fff0f6",
+                    color: "#d63384",
+                  }}
+                >
+                  Packaging Details 
+                </Card.Header>
+                <Card.Body>
+                  <Row className="g-3">
+                 
+
+                    <Col md={3}>
+                      <Form.Label>
+                        Dimension Unit <span className="text-danger">*</span>
+                      </Form.Label>
+                      <Form.Select
+                        value={model.dimensionUnit}
+                        onChange={(e) =>
+                          setField("dimensionUnit", e.target.value)
+                        }
+                        isInvalid={!!errs.dimensionUnit}
+                        style={pink}
+                      >
+                        {DIMENSION_UNITS.map((u) => (
+                          <option key={u.value} value={u.value}>
+                            {u.label}
+                          </option>
+                        ))}
+                      </Form.Select>
+                      <Form.Control.Feedback type="invalid">
+                        {errs.dimensionUnit}
+                      </Form.Control.Feedback>
+                     
+                    </Col>
+
+                    <Col md={3}>
+                      <Form.Label>
+                        Length <span className="text-danger">*</span>
+                      </Form.Label>
+                      <Form.Control
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={model.packageLength}
+                        onChange={(e) =>
+                          setField("packageLength", e.target.value)
+                        }
+                        isInvalid={!!errs.packageLength}
+                        style={pink}
+                        placeholder={`In ${model.dimensionUnit}`}
+                      />
+                      <Form.Control.Feedback type="invalid">
+                        {errs.packageLength}
+                      </Form.Control.Feedback>
+                    </Col>
+
+                    <Col md={3}>
+                      <Form.Label>
+                        Width <span className="text-danger">*</span>
+                      </Form.Label>
+                      <Form.Control
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={model.packageWidth}
+                        onChange={(e) => setField("packageWidth", e.target.value)}
+                        isInvalid={!!errs.packageWidth}
+                        style={pink}
+                        placeholder={`In ${model.dimensionUnit}`}
+                      />
+                      <Form.Control.Feedback type="invalid">
+                        {errs.packageWidth}
+                      </Form.Control.Feedback>
+                    </Col>
+
+                    <Col md={3}>
+                      <Form.Label>
+                        Height <span className="text-danger">*</span>
+                      </Form.Label>
+                      <Form.Control
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={model.packageHeight}
+                        onChange={(e) =>
+                          setField("packageHeight", e.target.value)
+                        }
+                        isInvalid={!!errs.packageHeight}
+                        style={pink}
+                        placeholder={`In ${model.dimensionUnit}`}
+                      />
+                      <Form.Control.Feedback type="invalid">
+                        {errs.packageHeight}
+                      </Form.Control.Feedback>
+                    </Col>
+
+                       
+                
+
+                    <Col md={4}>
+                      <Form.Label>
+                        Weight Unit <span className="text-danger">*</span>
+                      </Form.Label>
+                      <Form.Select
+                        value={model.weightUnit}
+                        onChange={(e) => setField("weightUnit", e.target.value)}
+                        isInvalid={!!errs.weightUnit}
+                        style={pink}
+                      >
+                        {WEIGHT_UNITS.map((u) => (
+                          <option key={u.value} value={u.value}>
+                            {u.label}
+                          </option>
+                        ))}
+                      </Form.Select>
+                      <Form.Control.Feedback type="invalid">
+                        {errs.weightUnit}
+                      </Form.Control.Feedback>
+                    </Col>
+
+                    <Col md={4}>
+                      <Form.Label>
+                        Weight <span className="text-danger">*</span>
+                      </Form.Label>
+                      <Form.Control
+                        type="number"
+                        step="0.001"
+                        min="0"
+                        value={model.packageWeight}
+                        onChange={(e) =>
+                          setField("packageWeight", e.target.value)
+                        }
+                        isInvalid={!!errs.packageWeight}
+                        style={pink}
+                        placeholder={`In ${model.weightUnit}`}
+                      />
+                      <Form.Control.Feedback type="invalid">
+                        {errs.packageWeight}
+                      </Form.Control.Feedback>
+                    </Col>
+                  </Row>
+                </Card.Body>
+              </Card>
             </Col>
           </Row>
 
