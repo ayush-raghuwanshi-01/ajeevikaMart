@@ -17,7 +17,7 @@ const MemberDetails = ({ shgData }) => {
             <th>Bank Name</th>
             <th>Branch Name</th>
             <th>IFSC code</th>
-            <th>Address</th>
+            {/* <th>Address</th> */}
             <th>Mobile Number</th>
           </tr>
         </thead>
@@ -31,7 +31,6 @@ const MemberDetails = ({ shgData }) => {
                 <td>{member.bankName || "—"}</td>
                 <td>{member.branchName || "—"}</td>
                 <td>{member.ifscCode || "—"}</td>
-                <td>{member.address || "—"}</td>
                 <td>{member.mobileNo || "—"}</td>
               </tr>
             ))
