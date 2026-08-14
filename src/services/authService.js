@@ -45,19 +45,54 @@ const API_BASE = process.env.REACT_APP_API_URL;
 // NOTE: I am keeping these simple API functions here,
 // but the main application should use the logoutUser from the context.
 
-// ✅ Login (JSON)
-export const login = async (username, password) => {
- 
-  const res = await api.post('/api/auth/user-login', { username, password });
-
-  const authHeader = res.headers['authorization'];
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    const rawToken = authHeader.substring(7); // remove "Bearer "
-    //localStorage.setItem("authToken", rawToken);
-    sessionStorage.setItem("authToken", rawToken);
-
+//  Login (JSON)
+// Normal login:     login(username, password)           → 2FA applies
+// Forgot Password UI: login(username, otp, true)         → sends forgotPassword: "true", skips 2FA
+export const login = async (username, password, isForgotPassword = false) => {
+  const payload = { username, password };
+  if (isForgotPassword) {
+    payload.forgotPasswordFlow = "true";
   }
-  return res.data;// { username, userId, role, messageCode, status, demography }
+
+  const res = await api.post('/api/auth/user-login', payload);
+  const data = res.data;
+
+  // Only store token on full SUCCESS (not PENDING_2FA)
+  //this condition will run in case of forgot password only
+  if (data?.status === "SUCCESS") {
+    const authHeader = res.headers['authorization'];
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const rawToken = authHeader.substring(7);
+      sessionStorage.setItem("authToken", rawToken);
+    } else if (data.token) {
+      sessionStorage.setItem("authToken", data.token);
+    }
+  }
+
+  return data; // { username, userId, role, status, token?, demography }
+};
+
+//  Complete login after 2FA OTP (username + otp)
+export const verifyLogin2fa = async (username, otp) => {
+  const res = await api.post('/api/auth/verify-2fa', { username, otp });
+  const data = res.data;
+
+  if (data?.status === "SUCCESS") {
+    const authHeader = res.headers['authorization'];
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      sessionStorage.setItem("authToken", authHeader.substring(7));
+    } else if (data.token) {
+      sessionStorage.setItem("authToken", data.token);
+    }
+  }
+
+  return data;
+};
+
+//  Resend 2FA OTP by username
+export const resendLogin2fa = async (username) => {
+  const res = await api.post('/api/auth/resend-2fa', { username });
+  return res.data;
 };
 
 // ✅ Who am I? (session check)

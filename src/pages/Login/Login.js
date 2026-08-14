@@ -1,7 +1,7 @@
 import { useState, useContext, useEffect } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
-import { login } from "../../services/authService";
+import { login, verifyLogin2fa, resendLogin2fa } from "../../services/authService";
 import "./Login.css";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -9,7 +9,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchCartFromBackend } from "../../store/cartSlice";
 import api from "../../services/api";
 import {
-  FaUser, FaLock, FaEye, FaEyeSlash, FaHome, FaArrowRight,
+  FaUser, FaLock, FaEye, FaEyeSlash, FaHome, FaArrowRight, FaKey,
   FaShoppingBag, FaHeart, FaLeaf,
   FaShieldAlt, FaStar, FaTruck, FaHeadset,
 } from "react-icons/fa";
@@ -31,6 +31,13 @@ const LoginPage = () => {
   const [formData, setFormData] = useState({ username: "", password: undefined, captcha: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [captcha, setCaptcha] = useState(generateCaptcha);
+  const [loading, setLoading] = useState(false);
+
+  // 2FA step state
+  const [pending2fa, setPending2fa] = useState(false);
+  const [pendingUsername, setPendingUsername] = useState("");
+  const [otp, setOtp] = useState("");
+  const [resendTimer, setResendTimer] = useState(0);
 
   const navigate = useNavigate();
   const { loginUser } = useContext(AuthContext);
@@ -42,6 +49,39 @@ const LoginPage = () => {
       toast.warning("Session expired due to inactivity. Please login again.");
     }
   }, [location]);
+
+  useEffect(() => {
+    if (resendTimer <= 0) return undefined;
+    const t = setTimeout(() => setResendTimer((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendTimer]);
+
+  const completeLogin = async (res) => {
+    if (res.token) sessionStorage.setItem("authToken", res.token);
+    loginUser(res);
+
+    const guestCart = JSON.parse(localStorage.getItem("cart"));
+    if (guestCart?.items?.length > 0) {
+      const dto = { items: guestCart.items.map((i) => ({ inventoryId: i.id, quantity: i.quantity })) };
+      try {
+        const r = await api.post(`${API_BASE_URL}/mpmart/mergeCart`, dto);
+        if (r.data.status) localStorage.removeItem("cart");
+      } catch (err) { console.error("Error syncing cart:", err); }
+    }
+
+    dispatch(fetchCartFromBackend());
+    console.log("cart items: " + cartItems);
+
+    const role = (res.role || "").toUpperCase();
+    if (role.includes("SERVICE_PROVIDER")) { toast.success("Login Successful!"); navigate("/sp/dashboard"); return; }
+    if (role.includes("DEPARTMENT") || role.includes("ADMIN") || role.includes("WAREHOUSE") || role.includes("RURALMART") || role.includes("SHG")) {
+      toast.success("Login Successful!");
+      navigate("/admin");
+    } else {
+      toast.success("Login Successful!");
+      navigate(location.state?.from || "/");
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -57,32 +97,20 @@ const LoginPage = () => {
     }
 
     try {
+      setLoading(true);
       const res = await login(formData.username.trim(), formData.password);
 
+      if (res?.status === "PENDING_2FA") {
+        setPendingUsername(res.username || formData.username.trim());
+        setPending2fa(true);
+        setOtp("");
+        setResendTimer(30);
+        toast.success(res.message || "OTP sent to your registered mobile.");
+        return;
+      }
+
       if (res?.status === "SUCCESS") {
-        if (res.token) sessionStorage.setItem("authToken", res.token);
-        loginUser(res);
-
-        // Merge guest cart
-        const guestCart = JSON.parse(localStorage.getItem("cart"));
-        if (guestCart?.items?.length > 0) {
-          const dto = { items: guestCart.items.map((i) => ({ inventoryId: i.id, quantity: i.quantity })) };
-          try {
-            const r = await api.post(`${API_BASE_URL}/mpmart/mergeCart`, dto);
-            if (r.data.status) localStorage.removeItem("cart");
-          } catch (err) { console.error("Error syncing cart:", err); }
-        }
-
-        dispatch(fetchCartFromBackend());
-        console.log("cart items: " + cartItems);
-
-        const role = (res.role || "").toUpperCase();
-        if (role.includes("SERVICE_PROVIDER")) { toast.success("Login Successful!"); navigate("/sp/dashboard"); return; }
-        if (role.includes("DEPARTMENT") || role.includes("ADMIN") || role.includes("WAREHOUSE") || role.includes("RURALMART") || role.includes("SHG")) {
-          navigate("/admin");
-        } else {
-          navigate(location.state?.from || "/");
-        }
+        await completeLogin(res);
       } else {
         toast.error(res?.message || "Login failed.");
         setCaptcha(generateCaptcha());
@@ -92,7 +120,64 @@ const LoginPage = () => {
       toast.error(err.response?.data?.message || "Login failed.");
       setCaptcha(generateCaptcha());
       setFormData({ ...formData, captcha: "" });
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    if (!otp || otp.length < 4) {
+      toast.error("Enter a valid OTP.");
+      return;
+    }
+    if (!pendingUsername) {
+      toast.error("Login session expired. Please login again.");
+      setPending2fa(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const res = await verifyLogin2fa(pendingUsername, otp);
+      if (res?.status === "SUCCESS") {
+        setPending2fa(false);
+        await completeLogin(res);
+      } else {
+        toast.error(res?.message || "Invalid OTP.");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "OTP verification failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendTimer > 0 || !pendingUsername) return;
+    try {
+      setLoading(true);
+      const res = await resendLogin2fa(pendingUsername);
+      if (res?.status === "SUCCESS") {
+        if (res.username) setPendingUsername(res.username);
+        setResendTimer(30);
+        toast.success(res.message || "OTP resent successfully.");
+      } else {
+        toast.error(res?.message || "Failed to resend OTP.");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to resend OTP.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBackToLogin = () => {
+    setPending2fa(false);
+    setPendingUsername("");
+    setOtp("");
+    setCaptcha(generateCaptcha());
+    setFormData({ ...formData, captcha: "" });
   };
 
   return (
@@ -119,11 +204,6 @@ const LoginPage = () => {
                 className="lp-brand-logo"
                 onClick={() => navigate("/")}
               />
-              {/* <div className="lp-brand-name">
-                <span className="top">Madhya Pradesh</span>
-                <span className="mid">Aajeevika</span>
-                <span className="bot">Mart</span>
-              </div> */}
             </div>
 
             {/* Hero */}
@@ -172,9 +252,11 @@ const LoginPage = () => {
               onClick={() => navigate("/")}
             />
             <p className="lp-card-title">Aajeevika Mart</p>
-            {/* <p className="lp-card-subtitle">Welcome back!</p> */}
-            <p className="lp-card-hint">Login to continue shopping</p>
+            <p className="lp-card-hint">
+              {pending2fa ? "Enter OTP to complete login" : "Login to continue shopping"}
+            </p>
 
+            {!pending2fa ? (
             <form onSubmit={handleLogin}>
 
               {/* Username */}
@@ -189,6 +271,7 @@ const LoginPage = () => {
                     value={formData.username}
                     onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                     autoComplete="username"
+                    disabled={loading}
                   />
                 </div>
               </div>
@@ -200,6 +283,10 @@ const LoginPage = () => {
                   <button type="button" className="lp-forgot-link" onClick={() => navigate("/forgotpassword")}>
                     Forgot Password?
                   </button>
+
+                  <button type="button" className="lp-forgot-link" onClick={() => navigate("/loginwithotp")}>
+                    Login with otp
+                  </button>
                 </div>
                 <div className="lp-input-wrap">
                   <span className="lp-input-adorn"><FaLock /></span>
@@ -210,6 +297,7 @@ const LoginPage = () => {
                     value={formData.password || ""}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     autoComplete="current-password"
+                    disabled={loading}
                   />
                   <button
                     type="button"
@@ -234,6 +322,7 @@ const LoginPage = () => {
                       value={formData.captcha}
                       onChange={(e) => setFormData({ ...formData, captcha: e.target.value.toUpperCase() })}
                       maxLength={6}
+                      disabled={loading}
                     />
                   </div>
                   <div className="lp-captcha-badge">{captcha}</div>
@@ -247,8 +336,8 @@ const LoginPage = () => {
               </div>
 
               {/* Submit */}
-              <button type="submit" className="lp-btn-primary" style={{ marginBottom: "0.6rem" }}>
-                Login <FaArrowRight />
+              <button type="submit" className="lp-btn-primary" style={{ marginBottom: "0.6rem" }} disabled={loading}>
+                {loading ? "Please wait..." : <>Login <FaArrowRight /></>}
               </button>
 
               <div className="lp-divider">OR</div>
@@ -267,6 +356,48 @@ const LoginPage = () => {
               </p>
 
             </form>
+            ) : (
+            <form onSubmit={handleVerifyOtp}>
+              <div className="lp-form-group">
+                <label className="lp-label">One-Time Password (OTP)</label>
+                <div className="lp-input-wrap">
+                  <span className="lp-input-adorn"><FaKey /></span>
+                  <input
+                    className="lp-input"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Enter OTP"
+                    value={otp}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (/^\d{0,6}$/.test(value)) setOtp(value);
+                    }}
+                    maxLength={6}
+                    autoFocus
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+
+              <button type="submit" className="lp-btn-primary" style={{ marginBottom: "0.6rem" }} disabled={loading}>
+                {loading ? "Verifying..." : <>Verify OTP <FaArrowRight /></>}
+              </button>
+
+              <button
+                type="button"
+                className="lp-btn-outline"
+                style={{ marginBottom: "0.5rem" }}
+                onClick={handleResendOtp}
+                disabled={loading || resendTimer > 0}
+              >
+                {resendTimer > 0 ? `Resend OTP in ${resendTimer}s` : "Resend OTP"}
+              </button>
+
+              <button type="button" className="lp-forgot-link" onClick={handleBackToLogin} disabled={loading}>
+                Back to Login
+              </button>
+            </form>
+            )}
           </div>
         </div>
       </div>

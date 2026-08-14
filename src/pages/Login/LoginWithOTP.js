@@ -77,7 +77,8 @@ const LoginWithOTP = () => {
     if (!otp || otp.length < 4) { toast.error("Enter a valid OTP."); return; }
     try {
       setLoading(true);
-      const res = await login(selectedUser.username, otp);
+      // Forgot Password screen — tell backend to skip 2FA (forgotPassword: "true")
+      const res = await login(selectedUser.username, otp, true);
       if (res?.status === "SUCCESS") {
         loginUser(res);
         setShowModal(true);
@@ -146,7 +147,7 @@ const LoginWithOTP = () => {
           <div className="lp-right-card">
             <img src={`${IMAGE_URL}/images/aajeevika_logo_blue.png`} alt="Logo" className="lp-card-logo" onClick={() => navigate("/")} />
             <p className="lp-card-title">Aajeevika Mart</p>
-            <p className="lp-card-subtitle">Login with OTP</p>
+            <p className="lp-card-subtitle">Forgot password</p>
             <p className="lp-card-hint">Enter your mobile number to continue</p>
 
             {error && <div className="lp-alert lp-alert-danger">{error}</div>}
