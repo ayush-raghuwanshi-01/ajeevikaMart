@@ -159,7 +159,7 @@ const ForgotPasswordPage = () => {
           <div className="lp-right-card">
             <img src={`${IMAGE_URL}/images/logo4.png`} alt="Logo" className="lp-card-logo" onClick={() => navigate("/")} />
             <p className="lp-card-title">Aajeevika Mart</p>
-            <p className="lp-card-subtitle">{sanitizeText("Forgot Password")}</p>
+            <p className="lp-card-subtitle">{sanitizeText("Login with OTP")}</p>
             <p className="lp-card-hint">{sanitizeText("Enter your mobile number to receive a reset OTP.")}</p>
 
             {error && <div className="lp-alert lp-alert-danger">{error}</div>}
