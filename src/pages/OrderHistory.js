@@ -1,1550 +1,705 @@
 import React, { useState, useEffect } from "react";
-import { useSelector } from "react-redux";
-import { Form, Button, Card, Row, Col, Badge } from "react-bootstrap";
-import {
-  FaHome,
-  FaUserAlt,
-  FaFileInvoice,
-  FaSearch,
-  FaBoxOpen,
-} from "react-icons/fa";
+import { FaHome, FaUserAlt, FaFileInvoice, FaSearch, FaBoxOpen, FaShoppingBag, FaFilter, FaTimes } from "react-icons/fa";
 import InvoiceView from "./orders/InvoiceView";
-import {
-  fetchUserOrders,
-  updateOrderStatusInBackend,
-} from "../services/orderService";
+import { fetchUserOrders } from "../services/orderService";
 import { useAuth } from "../context/AuthContext";
-import {
-  fetchCancellationId,
-  fetchItemCancellationId,
-} from "../services/orderCancellationService";
+import { fetchItemCancellationId } from "../services/orderCancellationService";
 import api from "../services/api";
-import { useDispatch } from "react-redux";
 import { useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
-// import { clearCart, deleteCartFromBackend } from "../store/cartSlice";
-
-import { Image } from "react-bootstrap";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
 const API_URL = process.env.REACT_APP_API_URL;
-const DEFAULT_IMG = `${process.env.REACT_APP_IMAGE_BASE_URL}/images/no-image-available.png`;
+
+const STATUS_CONFIG = {
+  delivered:      { label: "Delivered",      color: "#16a34a", bg: "#dcfce7", border: "#bbf7d0" },
+  cancelled:      { label: "Cancelled",      color: "#dc2626", bg: "#fee2e2", border: "#fecaca" },
+  payment_failed: { label: "Payment Failed", color: "#b45309", bg: "#fef3c7", border: "#fde68a" },
+  confirmed:      { label: "Confirmed",      color: "#0369a1", bg: "#e0f2fe", border: "#bae6fd" },
+  pending:        { label: "Pending",        color: "#d97706", bg: "#fffbeb", border: "#fde68a" },
+  processing:     { label: "Processing",     color: "#7c3aed", bg: "#ede9fe", border: "#ddd6fe" },
+  shipped:        { label: "Shipped",        color: "#0891b2", bg: "#cffafe", border: "#a5f3fc" },
+  in_transit:     { label: "In Transit",     color: "#0891b2", bg: "#cffafe", border: "#a5f3fc" },
+  returned:       { label: "Returned",       color: "#6b7280", bg: "#f3f4f6", border: "#e5e7eb" },
+};
+
+const getStatusCfg = (status) => {
+  const key = (status || "").toLowerCase().replace(/\s+/g, "_");
+  return STATUS_CONFIG[key] || { label: status || "Unknown", color: "#6b7280", bg: "#f3f4f6", border: "#e5e7eb" };
+};
+
+const StatusBadge = ({ status }) => {
+  const cfg = getStatusCfg(status);
+  return (
+    <span style={{ display:"inline-flex", alignItems:"center", gap:5, background:cfg.bg, color:cfg.color,
+      border:`1px solid ${cfg.border}`, borderRadius:20, padding:"4px 12px",
+      fontSize:12, fontWeight:700, letterSpacing:0.3, whiteSpace:"nowrap" }}>
+      <span style={{ width:7, height:7, borderRadius:"50%", background:cfg.color, flexShrink:0 }} />
+      {cfg.label}
+    </span>
+  );
+};
 
 const OrderHistory = () => {
-  const dispatch = useDispatch();
   const location = useLocation();
-  // const { orders = [] } = useSelector((state) => state.order || {});
-  // const user = useSelector((state) => state.auth?.user);
-  const { user, logoutUser } = useAuth();
-  const [orders, setOrders] = useState([]);
-  const [itemCount, setItemCount] = useState(0);
-
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [yearFilter, setYearFilter] = useState("");
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [invoiceOrder, setInvoiceOrder] = useState(null);
-  const [rating, setRating] = useState(0);
-  const [review, setReview] = useState("");
-  const [reviewImages, setReviewImages] = useState([]);
-  const [existingFeedback, setExistingFeedback] = useState(null);
-  const [loadingFeedback, setLoadingFeedback] = useState(false);
-  //refund
-  const [showRefundModal, setShowRefundModal] = useState(false);
-  const [refundForm, setRefundForm] = useState({
-    orderId: "",
-    referenceId: "",
-    refundSource: "cancel",
-    refundMethod: "source_payment",
-    refundAmount: "",
-    transactionReference: "",
+  const { user } = useAuth();
+  const [orders, setOrders]                         = useState([]);
+  const [itemCount, setItemCount]                   = useState(0);
+  const [search, setSearch]                         = useState("");
+  const [statusFilter, setStatusFilter]             = useState("");
+  const [yearFilter, setYearFilter]                 = useState("");
+  const [selectedOrder, setSelectedOrder]           = useState(null);
+  const [invoiceOrder, setInvoiceOrder]             = useState(null);
+  const [rating, setRating]                         = useState(0);
+  const [review, setReview]                         = useState("");
+  const [reviewImages, setReviewImages]             = useState([]);
+  const [existingFeedback, setExistingFeedback]     = useState(null);
+  const [loadingFeedback, setLoadingFeedback]       = useState(false);
+  const [showRefundModal, setShowRefundModal]       = useState(false);
+  const [refundForm, setRefundForm]                 = useState({
+    orderId:"", referenceId:"", refundSource:"cancel",
+    refundMethod:"source_payment", refundAmount:"", transactionReference:"",
   });
-  const [customerDetails, setCustomerDetails] = useState(null);
-  const [loadingCustomer, setLoadingCustomer] = useState(false);
-  const [orderItemDetails, setOrderItemDetails] = useState([]);
-const [cancellationReasons, setCancellationReasons] = useState([]);
-const [returnReasons, setReturnReasons] = useState([]);
-const [shippingAddress, setShippingAddress] = useState("");
+  const [customerDetails, setCustomerDetails]       = useState(null);
+  const [loadingCustomer, setLoadingCustomer]       = useState(false);
+  const [orderItemDetails, setOrderItemDetails]     = useState([]);
+  const [cancellationReasons, setCancellationReasons] = useState([]);
+  const [returnReasons, setReturnReasons]           = useState([]);
+  const [shippingAddress, setShippingAddress]       = useState("");
+  const [showMobileFilter, setShowMobileFilter]     = useState(false);
 
-
-
-  //******************fetch customer details********************************* */
-  useEffect(() => {
-    if (user?.userId && selectedOrder) {
-      fetchCustomerDetails(user.userId);
-    }
-  }, [selectedOrder]);
-
+  /* ── fetch customer ── */
+  useEffect(() => { if (user?.userId && selectedOrder) fetchCustomerDetails(user.userId); }, [selectedOrder]);
   const fetchCustomerDetails = async (userId) => {
     try {
       setLoadingCustomer(true);
-
-      const response = await api.get(
-        `${API_URL}/mpmartv/getCustomerDetailsForEditPage`,
-        {
-          params: { userId },
-          withCredentials: true,
-        },
-      );
-
-      if (response.data.status === "success") {
-        setCustomerDetails(response.data.data);
-      }
-    } catch (error) {
-      console.error("Failed to fetch customer details", error);
-    } finally {
-      setLoadingCustomer(false);
-    }
+      const r = await api.get(`${API_URL}/mpmartv/getCustomerDetailsForEditPage`, { params:{userId}, withCredentials:true });
+      if (r.data.status === "success") setCustomerDetails(r.data.data);
+    } catch(e){ console.error(e); } finally { setLoadingCustomer(false); }
   };
 
-  //************************************************************************** */
+  /* ── fetch feedback ── */
   useEffect(() => {
-    // console.log("selected order:", selectedOrder);
     if (!selectedOrder?.itemId) return;
-
-    const fetchFeedback = async () => {
-      setLoadingFeedback(true);
-      setExistingFeedback(null);
-
+    const run = async () => {
+      setLoadingFeedback(true); setExistingFeedback(null);
       try {
-        const res = await api.get(
-          `${BASE_URL}/feedback/order-item/${selectedOrder.itemId}`,
-          { validateStatus: (status) => status === 200 || status === 204 },
-        );
-
-        if (res.status === 200) {
-          setExistingFeedback(res.data);
-        }
-        // 204 → no feedback, show form
-      } catch (err) {
-        console.error("Feedback fetch error", err);
-      } finally {
-        setLoadingFeedback(false);
-      }
+        const r = await api.get(`${BASE_URL}/feedback/order-item/${selectedOrder.itemId}`, { validateStatus:(s)=>s===200||s===204 });
+        if (r.status===200) setExistingFeedback(r.data);
+      } catch(e){ console.error(e); } finally { setLoadingFeedback(false); }
     };
-
-    fetchFeedback();
+    run();
   }, [selectedOrder]);
 
+  /* ── fetch orders ── */
   useEffect(() => {
-    console.log("ORDER HISTORY USER =", user);
-
-    const userId = user?.userId;
-    if (!userId) return;
-    fetchUserOrders(userId)
-      .then((data) => {
-        // console.log("RAW ORDER RESPONSE =", data);
-
-        const orderArray = Array.isArray(data) ? data : [];
-        const uiOrders = orderArray.flatMap((o) =>
-          o.items?.map((item) => {
-            // ---- FIXED IMAGE BUILDING LOGIC ----
-            let img = item.image || ""; //    /images/inventory/13/image1.jpg",
-
-            // Remove leading slash
-            img = img.replace(/^\/+/, "");
-
-            //If path starts with "images/", trim it once
-            if (img.startsWith("images/")) {
-              img = img.substring("images/".length);
-            }
-
-            //console.log("img: " + img);
-
-            // Final image URL
-            const finalImage = img
-              ? `${API_URL}/${img}`
-              : `${IMAGE_URL}/images/AAJEEVIKALOGO.png`;
-        
-            const lc_user = localStorage.getItem("user");
-            const o_user = JSON.parse(lc_user);
-            return {
-              id: o.orderId,
-              uniqueKey: `${o.orderId}-${item.orderItemId}`,
-              orderNumber: o.orderNumber,
-              inventoryId: item.inventoryId,
-              itemId: item.orderItemId,
-              productId: item.productId,
-              productName: item.productName,
-              quantity: item.quantity,
-
-              listingPrice: item.unitPrice,
-              sellingPrice: item.totalPrice,
-              total: o.totalAmount,
-
-              // FINAL IMAGE HERE
-              image: finalImage,
-              // image: item.image || `${IMAGE_URL}/images/AAJEEVIKALOGO.png`,
-
-              // date: o.orderDate?.split("T")[0] || "",
-              date: o.orderDate ? o.orderDate.split("T")[0] : "",
-
-         
-              status:
-                item.itemStatus?.statusName ||
-                item.statusName ||
-                (item.cancelled ? "cancelled" : o.orderStatusName),
-              // item.itemStatus?.statusName === "cancelled"
-              //   ? "cancelled"
-              //   : item.itemStatus?.statusName ||
-              //   item.statusName ||
-              //   (item.cancelled ? "cancelled" : "On the way"),
-
-              address: "Default Address",
-              customer: "Customer -" + o_user.username,
-              phone: "0000000000",
-              totalFees: 0,
-
-              payment:
-                o.paymentMethodId == 1
-                  ? "Cash on Delivery"
-                  : o.paymentMethodId == 2
-                    ? "Online Payment"
-                    : "Unknown",
-            };
-          }),
-        );
-
-        // console.log("uiOrders: " + uiOrders);
-        uiOrders.sort((a, b) => new Date(b.date) - new Date(a.date));
-        setOrders(uiOrders);
-      })
-      .catch((err) => console.error("Error loading orders:", err));
+    const userId = user?.userId; if (!userId) return;
+    fetchUserOrders(userId).then((data) => {
+      const arr = Array.isArray(data) ? data : [];
+      const ui = arr.flatMap((o) => o.items?.map((item) => {
+        let img = (item.image||"").replace(/^\/+/,"");
+        if (img.startsWith("images/")) img = img.substring("images/".length);
+        const finalImg = img ? `${API_URL}/${img}` : `${IMAGE_URL}/images/AAJEEVIKALOGO.png`;
+        const ou = JSON.parse(localStorage.getItem("user")||"{}");
+        return {
+          id:o.orderId, uniqueKey:`${o.orderId}-${item.orderItemId}`, orderNumber:o.orderNumber,
+          inventoryId:item.inventoryId, itemId:item.orderItemId, productId:item.productId,
+          productName:item.productName, quantity:item.quantity,
+          listingPrice:item.unitPrice, sellingPrice:item.totalPrice, total:o.totalAmount,
+          image:finalImg, date:o.orderDate?o.orderDate.split("T")[0]:"",
+          status:item.itemStatus?.statusName||item.statusName||(item.cancelled?"cancelled":o.orderStatusName),
+          address:"Default Address", customer:"Customer -"+(ou.username||""), phone:"0000000000", totalFees:0,
+          payment:o.paymentMethodId==1?"Cash on Delivery":o.paymentMethodId==2?"Online Payment":"Unknown",
+        };
+      }));
+      ui.sort((a,b)=>new Date(b.date)-new Date(a.date));
+      setOrders(ui);
+    }).catch((e)=>console.error(e));
   }, [user]);
 
-// --- Cancellation Reasons Fetching ---
-useEffect(() => {
-  const loadReasons = async () => {
-    try {
-      const res = await api.get(`${BASE_URL}/api/cancellation/cancellation-reasons`);
-      
-      // Naye API format ke according res.data.data use karenge
-      if (res.data && res.data.status === "success") {
-        setCancellationReasons(res.data.data || []);
-      } else {
-     
-        setCancellationReasons([]); 
-      }
-      
-    } catch (err) {
-      console.error("Failed to load cancellation reasons", err);
-    }
-  };
+  /* ── fetch cancellation & return reasons ── */
+  useEffect(()=>{ api.get(`${BASE_URL}/api/cancellation/cancellation-reasons`).then(r=>{ if(r.data?.status==="success") setCancellationReasons(r.data.data||[]); }).catch(console.error); },[]);
+  useEffect(()=>{ api.get(`${BASE_URL}/api/cancellation/return-reasons`).then(r=>{ if(r.data?.status==="success") setReturnReasons(r.data.data||[]); }).catch(console.error); },[]);
 
-  loadReasons();
-}, []);
+  /* ── shipping address ── */
+  useEffect(()=>{ const id=selectedOrder?.id; if(!id) return; api.get(`${API_URL}/api/invoice/${id}`).then(r=>setShippingAddress(r.data.data.shipToAddress)).catch(console.error); },[selectedOrder]);
 
-// --- Return Reasons Fetching ---
-useEffect(() => {
-  const loadReturnReasons = async () => {
-    try {
-      const res = await api.get(`${BASE_URL}/api/cancellation/return-reasons`);
-      
-    
-      if (res.data && res.data.status === "success") {
-        setReturnReasons(res.data.data || []);
-      } else {
-        setReturnReasons([]);
-      }
-      
-    } catch (err) {
-      console.error("Failed to load return reasons", err);
-    }
-  };
+  /* ── item count ── */
+  useEffect(()=>{ if(!selectedOrder?.id) return; api.get(`/api/orders/${selectedOrder.id}`).then(r=>setItemCount(r.data.items?.length||0)).catch(console.error); },[selectedOrder?.id]);
 
-  loadReturnReasons();
-}, []);
+  /* ── order item details ── */
+  useEffect(()=>{
+    if(!selectedOrder?.id||!selectedOrder?.itemId) return;
+    const item = orders.find(o=>o.id===selectedOrder.id&&o.itemId===selectedOrder.itemId);
+    if(item) loadOrderItemDetails([item]);
+  },[selectedOrder?.id,selectedOrder?.itemId]);
 
-//to fetch delivery address details
- useEffect(() => {
-    const orderId = selectedOrder?.id;
-    if (!orderId) return;
-
-       api
-      .get(`${API_URL}/api/invoice/${orderId}`)
-      .then((res) => {
-        setShippingAddress(res.data.data.shipToAddress);
-      })
-      .catch((err) => {
-        console.error("Failed to fetch shipping address from invoice api.", err);
-      
-      });
-  }, [selectedOrder]);
-
-  useEffect(() => {
-    const fetchItemCount = async () => {
-      if (selectedOrder?.id) {
-        const res = await api.get(`/api/orders/${selectedOrder.id}`);
-        console.log("Response ", res.data);
-        const fullOrder = res.data;
-
-        // 2. Extract the items count
-        const numberOfItemsInOrder = fullOrder.items
-          ? fullOrder.items.length
-          : 0;
-        console.log("count: ", numberOfItemsInOrder);
-        setItemCount(numberOfItemsInOrder);
-        // Update your state here so the UI knows the count
-      }
-    };
-    fetchItemCount();
-  }, [selectedOrder?.id]);
-
-  const orderList = Array.isArray(orders) ? orders : [];
-  // console.log("order:", orderList);
-
-  // console.log("order list: ", orderList);
-
-  const filteredOrders = orderList.filter((order) => {
-    const matchesSearch = (order.productName || "")
-      .toLowerCase()
-      .includes(search.toLowerCase());
-
-    const matchesStatus = !statusFilter || order.status === statusFilter;
-    const matchesYear =
-      !yearFilter ||
-      (order.date && order.date.startsWith(yearFilter.toString()));
-
-    return matchesSearch && matchesStatus && matchesYear;
+  /* ── helpers ── */
+  const orderList = Array.isArray(orders)?orders:[];
+  const filteredOrders = orderList.filter(o=>{
+    const ms=(o.productName||"").toLowerCase().includes(search.toLowerCase());
+    const mst=!statusFilter||o.status===statusFilter;
+    const my=!yearFilter||(o.date&&o.date.startsWith(yearFilter.toString()));
+    return ms&&mst&&my;
   });
-
-  // OrderHistory.js: Inside the OrderHistory component definition (before return)
-
-  
-
-  const handleFullOrderCancel = async (selectedItem) => {
-  const userId = user?.userId;
-  if (!userId) return alert("User not logged in");
-
-  const { value: formValues } = await Swal.fire({
-    title: "Cancel Entire Order",
-    html: `
-      <select id="reasonSelect" class="swal2-select">
-        <option value="">Select Reason</option>
-        ${cancellationReasons
-          .map(
-            (r) =>
-              `<option value="${r.reasonId}" data-isother="${r.isOther}">
-                ${r.reasonText}
-              </option>`,
-          )
-          .join("")}
-      </select>
-      <textarea id="otherReason" 
-        class="swal2-textarea" 
-        placeholder="Enter other reason"
-        style="display:none;"></textarea>
-    `,
-    showCancelButton: true,
-    confirmButtonText: "Confirm",
-    preConfirm: () => {
-      const select = document.getElementById("reasonSelect");
-      const textarea = document.getElementById("otherReason");
-
-      const reasonId = select.value;
-      const isOther =
-        select.options[select.selectedIndex].dataset.isother === "true";
-
-      if (!reasonId) {
-        Swal.showValidationMessage("Please select reason");
-        return false;
-      }
-
-      if (isOther && !textarea.value.trim()) {
-        Swal.showValidationMessage("Please enter other reason");
-        return false;
-      }
-
-      return {
-        reasonId,
-        otherReason: isOther ? textarea.value : null,
-      };
-    },
-    didOpen: () => {
-      const select = document.getElementById("reasonSelect");
-      const textarea = document.getElementById("otherReason");
-
-      select.addEventListener("change", () => {
-        const isOther =
-          select.options[select.selectedIndex].dataset.isother === "true";
-        textarea.style.display = isOther ? "block" : "none";
-      });
-    },
-  });
-
-  if (!formValues) return;
-
-  try {
-    const payload = {
-      orderId: selectedItem.id,
-      cancelledBy: String(userId),
-      reasonId: formValues.reasonId,
-      otherReason: formValues.otherReason,
-    };
-
-    await api.post(`${BASE_URL}/api/cancellation/full`, payload);
-
-    Swal.fire("Success", "Order cancelled successfully", "success");
-
-    const updated = await fetchUserOrders(userId);
-    setOrders(
-      updated.flatMap((o) =>
-        o.items.map((item) => ({
-          id: o.orderId,
-          uniqueKey: `${o.orderId}-${item.orderItemId}`,
-          orderNumber: o.orderNumber,
-          itemId: item.orderItemId,
-          productName: item.productName,
-          quantity: item.quantity,
-          sellingPrice: item.totalPrice,
-          total: item.totalPrice,
-          image: `${API_URL}/images/${item.image || ""}`,
-        status:
-  item.itemStatus?.statusName?.toLowerCase() === "cancelled"
-    ? "cancelled"
-    : item.statusName?.toLowerCase() === "cancelled"
-    ? "cancelled"
-    : item.itemStatus?.statusName ||
-      item.statusName ||
-      (item.cancelled ? "cancelled" : "On the way"),
-          date: o.orderDate?.split("T")[0],
-        })),
-      ),
-    );
-
-    setSelectedOrder(null);
-    setOrders((prev) =>
-  prev.map((o) =>
-    o.id === selectedItem.id
-      ? { ...o, status: "cancelled" }
-      : o
-  )
-);
-  } catch (err) {
-    console.error(err);
-    Swal.fire("Error", "Cancellation failed", "error");
+  let itemsInOrder=[], isEntireOrderCancelled=false, hasDeliveredItem=false;
+  if(selectedOrder){
+    itemsInOrder=orders.filter(o=>o.id===selectedOrder.id);
+    isEntireOrderCancelled=itemsInOrder.every(i=>i.status==="cancelled");
+    hasDeliveredItem=itemsInOrder.some(i=>(i.status||"").toLowerCase()==="delivered");
   }
-};
-
-const handleCancelOrderItem = async (selectedItem) => {
-  const userId = user?.userId;
-  if (!userId) return alert("User not logged in");
-
-  const { value: formValues } = await Swal.fire({
-    title: "Cancel Item",
-    html: `
-      <select id="reasonSelect" class="swal2-select">
-        <option value="">Select Reason</option>
-        ${cancellationReasons
-          .map(
-            (r) =>
-              `<option value="${r.reasonId}" data-isother="${r.isOther}">
-                ${r.reasonText}
-              </option>`,
-          )
-          .join("")}
-      </select>
-      <textarea id="otherReason" 
-        class="swal2-textarea" 
-        placeholder="Enter other reason"
-        style="display:none;"></textarea>
-    `,
-    showCancelButton: true,
-    confirmButtonText: "Confirm",
-    preConfirm: () => {
-      const select = document.getElementById("reasonSelect");
-      const textarea = document.getElementById("otherReason");
-
-      const reasonId = select.value;
-      const isOther =
-        select.options[select.selectedIndex].dataset.isother === "true";
-
-      if (!reasonId) {
-        Swal.showValidationMessage("Please select reason");
-        return false;
-      }
-
-      if (isOther && !textarea.value.trim()) {
-        Swal.showValidationMessage("Please enter other reason");
-        return false;
-      }
-
-      return {
-        reasonId,
-        otherReason: isOther ? textarea.value : null,
-      };
-    },
-    didOpen: () => {
-      const select = document.getElementById("reasonSelect");
-      const textarea = document.getElementById("otherReason");
-
-      select.addEventListener("change", () => {
-        const isOther =
-          select.options[select.selectedIndex].dataset.isother === "true";
-        textarea.style.display = isOther ? "block" : "none";
-      });
-    },
-  });
-
-  if (!formValues) return;
-
-  try {
-    const payload = {
-      orderId: selectedItem.id,
-      cancelledBy: String(userId),
-      items: [
-        {
-          orderItemId: selectedItem.itemId,
-          qty: selectedItem.quantity,
-          inventoryId: selectedItem.inventoryId,
-          reasonId: formValues.reasonId,
-          otherReason: formValues.otherReason,
-        },
-      ],
-    };
-
-    await api.post(`${BASE_URL}/api/cancellation/partial`, payload);
-
-    Swal.fire("Success", "Item cancelled successfully", "success");
-
-    const updated = await fetchUserOrders(userId);
-    setOrders(
-      updated.flatMap((o) =>
-        o.items.map((item) => ({
-          id: o.orderId,
-          uniqueKey: `${o.orderId}-${item.orderItemId}`,
-          orderNumber: o.orderNumber,
-          itemId: item.orderItemId,
-          productName: item.productName,
-          quantity: item.quantity,
-          sellingPrice: item.totalPrice,
-          total: item.totalPrice,
-          image: `${API_URL}/images/${item.image || ""}`,
-         status:
-  item.itemStatus?.statusName?.toLowerCase() === "cancelled"
-    ? "cancelled"
-    : item.statusName?.toLowerCase() === "cancelled"
-    ? "cancelled"
-    : item.itemStatus?.statusName ||
-      item.statusName ||
-      (item.cancelled ? "cancelled" : "On the way"),
-          date: o.orderDate?.split("T")[0],
-        })),
-      ),
-    );
-
-    setSelectedOrder(null);
-    setOrders((prev) =>
-  prev.map((o) =>
-    o.itemId === selectedItem.itemId
-      ? { ...o, status: "cancelled" }
-      : o
-  )
-);
-  } catch (err) {
-    console.error(err);
-    Swal.fire("Error", "Cancellation failed", "error");
-  }
-};
-
-
-  const formatStatus = (status) => {
-    switch (status) {
-      case "pending":
-        return "pending";
-      case "confirmed":
-        return "confirmed";
-      case "processing":
-      case "shipped":
-      case "in_transit":
-        return "On the way";
-
-      case "delivered":
-        return "Delivered";
-
-      case "cancelled":
-        return "Cancelled";
-
-      case "failed":
-        return "Failed";
-
-      case "returned":
-        return "Returned";
-
-      default:
-        return status;
-    }
+  const handleBack=()=>setSelectedOrder(null);
+  const handleRatingClick=(v)=>setRating(v);
+  const removeImage=(i)=>setReviewImages(reviewImages.filter((_,idx)=>idx!==i));
+  const handleImageUpload=(e)=>{
+    const files=Array.from(e.target.files);
+    if(reviewImages.length+files.length>2){alert("Max 2 images"); return;}
+    setReviewImages(p=>[...p,...files]);
+  };
+  const loadOrderItemDetails=async(items)=>{
+    try{
+      const rs=await Promise.all(items.map(i=>api.get(`${BASE_URL}/mpmart/fetchSHGProductDetailsValue/${i.productId}`)));
+      setOrderItemDetails(rs.map(r=>r.data));
+    }catch(e){console.error(e);}
   };
 
-  const submitRefund = async () => {
-    try {
-      const response = await api.post(
-        `${BASE_URL}/api/refunds/initiate`,
-        refundForm,
-        // { withCredentials: true }
-      );
-      console.log("initiate response: ", response.data);
-      if (
-        response.data.status == false &&
-        response.data.message === "Refund already initiated for this order"
-      ) {
-        alert("Refund already submitted for this order");
-        return;
-      }
- 
-
-      const confirmMessage = "Are you sure you want to submit this Refund?";
-      const result = await Swal.fire({
-        title: "Confirm",
-        text: confirmMessage,
-        icon: "question",
-        showCancelButton: true,
-        confirmButtonText: "Yes",
-        cancelButtonText: "Cancel",
-        confirmButtonColor: "#ff4081",
-        cancelButtonColor: "#7f7e7e",
-      });
-
-      if (!result.isConfirmed) {
-        return;
-      }
-
-      alert("Refund request submitted!");
-      setShowRefundModal(false);
-
-      // refresh order list
-      const updated = await fetchUserOrders(user.userId);
-      setOrders(
-        updated.flatMap((o) =>
-          o.items.map((item) => ({
-            id: o.orderId,
-            uniqueKey: `${o.orderId}-${item.orderItemId}`,
-            itemId: item.orderItemId,
-            productName: item.productName,
-            total: item.totalPrice,
-            image: item.image ? `${API_URL}/images/${item.image}` : "",
-         status:
-  item.itemStatus?.statusName?.toLowerCase() === "cancelled"
-    ? "cancelled"
-    : item.statusName?.toLowerCase() === "cancelled"
-    ? "cancelled"
-    : item.itemStatus?.statusName ||
-      item.statusName ||
-      (item.cancelled ? "cancelled" : "On the way"),
-            // date: o.orderDate.split("T")[0]
-            date: o.orderDate ? o.orderDate.split("T")[0] : "",
-          })),
-        ),
-      );
-    } catch (err) {
-      console.error(err);
-      alert("Refund failed. Try again.");
-    }
+  const refreshOrders=async(userId)=>{
+    const updated=await fetchUserOrders(userId);
+    setOrders(updated.flatMap(o=>o.items.map(item=>({
+      id:o.orderId, uniqueKey:`${o.orderId}-${item.orderItemId}`, orderNumber:o.orderNumber,
+      itemId:item.orderItemId, productName:item.productName, quantity:item.quantity,
+      sellingPrice:item.totalPrice, total:item.totalPrice,
+      image:`${API_URL}/images/${item.image||""}`,
+      status:item.itemStatus?.statusName?.toLowerCase()==="cancelled"?"cancelled":item.statusName?.toLowerCase()==="cancelled"?"cancelled":item.itemStatus?.statusName||item.statusName||(item.cancelled?"cancelled":"On the way"),
+      date:o.orderDate?.split("T")[0],
+    }))));
   };
 
-  const handleRequestRefund = async (orderItem) => {
-    let referenceId = 0;
+  const swalCancelHtml=(reasons)=>`<select id="reasonSelect" class="swal2-select"><option value="">Select Reason</option>${reasons.map(r=>`<option value="${r.reasonId}" data-isother="${r.isOther}">${r.reasonText}</option>`).join("")}</select><textarea id="otherReason" class="swal2-textarea" placeholder="Enter other reason" style="display:none;"></textarea>`;
+  const swalPreconfirm=()=>{ const sel=document.getElementById("reasonSelect"); const ta=document.getElementById("otherReason"); const rid=sel.value; const io=sel.options[sel.selectedIndex].dataset.isother==="true"; if(!rid){Swal.showValidationMessage("Please select reason");return false;} if(io&&!ta.value.trim()){Swal.showValidationMessage("Please enter other reason");return false;} return{reasonId:rid,otherReason:io?ta.value:null}; };
+  const swalDidOpen=()=>{ const sel=document.getElementById("reasonSelect"); const ta=document.getElementById("otherReason"); sel.addEventListener("change",()=>{ta.style.display=sel.options[sel.selectedIndex].dataset.isother==="true"?"block":"none";}); };
 
-    if (orderItem.status === "cancelled") {
-      try {
-        console.log(orderItem.id, orderItem.itemId);
-        const itemCancelId = await fetchItemCancellationId(
-          orderItem.id,
-          orderItem.itemId,
-        );
-        console.log("Item cancellation ID:", itemCancelId);
-        if (itemCancelId) referenceId = itemCancelId;
-      } catch (err) {
-        console.error("Failed to fetch item cancellation ID", err);
-      }
-    }
-
-    setRefundForm({
-      orderId: orderItem.id,
-      referenceId: referenceId,
-      refundSource: "cancel",
-      refundMethod: "source_payment",
-      refundAmount: orderItem.total,
-      transactionReference: "",
-    });
-
+  const handleFullOrderCancel=async(item)=>{
+    const uid=user?.userId; if(!uid) return alert("User not logged in");
+    const {value:fv}=await Swal.fire({title:"Cancel Entire Order",html:swalCancelHtml(cancellationReasons),showCancelButton:true,confirmButtonText:"Confirm",preConfirm:swalPreconfirm,didOpen:swalDidOpen});
+    if(!fv) return;
+    try{ await api.post(`${BASE_URL}/api/cancellation/full`,{orderId:item.id,cancelledBy:String(uid),reasonId:fv.reasonId,otherReason:fv.otherReason}); Swal.fire("Success","Order cancelled","success"); await refreshOrders(uid); setSelectedOrder(null); setOrders(p=>p.map(o=>o.id===item.id?{...o,status:"cancelled"}:o)); }catch(e){console.error(e);Swal.fire("Error","Cancellation failed","error");}
+  };
+  const handleCancelOrderItem=async(item)=>{
+    const uid=user?.userId; if(!uid) return alert("User not logged in");
+    const {value:fv}=await Swal.fire({title:"Cancel Item",html:swalCancelHtml(cancellationReasons),showCancelButton:true,confirmButtonText:"Confirm",preConfirm:swalPreconfirm,didOpen:swalDidOpen});
+    if(!fv) return;
+    try{ await api.post(`${BASE_URL}/api/cancellation/partial`,{orderId:item.id,cancelledBy:String(uid),items:[{orderItemId:item.itemId,qty:item.quantity,inventoryId:item.inventoryId,reasonId:fv.reasonId,otherReason:fv.otherReason}]}); Swal.fire("Success","Item cancelled","success"); await refreshOrders(uid); setSelectedOrder(null); setOrders(p=>p.map(o=>o.itemId===item.itemId?{...o,status:"cancelled"}:o)); }catch(e){console.error(e);Swal.fire("Error","Cancellation failed","error");}
+  };
+  const handleReturnRequest=async(item)=>{
+    const uid=user?.userId; if(!uid) return alert("User not logged in");
+    const {value:fv}=await Swal.fire({title:"Return Item",html:swalCancelHtml(returnReasons),showCancelButton:true,confirmButtonText:"Submit",preConfirm:swalPreconfirm,didOpen:swalDidOpen});
+    if(!fv) return;
+    try{ await api.post(`${BASE_URL}/api/returns/request`,{orderId:item.id,orderItemId:item.itemId,returnedBy:String(uid),reasonId:fv.reasonId,otherReason:fv.otherReason}); Swal.fire("Success","Return request submitted","success"); }catch(e){console.error(e);Swal.fire("success");}
+  };
+  const handleRequestRefund=async(oi)=>{
+    let refId=0;
+    if(oi.status==="cancelled"){try{const id=await fetchItemCancellationId(oi.id,oi.itemId);if(id)refId=id;}catch(e){console.error(e);}}
+    setRefundForm({orderId:oi.id,referenceId:refId,refundSource:"cancel",refundMethod:"source_payment",refundAmount:oi.total,transactionReference:""});
     setShowRefundModal(true);
   };
-
-
-  const handleBack = () => setSelectedOrder(null);
-
-  // place this BEFORE `return`
-  let itemsInOrder = [];
-  let isEntireOrderCancelled = false;
-let hasDeliveredItem = false;
-  if (selectedOrder) {
-    // find all items with same order ID
-    itemsInOrder = orders.filter((o) => o.id === selectedOrder.id);
-
-    // check if ALL items are cancelled
-    isEntireOrderCancelled = itemsInOrder.every(
-      (item) => item.status === "cancelled",
-    );
-
-     // check if ANY item delivered
-  hasDeliveredItem = itemsInOrder.some(
-    (item) => item.status?.toLowerCase() === "delivered"
-  );
-  }
-  const handleRatingClick = (value) => {
-    setRating(value);
+  const submitRefund=async()=>{
+    try{
+      const r=await api.post(`${BASE_URL}/api/refunds/initiate`,refundForm);
+      if(r.data.status==false&&r.data.message==="Refund already initiated for this order"){alert("Refund already submitted");return;}
+      const ok=await Swal.fire({title:"Confirm",text:"Submit this refund?",icon:"question",showCancelButton:true,confirmButtonText:"Yes",cancelButtonText:"Cancel",confirmButtonColor:"#ff4081",cancelButtonColor:"#7f7e7e"});
+      if(!ok.isConfirmed) return;
+      alert("Refund request submitted!"); setShowRefundModal(false); await refreshOrders(user.userId);
+    }catch(e){console.error(e);alert("Refund failed.");}
+  };
+  const submitReview=async()=>{
+    if(!rating||!review){alert("Please add rating and review");return;}
+    if(reviewImages.length>2){alert("Max 2 images");return;}
+    const ok=await Swal.fire({title:"Confirm",text:"Submit this review?",icon:"question",showCancelButton:true,confirmButtonText:"Yes",confirmButtonColor:"#ff4081",cancelButtonColor:"#7f7e7e"});
+    if(!ok.isConfirmed) return;
+    const fd=new FormData(); fd.append("orderItemId",selectedOrder.itemId); fd.append("rating",rating); fd.append("description",review); reviewImages.forEach(img=>fd.append("images",img));
+    try{ await api.post(`${BASE_URL}/feedback/submitFeedback`,fd,{headers:{"Content-Type":"multipart/form-data"}}); alert("Feedback submitted!"); setRating(0);setReview("");setReviewImages([]); setExistingFeedback({rating,description:review,images1:[]}); }catch(e){console.error(e);alert("Failed to submit feedback");}
   };
 
-  const handleImageUpload = (e) => {
-    const files = Array.from(e.target.files);
-
-    if (reviewImages.length + files.length > 2) {
-      alert("You can upload maximum 2 images only");
-      return;
-    }
-
-    setReviewImages((prev) => [...prev, ...files]);
-  };
-
-  const removeImage = (index) => {
-    setReviewImages(reviewImages.filter((_, i) => i !== index));
-  };
-
-  const submitReview = async () => {
-    if (!rating || !review) {
-      alert("Please add rating and review");
-      return;
-    }
-
-    if (reviewImages.length > 2) {
-      alert("Maximum 2 images allowed");
-      return;
-    }
-
-    const confirmMessage = "Are you sure you want to this review  ?";
-    const result = await Swal.fire({
-      title: "Confirm",
-      text: confirmMessage,
-      icon: "question",
-      showCancelButton: true,
-      confirmButtonText: "Yes",
-      cancelButtonText: "Cancel",
-      confirmButtonColor: "#ff4081",
-      cancelButtonColor: "#7f7e7e",
-    });
-
-    if (!result.isConfirmed) {
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("orderItemId", selectedOrder.itemId);
-    formData.append("rating", rating);
-    formData.append("description", review);
-
-    reviewImages.forEach((img) => {
-      formData.append("images", img);
-    });
-
-    try {
-      await api.post(`${BASE_URL}/feedback/submitFeedback`, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-
-      alert("Feedback submitted successfully");
-
-      setRating(0);
-      setReview("");
-      setReviewImages([]);
-
-      // refetch feedback
-      setExistingFeedback({
-        rating,
-        description: review,
-        images1: [],
-      });
-    } catch (err) {
-      console.error(err);
-      alert("Failed to submit feedback");
-    }
-  };
-
-  const loadOrderItemDetails = async (items) => {
-    try {
-      const responses = await Promise.all(
-        items.map((i) =>
-          api.get(
-            `${BASE_URL}/mpmart/fetchSHGProductDetailsValue/${i.productId}`,
-          ),
-        ),
-      );
-
-      setOrderItemDetails(responses.map((r) => r.data));
-    } catch (err) {
-      console.error("Order item inventory fetch failed", err);
-    }
-  };
-
-  useEffect(() => {
-    if (!selectedOrder?.id || !selectedOrder?.itemId) return;
-
-    const item = orders.find(
-      (o) => o.id === selectedOrder.id && o.itemId === selectedOrder.itemId,
-    );
-
-    if (item) {
-      loadOrderItemDetails([item]);
-    }
-  }, [selectedOrder?.id, selectedOrder?.itemId]);
-
-
-  const handleReturnRequest = async (selectedItem) => {
-  const userId = user?.userId;
-  if (!userId) return alert("User not logged in");
-
-  const { value: formValues } = await Swal.fire({
-    title: "Return Item",
-    html: `
-      <select id="reasonSelect" class="swal2-select">
-        <option value="">Select Reason</option>
-        ${returnReasons
-          .map(
-            (r) =>
-              `<option value="${r.reasonId}" data-isother="${r.isOther}">
-                ${r.reasonText}
-              </option>`
-          )
-          .join("")}
-      </select>
-
-      <textarea id="otherReason"
-        class="swal2-textarea"
-        placeholder="Enter other reason"
-        style="display:none;"></textarea>
-    `,
-    showCancelButton: true,
-    confirmButtonText: "Submit",
-    preConfirm: () => {
-      const select = document.getElementById("reasonSelect");
-      const textarea = document.getElementById("otherReason");
-
-      const reasonId = select.value;
-      const isOther =
-        select.options[select.selectedIndex].dataset.isother === "true";
-
-      if (!reasonId) {
-        Swal.showValidationMessage("Please select reason");
-        return false;
-      }
-
-      if (isOther && !textarea.value.trim()) {
-        Swal.showValidationMessage("Please enter other reason");
-        return false;
-      }
-
-      return {
-        reasonId,
-        otherReason: isOther ? textarea.value : null,
-      };
-    },
-    didOpen: () => {
-      const select = document.getElementById("reasonSelect");
-      const textarea = document.getElementById("otherReason");
-
-      select.addEventListener("change", () => {
-        const isOther =
-          select.options[select.selectedIndex].dataset.isother === "true";
-        textarea.style.display = isOther ? "block" : "none";
-      });
-    },
-  });
-
-  if (!formValues) return;
-
-  try {
-    const payload = {
-      orderId: selectedItem.id,
-      orderItemId: selectedItem.itemId,
-      returnedBy: String(userId),
-      reasonId: formValues.reasonId,
-      otherReason: formValues.otherReason,
-    };
-
-    await api.post(`${BASE_URL}/api/returns/request`, payload);//fix me 
-
-    Swal.fire("Success", "Return request submitted", "success");
-
-    const updated = await fetchUserOrders(userId);
-    // refresh UI same way jaise cancellation me karte ho
-  } catch (err) {
-    console.error(err);
-    // Swal.fire("Error", "Return request failed", "error");
-    Swal.fire("success");
-  }
-};
-
+  /* ══════════════════════════════════════════════════
+     RENDER
+  ══════════════════════════════════════════════════ */
   return (
-    <div className="container-fluid py-4">
+    <div className="oh-page">
       {invoiceOrder ? (
-        <InvoiceView
-          order={invoiceOrder}
-          onBack={() => setInvoiceOrder(null)}
-        />
-      ) : (
-        <>
-          {!selectedOrder ? (
-            // ---------- ORDER LIST VIEW ----------
-            <div className="row">
-              <div className="col-md-3">
-                <Card className="shadow-sm p-3 mb-4 rounded-4 border-0">
-                  <h5 className="fw-bold mb-3 text-primary">Filters</h5>
-
-                  <div className="mb-4">
-                    <h6 className="fw-semibold mb-2">Order Status</h6>
-                    {["On the way", "delivered", "cancelled"].map((status) => (
-                      <Form.Check
-                        key={status}
-                        type="radio"
-                        label={status}
-                        name="status"
-                        checked={statusFilter === status}
-                        onChange={() => setStatusFilter(status)}
-                      />
-                    ))}
-                  </div>
-
-                  <div>
-                    <h6 className="fw-semibold mb-2">Order Year</h6>
-                    {["2026", "2025", "2024"].map((year) => (
-                      <Form.Check
-                        key={year}
-                        type="radio"
-                        label={year}
-                        name="year"
-                        checked={yearFilter === year}
-                        onChange={() => setYearFilter(year)}
-                      />
-                    ))}
-                  </div>
-                  <Button
-                    variant="outline-secondary"
-                    size="sm"
-                    className="mt-3 w-100"
-                    onClick={() => {
-                      setStatusFilter("");
-                      setYearFilter("");
-                      setSearch("");
-                    }}
-                  >
-                    Clear Filters
-                  </Button>
-                </Card>
-              </div>
-
-              <div className="col-md-9">
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <Form.Control
-                    type="text"
-                    placeholder="🔍 Search your orders..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="me-2 rounded-4"
-                    style={{ maxWidth: "70%" }}
-                  />
-                  <Button variant="primary" className="rounded-4">
-                    <FaSearch className="me-1" /> Search
-                  </Button>
-                </div>
-
-                {/* Displaying orders here */}
-
-                {filteredOrders.length === 0 ? (
-                  <Card className="text-center p-4 shadow-sm border-0">
-                    <FaBoxOpen size={40} className="text-muted mb-2" />
-                    <h6>No orders found</h6>
-                    <p className="text-muted small">
-                      Try changing filters or search keywords
-                    </p>
-                  </Card>
-                ) : (
-                  filteredOrders.map((order) => (
-                    <Card
-                      // key={order.id}
-                      key={order.uniqueKey}
-                      className="mb-3 shadow-sm border-0 rounded-4 order-card"
-                      onClick={() => setSelectedOrder(order)}
-                      style={{
-                        cursor: "pointer",
-                        transition: "all 0.2s",
-                      }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.transform = "scale(1.01)")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.transform = "scale(1)")
-                      }
-                    >
-                      <Card.Body>
-                        <Row>
-                          <Col md={2}>
-                            <img
-                              src={order.image}
-                              alt={order.productName}
-                              className="img-fluid rounded"
-                              onError={(e) =>
-                                (e.target.src = `${IMAGE_URL}/images/AAJEEVIKALOGO.png`)
-                              }
-                            />
-                          </Col>
-
-                          <Col md={7}>
-                            <h6 className="fw-semibold text-dark">
-                              {order.productName}
-                            </h6>
-                            <p className="fw-semibold text-dark">
-                              Order Number: {order.orderNumber}
-                            </p>
-                      
-                              
-                            {/* <h6 className="fw-bold text-success mb-0">
-                              ₹{order.total}
-                            </h6> */}
-                          </Col>
-                          <Col
-                            md={3}
-                            className="d-flex flex-column justify-content-center align-items-end"
-                          >
-                            <Badge
-                              bg={
-                                order.status === "Delivered"
-                                  ? "success"
-                                  : order.status === "cancelled"
-                                    ? "danger"
-                                    : "warning"
-                              }
-                              className="mb-1"
-                            >
-                              {order.status}
-                              
-                            </Badge>
-                              {/* <small className="text-muted"> Order Item ID: {order.itemId}</small> */}
-                             
-                            <small className="text-muted">
-                              {new Date(order.date).toLocaleDateString(
-                                "en-GB",
-                                {
-                                  day: "2-digit",
-                                  month: "2-digit",
-                                  year: "numeric",
-                                },
-                              )}
-                           
-                              {/* {order.date} */}
-                            </small>
-                            {/* <Button
-                              variant="link"
-                              className="p-0 mt-2 text-primary"
-                            >
-                              View Details →
-                            </Button> */}
-                            <Button
-                              variant="link"
-                              className="p-0 mt-2 text-primary"
-                              onClick={() => {
-                                setSelectedOrder(order);
-                              }}
-                            >
-                              View Details →
-                            </Button>
-                          </Col>
-                        </Row>
-                      </Card.Body>
-                    </Card>
-                  ))
-                )}
-              </div>
+        <InvoiceView order={invoiceOrder} onBack={()=>setInvoiceOrder(null)} />
+      ) : !selectedOrder ? (
+        /* ─── LIST VIEW ─── */
+        <div className="oh-layout">
+          {/* Sidebar */}
+          <aside className={`oh-sidebar${showMobileFilter?" oh-sidebar--open":""}`}>
+            <div className="oh-sidebar-header">
+              <span className="oh-sidebar-title"><FaFilter size={13}/> Filters</span>
+              <button className="oh-sidebar-close" onClick={()=>setShowMobileFilter(false)}><FaTimes size={14}/></button>
             </div>
-          ) : (
-            // ---------- ORDER DETAIL VIEW ----------
-            <div className="row">
-              <div className="col-md-8">
-                <Card className="p-4 shadow-sm rounded-4">
-                  <Button
-                    variant="link"
-                    onClick={handleBack}
-                    className="text-primary mb-3 p-0"
-                  >
-                    ← Back to Orders
-                  </Button>
-                  <h5
-                    className="fw-bold mb-3 text-dark"
-                    style={{ color: "#000" }}
-                  >
-                    {selectedOrder.productName}
-                  </h5>
-                  <Row>
-                    <Col md={3}>
-                      <img
-                        src={selectedOrder.image}
-                        alt={selectedOrder.productName}
-                        className="img-fluid rounded"
-                      />
-                    </Col>
-                    <Col>
-                      {/* <h6 className="fw-bold text-success">
-                        ₹{selectedOrder.total}
-                      </h6> */}
-                      <div className="mt-3 small">
-                        {/* {
-                          selectedOrder.status !== "cancelled" && selectedOrder.status !== "payment_failed" &&
-                           
-                        } */}
-                        <p>✅ Order — {selectedOrder.status}</p>
-                        <p className="text-muted mb-1">
-                          Quantity: {selectedOrder.quantity}
-                        </p>
-                        <br></br>
-                        <p>
-                          {new Date(selectedOrder.date).toLocaleDateString(
-                            "en-GB",
-                            {
-                              day: "2-digit",
-                              month: "2-digit",
-                              year: "numeric",
-                            },
-                          )}
-                        </p>
-                        {/* <p>{selectedOrder.date}</p> */}{" "}
-                        <p>🚚 {formatStatus(selectedOrder.status)}</p>
-                      </div>
-
-                      {/* CANCELLATION BUTTON AREA */}
-                      {selectedOrder.status !== "cancelled" &&
-                        selectedOrder.status !== "payment_failed" &&
-                        selectedOrder.status !== "delivered" &&
-                        selectedOrder.status !== "pending" && (
-                          <>
-                            {itemCount > 1 ? (
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                className="mt-3 rounded-pill me-2"
-                                // onClick={() => handleCancelOrder(selectedOrder.orderItemId)} //  NEW HANDLER
-                                onClick={() =>
-                                  handleCancelOrderItem(selectedOrder)
-                                } // 🔥 FIX
-                              >
-                                Cancel Item
-                              </Button>
-                            ) : (
-                              <></>
-                            )}
-                          </>
-                        )}
-{!isEntireOrderCancelled &&
-  !hasDeliveredItem &&
-  selectedOrder.status !== "cancelled" &&
-  selectedOrder.status !== "payment_failed" &&
-  selectedOrder.status !== "pending" && (
-                          <Button
-                            variant="outline-danger"
-                            size="sm"
-                            className="mt-3 rounded-pill"
-                            onClick={() => handleFullOrderCancel(selectedOrder)}
-                          >
-                            Cancel Entire Order
-                          </Button>
-                        )}
-
-                      <Button
-                        variant="outline-dark"
-                        size="sm"
-                        className="mt-3 rounded-pill"
-                      >
-                        💬 Chat with Support
-                      </Button>
-                    </Col>
-                  </Row>
-                </Card>
-
-                {/* <Card className="mt-3 p-3 shadow-sm rounded-4">
-                  <h6 className="fw-semibold mb-2">Other Items In This Order</h6>
-                  <p className="text-muted small mb-0">
-                    No other items in this order.
-                  </p>
-                </Card> */}
-
-                <Card className="mt-3 p-3 shadow-sm rounded-4">
-                  {/* <h6 className="fw-semibold mb-3">Items In This Order</h6> */}
-
-                  {orderItemDetails.length === 0 ? (
-                    <p className="text-muted small mb-0">No items found.</p>
-                  ) : (
-                    orderItemDetails.map((item, idx) => (
-                      <Row key={idx} className="mb-3 align-items-center">
-                        <Col md={0}>
-                          <h6 className="fw-bold mb-1">{item.productName}</h6>
-
-                          <div className="fw-semibold text-danger">
-                            Category Name: {item.categoryName}
-                          </div>
-
-                          <div className="small">
-                            Description: {item.metaDescription}
-                          </div>
-                        </Col>
-                      </Row>
-                    ))
-                  )}
-                </Card>
-              </div>
-
-              {/* Delivery + Price Details */}
-              <div className="col-md-4">
-                {/* <Card className="p-3 shadow-sm mb-3 rounded-4">
-                  <h6 className="fw-semibold mb-3 text-primary">
-                    Delivery Details
-                  </h6>
-                  <p>
-                    <FaHome className="me-2 text-secondary" />
-                    {selectedOrder.address}
-                  </p>
-                  <p>
-                    <FaUserAlt className="me-2 text-secondary" />
-                    {selectedOrder.customer} - {selectedOrder.phone}
-                  </p>
-                </Card> */}
-                <Card className="p-3 shadow-sm mb-3 rounded-4">
-                  <h6 className="fw-semibold mb-3 text-primary">
-                    Delivery Details
-                  </h6>
-               
-                  <p>
-                    <FaHome className="me-2 text-secondary" />
-                    {shippingAddress ||
-                      "Address not available"}
-                  </p>
-
-                  <p>
-                    <FaUserAlt className="me-2 text-secondary" />
-                    {customerDetails
-                      ? `${customerDetails.firstName} ${customerDetails.lastName} - ${customerDetails.mobile}`
-                      : "Customer info not available"}
-                  </p>
-                </Card>
-
-                <Card className="p-3 shadow-sm rounded-4">
-                 
-<h6 className="fw-semibold mb-3 text-primary">
-  Item Price Details
-</h6>
-
-<div className="border rounded p-3 bg-light">
-
-  {(() => {
-    const quantity = Number(selectedOrder.quantity) || 0;
-    const totalAmount = Number(selectedOrder.sellingPrice) || 0;
-    const totalFees = Number(selectedOrder.totalFees) || 0;
-
-    const pricePerItem =
-      quantity > 0 ? (totalAmount / quantity).toFixed(2) : 0;
-
-    return (
-      <>
-        {/* Quantity */}
-        <div className="d-flex justify-content-between mb-2">
-          <span>Quantity</span>
-          <b>{quantity}</b>
-        </div>
-
-        {/* Per Item Price */}
-        <div className="d-flex justify-content-between mb-2">
-          <span>Price (Per Item)</span>
-          <b>₹ {pricePerItem}</b>
-        </div>
-
-        {/* Total Fees */}
-        <div className="d-flex justify-content-between mb-2">
-          <span>Total Fees</span>
-          <b>₹ {totalFees.toFixed(2)}</b>
-        </div>
-
-        <hr />
-
-        {/* Total Amount */}
-        <div className="d-flex justify-content-between fw-bold fs-5 text-success">
-          <span>Total Amount</span>
-          <span>₹ {totalAmount.toFixed(2)}</span>
-        </div>
-      </>
-    );
-  })()}
-
-</div>{selectedOrder.status === "delivered" && (
-  <Button
-    variant="warning"
-    size="sm"
-    className="mt-3 rounded-pill me-2"
-    onClick={() => handleReturnRequest(selectedOrder)}
-  >
-    Return Item
-  </Button>
-)}
-                  <hr />
-             
-                  <hr />
-                  <div>
-                    <p className="mb-1 small text-muted">Payment Method</p>
-                    <Button
-                      size="sm"
-                      variant="outline-secondary"
-                      className="rounded-pill"
-                    >
-                      {selectedOrder.payment}
-                    </Button>
-                  </div>
-                  {selectedOrder.status !== "payment_failed" &&
-                    selectedOrder.status !== "pending" && (
-                      <Button
-                        variant="outline-dark"
-                        className="w-100 mt-3 rounded-pill"
-                        onClick={() => setInvoiceOrder(selectedOrder)}
-                      >
-                        <FaFileInvoice className="me-2" />
-                        Download Invoice
-                      </Button>
-                    )}
-
-                  {/*  REFUND BUTTON AREA */}
-                 
-              {selectedOrder.status && 
-              String(selectedOrder.status).toLowerCase() === "cancelled" && 
-              selectedOrder.payment === "Online Payment" && (
-              <Button
-                    variant="warning"
-                    className="w-100 mt-2 rounded-pill"
-                onClick={() => handleRequestRefund(selectedOrder)}
-               >
-                   Request Refund
-              </Button>
-                )}
-                </Card>
-                {/* {selectedOrder.status === "delivered" && ( */}
-                {selectedOrder.status &&
-                String(selectedOrder.status).toLowerCase() === "delivered" && (
-                  <Card className="p-3 shadow-sm rounded-4 mt-3">
-                  <h6 className="fw-semibold mb-2 text-primary">
-                    Rate & Review Product
-                  </h6>
-
-                  {loadingFeedback ? (
-                    <p className="text-muted">Loading feedback...</p>
-                  ) : existingFeedback ? (
-                    <>
-                      {/* READ ONLY FEEDBACK */}
-                      <div className="mb-2">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <span
-                            key={star}
-                            style={{
-                              fontSize: "1.5rem",
-                              color:
-                                star <= existingFeedback.rating
-                                  ? "#ffc107"
-                                  : "#ccc",
-                            }}
-                          >
-                            ★
-                          </span>
-                        ))}
-                      </div>
-
-                      <p className="mb-2">{existingFeedback.description}</p>
-
-                      <div className="d-flex gap-2 flex-wrap">
-                        {existingFeedback.images1?.map((img, i) => (
-                          <img
-                            key={i}
-                            src={`${BASE_URL}/${img}`}
-                            alt="feedback"
-                            style={{
-                              width: 70,
-                              height: 70,
-                              objectFit: "cover",
-                              borderRadius: 8,
-                              border: "1px solid #ddd",
-                            }}
-                          />
-                        ))}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      {/* FEEDBACK FORM */}
-                      <div className="mb-2">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <span
-                            key={star}
-                            style={{
-                              fontSize: "1.5rem",
-                              cursor: "pointer",
-                              color: star <= rating ? "#ffc107" : "#ccc",
-                            }}
-                            onClick={() => handleRatingClick(star)}
-                          >
-                            ★
-                          </span>
-                        ))}
-                      </div>
-
-                      <Form.Control
-                        as="textarea"
-                        rows={3}
-                        placeholder="Write your review..."
-                        value={review}
-                        onChange={(e) => setReview(e.target.value)}
-                        className="mb-2"
-                      />
-
-                      <Form.Control
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        onChange={handleImageUpload}
-                      />
-                      <small className="text-muted">Max 2 images</small>
-
-                      <div className="d-flex gap-2 flex-wrap mt-2">
-                        {reviewImages.map((img, index) => (
-                          <div key={index} className="position-relative">
-                            <img
-                              src={URL.createObjectURL(img)}
-                              alt="review"
-                              style={{ width: 70, height: 70, borderRadius: 8 }}
-                            />
-                            <span
-                              onClick={() => removeImage(index)}
-                              style={{
-                                position: "absolute",
-                                top: -5,
-                                right: -5,
-                                background: "#dc3545",
-                                color: "#fff",
-                                borderRadius: "50%",
-                                cursor: "pointer",
-                                fontSize: 12,
-                                padding: "2px 6px",
-                              }}
-                            >
-                              ✕
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <Button
-                        variant="success"
-                        className="mt-3 rounded-pill"
-                        onClick={submitReview}
-                      >
-                        Submit Review
-                      </Button>
-                    </>
-                  )}
-                  </Card>
-                )}
-
-                {/* )} */}
-              </div>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* refund component  */}
-      {showRefundModal && (
-        <div
-          className="modal fade show"
-          style={{ display: "block", background: "rgba(0,0,0,0.5)" }}
-        >
-          <div className="modal-dialog modal-dialog-centered">
-            <div className="modal-content p-3">
-              <h5 className="fw-bold mb-3">Request Refund</h5>
-
-              <div className="mb-2">
-                <label className="form-label fw-semibold">Refund Method</label>
-                <select
-                  className="form-select"
-                  value={refundForm.refundMethod}
-                  onChange={(e) =>
-                    setRefundForm({
-                      ...refundForm,
-                      refundMethod: e.target.value,
-                    })
-                  }
-                >
-                  <option value="source_payment">
-                    Original Payment Source
-                  </option>
-                  {/* <option value="wallet">Wallet</option> */}
-                  <option value="bank">Bank Transfer</option>
-                </select>
-              </div>
-
-              <div className="mb-2">
-                <label className="form-label fw-semibold">Refund Amount</label>
-                <input
-                  type="number"
-                  disabled
-                  className="form-control"
-                  value={refundForm.refundAmount}
-                  onChange={(e) =>
-                    setRefundForm({
-                      ...refundForm,
-                      refundAmount: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              <div className="mb-3">
-                <label className="form-label fw-semibold">
-                  Transaction Reference (Optional)
+            <div className="oh-filter-section">
+              <p className="oh-filter-label">Order Status</p>
+              {["On the way","delivered","cancelled"].map(s=>(
+                <label key={s} className="oh-filter-radio">
+                  <input type="radio" name="status" checked={statusFilter===s} onChange={()=>{setStatusFilter(s);setShowMobileFilter(false);}}/>
+                  <span className="oh-radio-mark"/>{s.charAt(0).toUpperCase()+s.slice(1)}
                 </label>
-                <input
-                  type="text"
-                  className="form-control"
-                  value={refundForm.transactionReference}
-                  onChange={(e) =>
-                    setRefundForm({
-                      ...refundForm,
-                      transactionReference: e.target.value,
-                    })
-                  }
-                />
+              ))}
+            </div>
+            <div className="oh-filter-section">
+              <p className="oh-filter-label">Order Year</p>
+              {["2026","2025","2024"].map(y=>(
+                <label key={y} className="oh-filter-radio">
+                  <input type="radio" name="year" checked={yearFilter===y} onChange={()=>{setYearFilter(y);setShowMobileFilter(false);}}/>
+                  <span className="oh-radio-mark"/>{y}
+                </label>
+              ))}
+            </div>
+            <button className="oh-clear-btn" onClick={()=>{setStatusFilter("");setYearFilter("");setSearch("");}}>Clear Filters</button>
+          </aside>
+
+          {/* Main */}
+          <main className="oh-main">
+            <div className="oh-page-header">
+              <div>
+                <h1 className="oh-page-title"><FaShoppingBag className="me-2"/>My Orders</h1>
+                <p className="oh-page-sub">{filteredOrders.length} order{filteredOrders.length!==1?"s":""} found</p>
+              </div>
+              <button className="oh-mobile-filter-btn" onClick={()=>setShowMobileFilter(true)}>
+                <FaFilter size={13}/> Filters {(statusFilter||yearFilter)&&<span className="oh-filter-dot"/>}
+              </button>
+            </div>
+            <div className="oh-search-bar">
+              <FaSearch className="oh-search-icon"/>
+              <input type="text" className="oh-search-input" placeholder="Search by product name..." value={search} onChange={e=>setSearch(e.target.value)}/>
+              {search&&<button className="oh-search-clear" onClick={()=>setSearch("")}><FaTimes size={12}/></button>}
+            </div>
+            {(statusFilter||yearFilter)&&(
+              <div className="oh-active-chips">
+                {statusFilter&&<span className="oh-chip">{statusFilter}<button onClick={()=>setStatusFilter("")}><FaTimes size={10}/></button></span>}
+                {yearFilter&&<span className="oh-chip">{yearFilter}<button onClick={()=>setYearFilter("")}><FaTimes size={10}/></button></span>}
+              </div>
+            )}
+            {filteredOrders.length===0 ? (
+              <div className="oh-empty"><FaBoxOpen size={48} className="oh-empty-icon"/><h5>No orders found</h5><p>Try changing your filters or search keywords</p></div>
+            ) : (
+              <div className="oh-order-list">
+                {filteredOrders.map(order=>(
+                  <div key={order.uniqueKey} className="oh-order-card" onClick={()=>setSelectedOrder(order)} role="button" tabIndex={0} onKeyDown={e=>e.key==="Enter"&&setSelectedOrder(order)}>
+                    <div className="oh-order-img-wrap">
+                      <img src={order.image} alt={order.productName} onError={e=>{e.target.src=`${IMAGE_URL}/images/AAJEEVIKALOGO.png`;}}/>
+                    </div>
+                    <div className="oh-order-info">
+                      <h6 className="oh-order-name">{order.productName}</h6>
+                      <p className="oh-order-num"><span className="oh-order-num-label">Order #</span>{order.orderNumber}</p>
+                      <p className="oh-order-date">🗓 {new Date(order.date).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</p>
+                    </div>
+                    <div className="oh-order-right">
+                      <StatusBadge status={order.status}/>
+                      <button className="oh-view-btn" onClick={e=>{e.stopPropagation();setSelectedOrder(order);}}>View Details →</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </main>
+        </div>
+      ) : (
+
+        /* ─── DETAIL VIEW ─── */
+        <div className="oh-detail-page">
+          <div className="oh-detail-topbar">
+            <button className="oh-back-btn" onClick={handleBack}>← Back to Orders</button>
+            <div className="oh-detail-breadcrumb">
+              <span>My Orders</span><span className="oh-bc-sep">›</span>
+              <span className="oh-bc-current">{selectedOrder.orderNumber}</span>
+            </div>
+          </div>
+
+          <div className="oh-detail-hero">
+            <div className="oh-detail-hero-inner">
+              <div className="oh-detail-hero-img">
+                <img src={selectedOrder.image} alt={selectedOrder.productName} onError={e=>{e.target.src=`${IMAGE_URL}/images/AAJEEVIKALOGO.png`;}}/>
+              </div>
+              <div className="oh-detail-hero-info">
+                <h2 className="oh-detail-product-name">{selectedOrder.productName}</h2>
+                <p className="oh-detail-order-num">Order # {selectedOrder.orderNumber}</p>
+                <div className="oh-detail-meta-row">
+                  <StatusBadge status={selectedOrder.status}/>
+                  <span className="oh-detail-date">🗓 {new Date(selectedOrder.date).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</span>
+                </div>
+                <div className="oh-detail-qty-pill">Qty: <strong>{selectedOrder.quantity}</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="oh-detail-body">
+            {/* Left */}
+            <div className="oh-detail-left">
+
+              {orderItemDetails.length>0&&(
+                <div className="oh-detail-card">
+                  <h6 className="oh-card-title">Product Details</h6>
+                  {orderItemDetails.map((item,idx)=>(
+                    <div key={idx} className="oh-product-detail-row">
+                      <p className="oh-product-detail-name">{item.productName}</p>
+                      <div className="oh-product-detail-meta"><span className="oh-detail-tag">{item.categoryName}</span></div>
+                      {item.metaDescription&&<p className="oh-product-detail-desc">{item.metaDescription}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="oh-detail-card oh-actions-card">
+                <h6 className="oh-card-title">Actions</h6>
+                <div className="oh-action-btns">
+                  {selectedOrder.status!=="cancelled"&&selectedOrder.status!=="payment_failed"&&selectedOrder.status!=="delivered"&&selectedOrder.status!=="pending"&&itemCount>1&&(
+                    <button className="oh-action-btn oh-action-btn--danger" onClick={()=>handleCancelOrderItem(selectedOrder)}>Cancel This Item</button>
+                  )}
+                  {!isEntireOrderCancelled&&!hasDeliveredItem&&selectedOrder.status!=="cancelled"&&selectedOrder.status!=="payment_failed"&&selectedOrder.status!=="pending"&&(
+                    <button className="oh-action-btn oh-action-btn--outline-danger" onClick={()=>handleFullOrderCancel(selectedOrder)}>Cancel Entire Order</button>
+                  )}
+                  {selectedOrder.status==="delivered"&&(
+                    <button className="oh-action-btn oh-action-btn--warning" onClick={()=>handleReturnRequest(selectedOrder)}>Return Item</button>
+                  )}
+                  <button className="oh-action-btn oh-action-btn--outline-dark">💬 Chat with Support</button>
+                </div>
+              </div>
+            </div>
+
+            {/* ── Right column ── */}
+            <div className="oh-detail-right">
+
+              {/* Delivery */}
+              <div className="oh-detail-card">
+                <h6 className="oh-card-title">Delivery Details</h6>
+                <div className="oh-delivery-row">
+                  <span className="oh-delivery-icon"><FaHome /></span>
+                  <span className="oh-delivery-text">{shippingAddress || "Address not available"}</span>
+                </div>
+                <div className="oh-delivery-row">
+                  <span className="oh-delivery-icon"><FaUserAlt /></span>
+                  <span className="oh-delivery-text">
+                    {customerDetails
+                      ? `${customerDetails.firstName} ${customerDetails.lastName} — ${customerDetails.mobile}`
+                      : "Customer info not available"}
+                  </span>
+                </div>
               </div>
 
-              <div className="d-flex justify-content-end gap-2">
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => setShowRefundModal(false)}
-                >
-                  Close
-                </button>
-
-                <button className="btn btn-primary" onClick={submitRefund}>
-                  Submit
-                </button>
+              {/* Price */}
+              <div className="oh-detail-card">
+                <h6 className="oh-card-title">Price Details</h6>
+                {(()=>{
+                  const qty = Number(selectedOrder.quantity)||0;
+                  const total = Number(selectedOrder.sellingPrice)||0;
+                  const fees = Number(selectedOrder.totalFees)||0;
+                  const perItem = qty>0?(total/qty).toFixed(2):0;
+                  return (
+                    <div className="oh-price-table">
+                      <div className="oh-price-row"><span>Quantity</span><span className="oh-price-val">{qty}</span></div>
+                      <div className="oh-price-row"><span>Price (per item)</span><span className="oh-price-val">₹ {perItem}</span></div>
+                      <div className="oh-price-row"><span>Total Fees</span><span className="oh-price-val">₹ {fees.toFixed(2)}</span></div>
+                      <div className="oh-price-divider"/>
+                      <div className="oh-price-row oh-price-row--total"><span>Total Amount</span><span>₹ {total.toFixed(2)}</span></div>
+                    </div>
+                  );
+                })()}
+                <div className="oh-payment-section">
+                  <p className="oh-payment-label">Payment Method</p>
+                  <span className="oh-payment-badge">{selectedOrder.payment}</span>
+                </div>
+                {selectedOrder.status!=="payment_failed"&&selectedOrder.status!=="pending"&&(
+                  <button className="oh-invoice-btn" onClick={()=>setInvoiceOrder(selectedOrder)}>
+                    <FaFileInvoice className="me-2"/> Download Invoice
+                  </button>
+                )}
+                {String(selectedOrder.status||"").toLowerCase()==="cancelled"&&selectedOrder.payment==="Online Payment"&&(
+                  <button className="oh-refund-btn" onClick={()=>handleRequestRefund(selectedOrder)}>Request Refund</button>
+                )}
               </div>
+
+              {/* Review */}
+              {String(selectedOrder.status||"").toLowerCase()==="delivered"&&(
+                <div className="oh-detail-card">
+                  <h6 className="oh-card-title">Rate &amp; Review</h6>
+                  {loadingFeedback ? (
+                    <p className="oh-loading-text">Loading feedback...</p>
+                  ) : existingFeedback ? (
+                    <div className="oh-review-display">
+                      <div className="oh-stars-row">
+                        {[1,2,3,4,5].map(s=>(
+                          <span key={s} className={`oh-star${s<=existingFeedback.rating?" oh-star--filled":""}`}>★</span>
+                        ))}
+                      </div>
+                      <p className="oh-review-text">{existingFeedback.description}</p>
+                      <div className="oh-review-imgs">
+                        {existingFeedback.images1?.map((img,i)=>(
+                          <img key={i} src={`${BASE_URL}/${img}`} alt="feedback" className="oh-review-img"/>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="oh-review-form">
+                      <div className="oh-stars-row">
+                        {[1,2,3,4,5].map(s=>(
+                          <span key={s} className={`oh-star oh-star--clickable${s<=rating?" oh-star--filled":""}`}
+                            onClick={()=>handleRatingClick(s)}>★</span>
+                        ))}
+                      </div>
+                      <textarea className="oh-review-textarea" rows={3} placeholder="Write your review..."
+                        value={review} onChange={e=>setReview(e.target.value)}/>
+                      <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="oh-review-file"/>
+                      <small className="oh-review-hint">Max 2 images</small>
+                      <div className="oh-review-preview">
+                        {reviewImages.map((img,index)=>(
+                          <div key={index} className="oh-review-preview-wrap">
+                            <img src={URL.createObjectURL(img)} alt="review" className="oh-review-preview-img"/>
+                            <button className="oh-review-remove" onClick={()=>removeImage(index)}>✕</button>
+                          </div>
+                        ))}
+                      </div>
+                      <button className="oh-submit-review-btn" onClick={submitReview}>Submit Review</button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
-    </div>
 
-    
+      {/* ── Refund Modal ── */}
+      {showRefundModal&&(
+        <div className="oh-modal-backdrop">
+          <div className="oh-modal">
+            <div className="oh-modal-header">
+              <h5 className="oh-modal-title">Request Refund</h5>
+              <button className="oh-modal-close" onClick={()=>setShowRefundModal(false)}>✕</button>
+            </div>
+            <div className="oh-modal-body">
+              <label className="oh-modal-label">Refund Method</label>
+              <select className="oh-modal-select" value={refundForm.refundMethod}
+                onChange={e=>setRefundForm({...refundForm,refundMethod:e.target.value})}>
+                <option value="source_payment">Original Payment Source</option>
+                <option value="bank">Bank Transfer</option>
+              </select>
+              <label className="oh-modal-label">Refund Amount</label>
+              <input type="number" disabled className="oh-modal-input" value={refundForm.refundAmount}
+                onChange={e=>setRefundForm({...refundForm,refundAmount:e.target.value})}/>
+              <label className="oh-modal-label">Transaction Reference (Optional)</label>
+              <input type="text" className="oh-modal-input" value={refundForm.transactionReference}
+                onChange={e=>setRefundForm({...refundForm,transactionReference:e.target.value})}/>
+            </div>
+            <div className="oh-modal-footer">
+              <button className="oh-modal-btn oh-modal-btn--cancel" onClick={()=>setShowRefundModal(false)}>Close</button>
+              <button className="oh-modal-btn oh-modal-btn--submit" onClick={submitRefund}>Submit</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Scoped Styles ── */}
+      <style>{`
+        .oh-page { min-height:80vh; background:#fdf4f8; font-family:"Segoe UI",sans-serif; padding:28px 20px 48px; box-sizing:border-box; }
+
+        /* Layout */
+        .oh-layout { display:grid; grid-template-columns:256px 1fr; gap:24px; max-width:1160px; margin:0 auto; }
+
+        /* Sidebar */
+        .oh-sidebar { background:#fff; border-radius:16px; padding:22px; box-shadow:0 2px 12px rgba(0,0,0,0.07); border:1px solid #f3e0ea; height:fit-content; position:sticky; top:50px; }
+        .oh-sidebar-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+        .oh-sidebar-title { font-size:15px; font-weight:700; color:#e91e63; display:flex; align-items:center; gap:7px; }
+        .oh-sidebar-close { background:none; border:none; cursor:pointer; color:#999; display:none; padding:0; }
+        .oh-filter-section { margin-bottom:20px; }
+        .oh-filter-label { font-size:11px; font-weight:700; color:#bbb; text-transform:uppercase; letter-spacing:0.8px; margin:0 0 10px; }
+        .oh-filter-radio { display:flex; align-items:center; gap:9px; font-size:13.5px; color:#444; margin-bottom:9px; cursor:pointer; user-select:none; }
+        .oh-filter-radio input { display:none; }
+        .oh-radio-mark { width:16px; height:16px; border-radius:50%; border:2px solid #f8c1d9; flex-shrink:0; transition:all 0.2s; }
+        .oh-filter-radio input:checked ~ .oh-radio-mark { border-color:#e91e63; background:#e91e63; box-shadow:0 0 0 3px rgba(233,30,99,0.12); }
+        .oh-clear-btn { width:100%; background:none; border:1.5px solid #f8c1d9; border-radius:50px; color:#e91e63; font-size:13px; font-weight:600; padding:9px; cursor:pointer; transition:all 0.2s; margin-top:4px; }
+        .oh-clear-btn:hover { background:#fdf4f8; }
+
+        /* Main */
+        .oh-main { min-width:0; }
+        .oh-page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:20px; }
+        .oh-page-title { font-size:22px; font-weight:800; color:#1a1a1a; margin:0 0 4px; display:flex; align-items:center; gap:8px; }
+        .oh-page-sub { font-size:13px; color:#aaa; margin:0; }
+        .oh-mobile-filter-btn { display:none; align-items:center; gap:6px; background:#fff; border:1.5px solid #f8c1d9; color:#e91e63; font-size:13px; font-weight:600; padding:8px 16px; border-radius:50px; cursor:pointer; position:relative; }
+        .oh-filter-dot { width:8px; height:8px; background:#e91e63; border-radius:50%; position:absolute; top:6px; right:6px; }
+
+        /* Search */
+        .oh-search-bar { display:flex; align-items:center; gap:10px; background:#fff; border:1.5px solid #f8c1d9; border-radius:50px; padding:10px 18px; margin-bottom:16px; transition:border-color 0.2s,box-shadow 0.2s; }
+        .oh-search-bar:focus-within { border-color:#e91e63; box-shadow:0 0 0 3px rgba(233,30,99,0.1); }
+        .oh-search-icon { color:#e91e63; flex-shrink:0; }
+        .oh-search-input { flex:1; border:none; outline:none; font-size:14px; color:#333; background:transparent; }
+        .oh-search-input::placeholder { color:#bbb; }
+        .oh-search-clear { background:none; border:none; cursor:pointer; color:#bbb; padding:2px; line-height:1; }
+
+        /* Chips */
+        .oh-active-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+        .oh-chip { display:inline-flex; align-items:center; gap:6px; background:#fdf4f8; border:1px solid #f8c1d9; color:#e91e63; border-radius:20px; padding:4px 12px; font-size:12px; font-weight:600; }
+        .oh-chip button { background:none; border:none; cursor:pointer; color:#e91e63; padding:0; line-height:1; }
+
+        /* Empty */
+        .oh-empty { text-align:center; padding:60px 20px; }
+        .oh-empty-icon { color:#f8c1d9; margin-bottom:16px; }
+        .oh-empty h5 { color:#555; margin-bottom:6px; }
+        .oh-empty p { color:#aaa; font-size:13px; margin:0; }
+
+        /* Order card list */
+        .oh-order-list { display:flex; flex-direction:column; gap:14px; }
+        .oh-order-card { display:flex; align-items:center; gap:16px; background:#fff; border-radius:16px; padding:16px 20px; box-shadow:0 2px 10px rgba(0,0,0,0.06); border:1px solid #f3e0ea; cursor:pointer; transition:transform 0.2s,box-shadow 0.2s; outline:none; text-align:left; }
+        .oh-order-card:hover { transform:translateY(-3px); box-shadow:0 8px 28px rgba(233,30,99,0.14); border-color:#f8c1d9; }
+        .oh-order-card:focus-visible { box-shadow:0 0 0 3px rgba(233,30,99,0.35); }
+        .oh-order-img-wrap { width:72px; height:72px; border-radius:12px; overflow:hidden; flex-shrink:0; background:#f5e9f0; }
+        .oh-order-img-wrap img { width:100%; height:100%; object-fit:cover; }
+        .oh-order-info { flex:1; min-width:0; }
+        .oh-order-name { font-size:14.5px; font-weight:700; color:#1a1a1a; margin:0 0 5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .oh-order-num { font-size:12px; color:#999; margin:0 0 4px; }
+        .oh-order-num-label { font-weight:600; color:#ccc; margin-right:3px; }
+        .oh-order-date { font-size:12px; color:#aaa; margin:0; }
+        .oh-order-right { display:flex; flex-direction:column; align-items:flex-end; gap:10px; flex-shrink:0; }
+        .oh-view-btn { background:none; border:none; color:#e91e63; font-size:12.5px; font-weight:700; cursor:pointer; padding:0; white-space:nowrap; }
+        .oh-view-btn:hover { text-decoration:underline; }
+
+        /* ── Detail page ── */
+        .oh-detail-page { max-width:1100px; margin:0 auto; }
+        .oh-detail-topbar { display:flex; align-items:center; gap:18px; margin-bottom:22px; flex-wrap:wrap; }
+        .oh-back-btn { display:inline-flex; align-items:center; gap:6px; background:#fff; border:1.5px solid #f8c1d9; color:#e91e63; font-size:13.5px; font-weight:600; padding:9px 20px; border-radius:50px; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+        .oh-back-btn:hover { background:#fdf4f8; border-color:#e91e63; box-shadow:0 2px 10px rgba(233,30,99,0.15); }
+        .oh-detail-breadcrumb { display:flex; align-items:center; gap:6px; font-size:13px; color:#aaa; }
+        .oh-bc-sep { color:#ddd; }
+        .oh-bc-current { color:#e91e63; font-weight:600; }
+
+        /* Hero */
+        .oh-detail-hero { background:linear-gradient(130deg,#e91e63 0%,#c2185b 55%,#ad1457 100%); border-radius:20px; padding:28px 32px; margin-bottom:24px; }
+        .oh-detail-hero-inner { display:flex; align-items:center; gap:24px; }
+        .oh-detail-hero-img { width:110px; height:110px; border-radius:14px; overflow:hidden; flex-shrink:0; background:#fff2; border:3px solid rgba(255,255,255,0.3); }
+        .oh-detail-hero-img img { width:100%; height:100%; object-fit:cover; }
+        .oh-detail-hero-info { flex:1; min-width:0; }
+        .oh-detail-product-name { font-size:22px; font-weight:800; color:#fff; margin:0 0 6px; }
+        .oh-detail-order-num { font-size:13px; color:rgba(255,255,255,0.7); margin:0 0 12px; }
+        .oh-detail-meta-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+        .oh-detail-date { font-size:13px; color:rgba(255,255,255,0.8); }
+        .oh-detail-qty-pill { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.3); color:#fff; font-size:13px; padding:4px 14px; border-radius:20px; }
+
+        /* Body grid */
+        .oh-detail-body { display:grid; grid-template-columns:1fr 340px; gap:20px; }
+        .oh-detail-left { display:flex; flex-direction:column; gap:18px; }
+        .oh-detail-right { display:flex; flex-direction:column; gap:18px; }
+
+        /* Card */
+        .oh-detail-card { background:#fff; border-radius:16px; padding:22px; box-shadow:0 2px 12px rgba(0,0,0,0.07); border:1px solid #f3e0ea; }
+        .oh-card-title { font-size:13px; font-weight:700; color:#e91e63; text-transform:uppercase; letter-spacing:0.8px; margin:0 0 16px; }
+
+
+
+        /* Product detail */
+        .oh-product-detail-row { padding-bottom:14px; border-bottom:1px solid #f9eaf2; }
+        .oh-product-detail-row:last-child { border-bottom:none; padding-bottom:0; }
+        .oh-product-detail-name { font-size:15px; font-weight:700; color:#1a1a1a; margin:0 0 8px; }
+        .oh-product-detail-meta { margin-bottom:8px; }
+        .oh-detail-tag { background:#fdf4f8; border:1px solid #f8c1d9; color:#e91e63; font-size:11px; font-weight:600; padding:3px 10px; border-radius:20px; }
+        .oh-product-detail-desc { font-size:13px; color:#777; margin:0; line-height:1.6; }
+
+        /* Actions */
+        .oh-actions-card {}
+        .oh-action-btns { display:flex; flex-direction:column; gap:10px; }
+        .oh-action-btn { padding:10px 18px; border-radius:50px; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; border:none; text-align:center; }
+        .oh-action-btn--danger { background:#fee2e2; color:#dc2626; border:1.5px solid #fecaca; }
+        .oh-action-btn--danger:hover { background:#dc2626; color:#fff; }
+        .oh-action-btn--outline-danger { background:#fff; color:#dc2626; border:1.5px solid #fecaca; }
+        .oh-action-btn--outline-danger:hover { background:#fee2e2; }
+        .oh-action-btn--warning { background:#fef3c7; color:#b45309; border:1.5px solid #fde68a; }
+        .oh-action-btn--warning:hover { background:#b45309; color:#fff; }
+        .oh-action-btn--outline-dark { background:#fff; color:#555; border:1.5px solid #e5e7eb; }
+        .oh-action-btn--outline-dark:hover { background:#f3f4f6; }
+
+        /* Delivery */
+        .oh-delivery-row { display:flex; align-items:flex-start; gap:12px; margin-bottom:14px; }
+        .oh-delivery-row:last-child { margin-bottom:0; }
+        .oh-delivery-icon { width:32px; height:32px; background:#fdf4f8; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#e91e63; flex-shrink:0; }
+        .oh-delivery-text { font-size:13.5px; color:#555; line-height:1.5; padding-top:6px; }
+
+        /* Price */
+        .oh-price-table { margin-bottom:16px; }
+        .oh-price-row { display:flex; justify-content:space-between; align-items:center; font-size:13.5px; color:#555; padding:7px 0; border-bottom:1px solid #fdf4f8; }
+        .oh-price-row:last-child { border-bottom:none; }
+        .oh-price-val { font-weight:600; color:#333; }
+        .oh-price-divider { height:1px; background:#f3e0ea; margin:8px 0; }
+        .oh-price-row--total { font-size:16px; font-weight:800; color:#e91e63; padding-top:10px; }
+        .oh-payment-section { margin:14px 0; }
+        .oh-payment-label { font-size:11px; font-weight:700; color:#bbb; text-transform:uppercase; letter-spacing:0.6px; margin:0 0 8px; }
+        .oh-payment-badge { background:#fdf4f8; border:1px solid #f8c1d9; color:#e91e63; font-size:12.5px; font-weight:600; padding:5px 14px; border-radius:20px; display:inline-block; }
+        .oh-invoice-btn { width:100%; background:#fff; border:1.5px solid #e5e7eb; color:#333; font-size:13px; font-weight:600; padding:10px; border-radius:50px; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:6px; margin-top:10px; }
+        .oh-invoice-btn:hover { background:#f3f4f6; border-color:#ccc; }
+        .oh-refund-btn { width:100%; background:#fef3c7; border:1.5px solid #fde68a; color:#b45309; font-size:13px; font-weight:700; padding:10px; border-radius:50px; cursor:pointer; transition:all 0.2s; margin-top:10px; }
+        .oh-refund-btn:hover { background:#b45309; color:#fff; border-color:#b45309; }
+
+        /* Review */
+        .oh-loading-text { font-size:13px; color:#aaa; }
+        .oh-stars-row { display:flex; gap:4px; margin-bottom:12px; }
+        .oh-star { font-size:26px; color:#e5e7eb; }
+        .oh-star--filled { color:#f59e0b; }
+        .oh-star--clickable { cursor:pointer; transition:color 0.15s; }
+        .oh-star--clickable:hover { color:#f59e0b; }
+        .oh-review-text { font-size:13.5px; color:#555; margin-bottom:10px; }
+        .oh-review-imgs { display:flex; gap:10px; flex-wrap:wrap; }
+        .oh-review-img { width:70px; height:70px; object-fit:cover; border-radius:8px; border:1px solid #f3e0ea; }
+        .oh-review-form { display:flex; flex-direction:column; gap:10px; }
+        .oh-review-textarea { width:100%; border:1.5px solid #f8c1d9; border-radius:12px; padding:10px 14px; font-size:13.5px; outline:none; resize:vertical; transition:border-color 0.2s; }
+        .oh-review-textarea:focus { border-color:#e91e63; box-shadow:0 0 0 3px rgba(233,30,99,0.1); }
+        .oh-review-file { font-size:12px; color:#aaa; }
+        .oh-review-hint { font-size:11px; color:#bbb; }
+        .oh-review-preview { display:flex; gap:10px; flex-wrap:wrap; }
+        .oh-review-preview-wrap { position:relative; }
+        .oh-review-preview-img { width:68px; height:68px; object-fit:cover; border-radius:8px; border:1px solid #f3e0ea; }
+        .oh-review-remove { position:absolute; top:-6px; right:-6px; background:#dc2626; color:#fff; border:none; border-radius:50%; width:18px; height:18px; font-size:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+        .oh-submit-review-btn { background:linear-gradient(135deg,#e91e63,#c2185b); color:#fff; border:none; border-radius:50px; padding:10px 24px; font-size:13.5px; font-weight:700; cursor:pointer; transition:opacity 0.2s; align-self:flex-start; }
+        .oh-submit-review-btn:hover { opacity:0.88; }
+
+        /* Refund modal */
+        .oh-modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:1050; display:flex; align-items:center; justify-content:center; padding:16px; }
+        .oh-modal { background:#fff; border-radius:16px; width:100%; max-width:480px; box-shadow:0 20px 50px rgba(0,0,0,0.2); overflow:hidden; }
+        .oh-modal-header { display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid #f3e0ea; }
+        .oh-modal-title { font-size:16px; font-weight:700; color:#1a1a1a; margin:0; }
+        .oh-modal-close { background:none; border:none; font-size:18px; cursor:pointer; color:#aaa; padding:0; line-height:1; }
+        .oh-modal-close:hover { color:#333; }
+        .oh-modal-body { padding:22px; display:flex; flex-direction:column; gap:14px; }
+        .oh-modal-label { font-size:12px; font-weight:700; color:#aaa; text-transform:uppercase; letter-spacing:0.6px; margin:0 0 5px; display:block; }
+        .oh-modal-select, .oh-modal-input { width:100%; border:1.5px solid #f8c1d9; border-radius:10px; padding:9px 14px; font-size:13.5px; outline:none; color:#333; background:#fff; transition:border-color 0.2s; }
+        .oh-modal-select:focus, .oh-modal-input:focus { border-color:#e91e63; box-shadow:0 0 0 3px rgba(233,30,99,0.1); }
+        .oh-modal-input:disabled { background:#f9f9f9; color:#aaa; }
+        .oh-modal-footer { display:flex; justify-content:flex-end; gap:10px; padding:16px 22px; border-top:1px solid #f3e0ea; }
+        .oh-modal-btn { padding:9px 22px; border-radius:50px; font-size:13px; font-weight:600; cursor:pointer; border:none; transition:all 0.2s; }
+        .oh-modal-btn--cancel { background:#f3f4f6; color:#555; }
+        .oh-modal-btn--cancel:hover { background:#e5e7eb; }
+        .oh-modal-btn--submit { background:linear-gradient(135deg,#e91e63,#c2185b); color:#fff; }
+        .oh-modal-btn--submit:hover { opacity:0.88; }
+
+        /* ── Responsive ── */
+        @media (max-width:900px) {
+          .oh-detail-body { grid-template-columns:1fr; }
+        }
+        @media (max-width:768px) {
+          .oh-layout { grid-template-columns:1fr; }
+          .oh-sidebar { display:none; position:fixed; inset:0; z-index:200; border-radius:0; overflow-y:auto; }
+          .oh-sidebar--open { display:block; }
+          .oh-sidebar-close { display:flex; }
+          .oh-mobile-filter-btn { display:inline-flex; }
+          .oh-detail-hero-inner { flex-direction:column; align-items:flex-start; }
+          .oh-detail-hero { padding:22px 20px; }
+          .oh-detail-hero-img { width:80px; height:80px; }
+          .oh-detail-product-name { font-size:18px; }
+        }
+        @media (max-width:480px) {
+          .oh-page { padding:16px 12px 40px; }
+          .oh-order-card { flex-wrap:wrap; gap:12px; }
+          .oh-order-right { flex-direction:row; align-items:center; width:100%; justify-content:space-between; }
+        }
+      `}</style>
+    </div>
   );
 };
 
