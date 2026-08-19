@@ -10,6 +10,7 @@ import "react-toastify/dist/ReactToastify.css";
 import "./i18n";
 import "leaflet/dist/leaflet.css";
 
+
 // ─── Eagerly loaded (above-fold, critical path) ────────────────────────────
 import Home from "./pages/Home";
 
@@ -96,6 +97,9 @@ const ServiceRequestList = lazy(() =>
   import("./pages/Admin/DistrictServiceRequest/ServiceRequestList")
 );
 
+const GoToUnipayPortal = lazy(() =>
+  import("./pages/GoToUnipayPortal")
+);
 // ─── Service Provider Dashboard (Testing) ──────────────────────
 const SpDashboard = lazy(() => import("./pages/ServiceProvider/SpDashboard"));
 
@@ -208,6 +212,8 @@ function App() {
               <Route path="shgPaymentDetails" element={<ShgPaymentDetails />} />
               <Route path="sanctionOrders" element={<ViewSanctionOrders />} />
               <Route path="addService" element={<AddService />} />
+              <Route path="goToUnipayPortal" element={<GoToUnipayPortal />} />
+
          <Route path="view-services" element={<ViewAllServices />} />
               <Route path="serviceProviderApprovalList" element={<ServiceProviderApprovalList />}/>
                  
