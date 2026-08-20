@@ -7,6 +7,11 @@ import MemberDetails from "./MemberDetails";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+import {
+  normalizeGstin,
+  normalizePan,
+  validateGstAndPanOptional,
+} from "./shgTaxValidation";
 
 const RegistrationForm = () => {
   const [verified, setVerified] = useState(false);
@@ -17,6 +22,8 @@ const RegistrationForm = () => {
   const [shgOwnerName, setShgOwnerName] = useState("");
   const [shgOwnerDesignation, setShgOwnerDesignation] = useState("");
   const [whatsappMobile, setWhatsappMobile] = useState("");
+  const [gstNo, setGstNo] = useState("");
+  const [panNo, setPanNo] = useState("");
 
   // ✅ ERROR STATE
   const [errors, setErrors] = useState({});
@@ -48,6 +55,8 @@ setVerifiedMobileNo(verifiedMobile);
     setShgOwnerName("");
     setShgOwnerDesignation("");
     setWhatsappMobile("");
+    setGstNo("");
+    setPanNo("");
     setErrors({});
   };
 
@@ -67,6 +76,11 @@ setVerifiedMobileNo(verifiedMobile);
       newErrors.shgData = "SHG data not available";
     }
 
+    const gstPanError = validateGstAndPanOptional(gstNo, panNo);
+    if (gstPanError) {
+      newErrors.gstPan = gstPanError;
+    }
+
     setErrors(newErrors);
 
     // ❗ focus first invalid field
@@ -74,6 +88,8 @@ setVerifiedMobileNo(verifiedMobile);
       document.getElementById("shgOwnerName")?.focus();
     } else if (newErrors.shgOwnerDesignation) {
       document.getElementById("shgOwnerDesignation")?.focus();
+    } else if (newErrors.gstPan) {
+      document.getElementById("gstNo")?.focus();
     }
 
     return Object.keys(newErrors).length === 0;
@@ -83,7 +99,8 @@ setVerifiedMobileNo(verifiedMobile);
     e.preventDefault();
 
     if (!validateForm()) {
-      toast.warn("Please fill all required fields");
+      const gstPanMsg = validateGstAndPanOptional(gstNo, panNo);
+      toast.warn(gstPanMsg || "Please fill all required fields");
       return;
     }
 
@@ -145,6 +162,8 @@ newMobileNo: whatsappMobile?.trim(),
 
       shgOwnerName: shgOwnerName.trim(),
       shgOwnerDesignation: shgOwnerDesignation.trim(),
+      gstNo: normalizeGstin(gstNo) || null,
+      panNo: normalizePan(panNo) || null,
     };
 
     try {
@@ -250,6 +269,56 @@ newMobileNo: whatsappMobile?.trim(),
                   </Form.Group>
                 </Col>
               </Row>
+
+              <Row className="g-3 mt-1">
+                <Col md={6}>
+                  <Form.Group>
+                    <Form.Label>GSTIN Number</Form.Label>
+                    <Form.Control
+                      id="gstNo"
+                      type="text"
+                      maxLength={15}
+                      placeholder="15-character GSTIN (optional)"
+                      value={gstNo}
+                      isInvalid={!!errors.gstPan && !!normalizeGstin(gstNo)}
+                      onChange={(e) => {
+                        const value = e.target.value
+                          .toUpperCase()
+                          .replace(/[^0-9A-Z]/g, "");
+                        setGstNo(value.slice(0, 15));
+                        setErrors((p) => ({ ...p, gstPan: "" }));
+                      }}
+                    />
+                    <Form.Text muted>Optional. Valid 15-character GSTIN format.</Form.Text>
+                  </Form.Group>
+                </Col>
+
+                <Col md={6}>
+                  <Form.Group>
+                    <Form.Label>PAN Number</Form.Label>
+                    <Form.Control
+                      id="panNo"
+                      type="text"
+                      maxLength={10}
+                      placeholder="10-character PAN (optional)"
+                      value={panNo}
+                      isInvalid={!!errors.gstPan && !!normalizePan(panNo)}
+                      onChange={(e) => {
+                        const value = e.target.value
+                          .toUpperCase()
+                          .replace(/[^0-9A-Z]/g, "");
+                        setPanNo(value.slice(0, 10));
+                        setErrors((p) => ({ ...p, gstPan: "" }));
+                      }}
+                    />
+                    <Form.Text muted>Optional. 5 letters, 4 digits, 1 letter.</Form.Text>
+                  </Form.Group>
+                </Col>
+              </Row>
+
+              {errors.gstPan && (
+                <div className="text-danger small mt-1">{errors.gstPan}</div>
+              )}
 
               <PrimaryDetails
                 shgData={shgData}
