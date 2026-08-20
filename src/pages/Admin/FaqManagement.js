@@ -440,7 +440,7 @@ const fetchSamagraData = async () => {
       </Card>
 
     {/* SAMAGRA TEST SECTION */}
-
+  {/* 
 <Card className="shadow-sm border-0 mt-4">
   <Card.Header style={pinkTheme}>
     <h4 className="mb-0">
@@ -486,7 +486,7 @@ const fetchSamagraData = async () => {
       </Col>
     </Row>
 
-    {/* RESPONSE */}
+  
 
     {samagraData && (
       <Card className="mt-4 border-0 bg-light">
@@ -515,6 +515,7 @@ const fetchSamagraData = async () => {
 
   </Card.Body>
 </Card>
+*/}
 
     </Container>
   );
