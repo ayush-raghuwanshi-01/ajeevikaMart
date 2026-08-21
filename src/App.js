@@ -100,6 +100,9 @@ const ServiceRequestList = lazy(() =>
 const GoToUnipayPortal = lazy(() =>
   import("./pages/GoToUnipayPortal")
 );
+const RetryFailedPayments = lazy(() =>
+  import("./pages/Admin/ShgPaymentDetails/RetryFailedPayments")
+);
 // ─── Service Provider Dashboard (Testing) ──────────────────────
 const SpDashboard = lazy(() => import("./pages/ServiceProvider/SpDashboard"));
 
@@ -211,6 +214,7 @@ function App() {
               <Route path="viewAllReceipt" element={<ViewReceipt />} />
               <Route path="shgPaymentDetails" element={<ShgPaymentDetails />} />
               <Route path="sanctionOrders" element={<ViewSanctionOrders />} />
+              <Route path="retryFailedPayments" element={<RetryFailedPayments />} />
               <Route path="addService" element={<AddService />} />
               <Route path="goToUnipayPortal" element={<GoToUnipayPortal />} />
 
