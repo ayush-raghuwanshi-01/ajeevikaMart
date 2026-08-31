@@ -57,6 +57,14 @@ export default function ViewWarehousesPage() {
     );
   }, [rows, search]);
 
+  /* ---------------- ADD SERIAL NUMBER ---------------- */
+const tableData = useMemo(() => {
+  return filteredData.map((row, index) => ({
+    ...row,
+    serial: (currentPage - 1) * pageSize + index + 1,
+  }));
+}, [filteredData, currentPage, pageSize]);
+
   /* ---------------- TABLE COLUMNS ---------------- */
   const columns = [
    {
@@ -111,7 +119,8 @@ export default function ViewWarehousesPage() {
         <DataTable
           config={{
             columns,
-            data: filteredData,
+            // data: filteredData,
+            data: tableData,
             search,
             setSearch,
             currentPage,

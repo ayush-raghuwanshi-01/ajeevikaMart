@@ -118,7 +118,7 @@ export const fetchFinancialYears = async () => {
     const { data } = await api.get(API_FY, { withCredentials: true });
     return (data || []).map((fy) => ({
       label: fy.year || fy.financialYear,
-      value: fy.id || fy.financialYearId,
+      value: fy.financialYear || fy.financialYearId,
     }));
   } catch (e) {
     console.error("FY fetch error", e);

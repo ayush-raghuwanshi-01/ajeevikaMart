@@ -71,6 +71,12 @@ const ShgRegistrationReport = lazy(() => import("./pages/Admin/Report/ShgRegistr
 const ProductPublishedReport = lazy(() => import("./pages/Admin/Report/ProductPublishedReport"));
 const InventorySummaryReport = lazy(() => import("./pages/Admin/Report/InventorySummaryReport"));
 const OrderSummaryReport = lazy(() => import("./pages/Admin/Report/OrderSummaryReport"));
+const CollectionReport = lazy(() =>
+  import("./pages/Admin/Report/CollectionReport")
+);
+const DisbursementReport = lazy(() =>
+  import("./pages/Admin/Report/DisbursementReport")
+);
 const PaymentPolicy = lazy(() => import("./pages/PaymentPolicy/PaymentPolicy"));
 const TrendingProductsPage = lazy(() => import("./pages/TrendingProductsPage"));
 const ViewReceipt = lazy(() => import("./pages/Admin/Receipt/ViewReceipt"));
@@ -230,6 +236,14 @@ function App() {
               <Route path="productPublishedReport" element={<ProductPublishedReport />} />
               <Route path="inventorySummaryReport" element={<InventorySummaryReport />} />
               <Route path="orderSummaryReport" element={<OrderSummaryReport />} />
+              <Route
+                path="collectionReport"
+                element={<CollectionReport />}
+              />
+              <Route
+                path="disbursementReport"
+                element={<DisbursementReport />}
+              />
               <Route path="receipt/ShowReceiptPdf/:receiptNo" element={<ReceiptPrintView />} />
             </Route>
           </Routes>
