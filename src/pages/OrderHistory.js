@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { FaHome, FaUserAlt, FaFileInvoice, FaSearch, FaBoxOpen, FaShoppingBag, FaFilter, FaTimes } from "react-icons/fa";
+import { FaHome, FaUserAlt, FaFileInvoice, FaSearch, FaBoxOpen, FaShoppingBag, FaFilter, FaTimes, FaUniversity } from "react-icons/fa";
 import InvoiceView from "./orders/InvoiceView";
 import { fetchUserOrders } from "../services/orderService";
 import { useAuth } from "../context/AuthContext";
 import { fetchItemCancellationId } from "../services/orderCancellationService";
 import api from "../services/api";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+import { fetchBranchesByIfsc, fetchCustomerBankDetails, fetchWcdBanks, saveCustomerBankDetails, setDefaultCustomerBankDetails } from "../services/customerBankDetailsService";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
@@ -43,6 +44,7 @@ const StatusBadge = ({ status }) => {
 
 const OrderHistory = () => {
   const location = useLocation();
+   const navigate = useNavigate();
   const { user } = useAuth();
   const [orders, setOrders]                         = useState([]);
   const [itemCount, setItemCount]                   = useState(0);
@@ -68,6 +70,271 @@ const OrderHistory = () => {
   const [returnReasons, setReturnReasons]           = useState([]);
   const [shippingAddress, setShippingAddress]       = useState("");
   const [showMobileFilter, setShowMobileFilter]     = useState(false);
+
+  const [showBankModal, setShowBankModal] = useState(false);
+  const [bankDetails, setBankDetails] = useState([]);
+  const [loadingBankDetails, setLoadingBankDetails] = useState(false);
+  const [savingBankDetails, setSavingBankDetails] = useState(false);
+  const [bankForm, setBankForm] = useState({
+    bankName: "",
+    branchName: "",
+    ifscCode: "",
+    accountNo: "",
+    confirmAccountNo: "",
+    isDefault: false
+  });
+  const [settingDefaultBank, setSettingDefaultBank] = useState(false);
+  // bank bank name fetch
+  const [wcdBanks, setWcdBanks] = useState([]);
+  const [loadingWcdBanks, setLoadingWcdBanks] = useState(false);
+
+  const [branchList, setBranchList] = useState([]);
+  const [loadingBranches, setLoadingBranches] = useState(false);
+
+  const [showAddBankForm, setShowAddBankForm] = useState(false);
+  const loadBankDetails = async () => {
+    try {
+      setLoadingBankDetails(true);
+
+      const data = await fetchCustomerBankDetails();
+
+      setBankDetails(data);
+    } catch (error) {
+      console.error("Failed to load bank details:", error);
+
+      Swal.fire(
+        "Error",
+        "Unable to load bank details.",
+        "error"
+      );
+    } finally {
+      setLoadingBankDetails(false);
+    }
+  };
+  
+  const handleBankFormChange = (e) => {
+  const { name, value, type, checked } = e.target;
+
+  setBankForm((prev) => ({
+    ...prev,
+    [name]: type === "checkbox" ? checked : value
+  }));
+};
+
+    const handleSaveBankDetails = async (e) => {
+      e.preventDefault();
+
+      if (!bankForm.bankName.trim()) {
+        Swal.fire("Validation", "Please enter bank name.", "warning");
+        return;
+      }
+
+      if (!bankForm.branchName.trim()) {
+        Swal.fire("Validation", "Please select branch name.", "warning");
+        return;
+      }
+
+      if (!bankForm.ifscCode.trim()) {
+        Swal.fire("Validation", "Please enter IFSC code.", "warning");
+        return;
+      }
+
+      if (!bankForm.accountNo.trim()) {
+        Swal.fire("Validation", "Please enter account number.", "warning");
+        return;
+      }
+
+      if (bankForm.accountNo.length < 9) {
+        Swal.fire(
+          "Validation",
+          "Account number must be at least 9 digits.",
+          "warning"
+        );
+        return;
+      }
+
+      if (!bankForm.confirmAccountNo.trim()) {
+        Swal.fire("Validation", "Please confirm account number.", "warning");
+        return;
+      }
+
+      if (bankForm.accountNo !== bankForm.confirmAccountNo) {
+        Swal.fire(
+          "Validation",
+          "Account number and confirm account number do not match.",
+          "warning"
+        );
+        return;
+      }
+
+      try {
+        setSavingBankDetails(true);
+
+        await saveCustomerBankDetails({
+          bankName: bankForm.bankName.trim(),
+          branchName: bankForm.branchName.trim(),
+          ifscCode: bankForm.ifscCode.trim().toUpperCase(),
+          accountNo: bankForm.accountNo.trim(),
+          confirmAccountNo: bankForm.confirmAccountNo.trim(),
+          isDefault: bankForm.isDefault
+        });
+
+        // Refresh bank accounts after successful save
+        await loadBankDetails();
+
+        // Clear form
+        setBankForm({
+          bankName: "",
+          branchName: "",
+          ifscCode: "",
+          accountNo: "",
+          confirmAccountNo: "",
+          isDefault: false
+        });
+
+        setBranchList([]);
+        setShowAddBankForm(false);
+
+        Swal.fire(
+          "Success",
+          "Bank account added successfully.",
+          "success"
+        );
+
+      } catch (error) {
+        console.error("Save bank details error:", error);
+
+        const message =
+          error?.response?.data?.message ||
+          (typeof error?.response?.data === "string"
+            ? error.response.data
+            : "Unable to save bank details.");
+
+        Swal.fire("Error", message, "error");
+
+      } finally {
+        setSavingBankDetails(false);
+      }
+    };
+
+    const handleSetDefaultBank = async (bankId) => {
+    try {
+      setSettingDefaultBank(true);
+
+      await setDefaultCustomerBankDetails(bankId);
+
+      await loadBankDetails();
+
+      Swal.fire(
+        "Success",
+        "Default bank account updated successfully.",
+        "success"
+      );
+    } catch (error) {
+      console.error("Set default bank error:", error);
+
+      const message =
+        error?.response?.data?.message ||
+        (typeof error?.response?.data === "string"
+          ? error.response.data
+          : "Unable to set default bank account.");
+
+      Swal.fire("Error", message, "error");
+    } finally {
+      setSettingDefaultBank(false);
+    }
+  };
+  const loadWcdBanks = async () => {
+    try {
+      setLoadingWcdBanks(true);
+
+      const data = await fetchWcdBanks();
+
+      setWcdBanks(data);
+    } catch (error) {
+      console.error("Failed to load WCD banks:", error);
+
+      Swal.fire(
+        "Error",
+        "Unable to load bank list.",
+        "error"
+      );
+    } finally {
+      setLoadingWcdBanks(false);
+    }
+  };
+
+  const loadBranchesByIfsc = async (ifsc) => {
+    if (!ifsc || ifsc.trim().length === 0) {
+      setBranchList([]);
+      return;
+    }
+
+    try {
+      setLoadingBranches(true);
+
+      const data = await fetchBranchesByIfsc(
+        ifsc.trim().toUpperCase()
+      );
+
+      setBranchList(data);
+    } catch (error) {
+      console.error("Failed to load branches:", error);
+
+      setBranchList([]);
+
+      Swal.fire(
+        "Error",
+        "Unable to load branch details.",
+        "error"
+      );
+    } finally {
+      setLoadingBranches(false);
+    }
+  };
+  // TO ADD RETRY PAYMENT 
+  const handleProceedToCheckout = async () => {
+  if (!user?.userId) {
+    Swal.fire({
+      title: "Login Required",
+      text: "Please login to proceed with checkout.",
+      icon: "warning",
+      confirmButtonText: "OK",
+    });
+    return;
+  }
+
+  try {
+    // Validate cart/inventory before checkout
+    const response = await api.post(
+      `${API_URL}/mpmart/validateInventory`,
+      {},
+      { withCredentials: true }
+    );
+
+    if (response.data.status === true) {
+      // Go directly to payment/checkout page
+      navigate("/paymentinfo", {
+        state: {
+          selectedAddressId: null,
+          fromOrderHistory: true,
+          selectedOrder: selectedOrder,
+        },
+      });
+    }
+  } catch (error) {
+    console.error("Checkout validation error:", error);
+
+    Swal.fire({
+      icon: "error",
+      title: "Stock Issue",
+      text:
+        error?.response?.data?.message ||
+        "Some items are out of stock",
+    });
+  }
+};
+
 
   /* ── fetch customer ── */
   useEffect(() => { if (user?.userId && selectedOrder) fetchCustomerDetails(user.userId); }, [selectedOrder]);
@@ -359,6 +626,18 @@ const OrderHistory = () => {
                   {!isEntireOrderCancelled&&!hasDeliveredItem&&selectedOrder.status!=="cancelled"&&selectedOrder.status!=="payment_failed"&&selectedOrder.status!=="pending"&&(
                     <button className="oh-action-btn oh-action-btn--outline-danger" onClick={()=>handleFullOrderCancel(selectedOrder)}>Cancel Entire Order</button>
                   )}
+
+                  <button
+                    className="oh-action-btn oh-action-btn--bank"
+                    onClick={() => {setShowBankModal(true);
+                      loadBankDetails();
+                     loadWcdBanks();}
+
+                    }
+                  >
+                    🏦 Bank Details For return item
+                  </button>
+
                   {selectedOrder.status==="delivered"&&(
                     <button className="oh-action-btn oh-action-btn--warning" onClick={()=>handleReturnRequest(selectedOrder)}>Return Item</button>
                   )}
@@ -465,6 +744,313 @@ const OrderHistory = () => {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* BANK MODEL  */}
+      {/* ── Bank Details Modal ── */}
+      {showBankModal && (
+        <div
+          className="oh-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowBankModal(false);
+            }
+          }}
+        >
+          <div className="oh-modal oh-bank-modal">
+
+            {/* Header */}
+            <div className="oh-modal-header">
+              <h5 className="oh-modal-title">
+                Bank Details
+              </h5>
+
+              <button
+                className="oh-modal-close"
+                onClick={() => setShowBankModal(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="oh-modal-body">
+
+              {/* Existing Bank Accounts */}
+              <div className="oh-bank-section">
+
+                <div className="oh-bank-section-header">
+                  <h6>Saved Bank Accounts</h6>
+
+                  <button
+                    type="button"
+                    className="oh-add-bank-btn"
+                    onClick={() => setShowAddBankForm(true)}
+                  >
+                    + Add Bank Account
+                  </button>
+                </div>
+
+                {/* Dummy account for UI only */}
+
+                {loadingBankDetails ? (
+                  <div className="oh-bank-loading">
+                    Loading bank accounts...
+                  </div>
+                ) : bankDetails.length === 0 ? (
+                  <div className="oh-bank-empty">
+                    <FaUniversity size={28} />
+                    <p>No bank account added yet.</p>
+                  </div>
+                ) : (
+                  <div className="oh-bank-list">
+                    {bankDetails.map((bank) => (
+                      <div key={bank.id} className="oh-bank-card">
+
+                        <div className="oh-bank-icon">
+                          🏦
+                        </div>
+
+                        <div className="oh-bank-info">
+                          <h6>{bank.bankName}</h6>
+
+                          <p>
+                            Account: **** **** {String(bank.accountNo || "").slice(-4)}
+                          </p>
+
+                          <p>
+                            IFSC: {bank.ifscCode}
+                          </p>
+
+                          <p>
+                            Branch: {bank.branchName}
+                          </p>
+                        </div>
+
+
+                        {bank.isDefault ? (
+                          <div className="oh-bank-default">
+                            <span>✓ Default</span>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="oh-bank-set-default-btn"
+                            onClick={() => handleSetDefaultBank(bank.id)}
+                            disabled={settingDefaultBank}
+                          >
+                            {settingDefaultBank ? "Updating..." : "Set Default"}
+                          </button>
+                        )}
+
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+              </div>
+
+              {/* Add Bank Form */}
+              {showAddBankForm && (
+              <div className="oh-bank-add-form">
+
+                <h6>Add Bank Account</h6>
+
+                <div className="oh-bank-grid">
+                  <div>
+                    <label>Bank Name</label>
+
+                    <select
+                      name="bankName"
+                      value={bankForm.bankName}
+                      onChange={handleBankFormChange}
+                      disabled={savingBankDetails || loadingWcdBanks}
+                    >
+                      <option value="">
+                        {loadingWcdBanks
+                          ? "Loading banks..."
+                          : "Select bank name"}
+                      </option>
+
+                      {wcdBanks.map((bank, index) => (
+                        <option key={index} value={bank}>
+                          {bank}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label>IFSC Code</label>
+
+                    <input
+                      type="text"
+                      name="ifscCode"
+                      value={bankForm.ifscCode}
+                      onChange={(e) => {
+                        const value = e.target.value.toUpperCase();
+
+                        setBankForm((prev) => ({
+                          ...prev,
+                          ifscCode: value,
+                          branchName: ""
+                        }));
+
+                        setBranchList([]);
+
+                        if (value.length === 11) {
+                          loadBranchesByIfsc(value);
+                        }
+                      }}
+                      placeholder="Enter IFSC code"
+                      maxLength={11}
+                      style={{ textTransform: "uppercase" }}
+                      disabled={savingBankDetails}
+                    />
+                  </div>
+
+                  <div>
+                    <label>Branch Name </label>
+                
+                     <select
+                        name="branchName"
+                        value={bankForm.branchName}
+                        onChange={handleBankFormChange}
+                        disabled={
+                          savingBankDetails ||
+                          loadingBranches ||
+                          branchList.length === 0
+                        }
+                      >
+                        <option value="">
+                          {loadingBranches
+                            ? "Loading branches..."
+                            : branchList.length === 0
+                            ? "Enter valid IFSC code first"
+                            : "Select branch name"}
+                        </option>
+
+                        {branchList.map((branch, index) => (
+                          <option key={index} value={branch}>
+                            {branch}
+                          </option>
+                        ))}
+                      </select>
+
+                  </div>
+
+                  <div>
+                    <label>Account Number</label>
+                    <input
+                      type="text"
+                      name="accountNo"
+                      value={bankForm.accountNo}
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/\D/g, "");
+
+                        setBankForm((prev) => ({
+                          ...prev,
+                          accountNo: value
+                        }));
+                      }}
+                      placeholder="Enter account number"
+                      inputMode="numeric"
+                      maxLength={18}
+                      disabled={savingBankDetails}
+                    />
+
+                    {bankForm.accountNo && bankForm.accountNo.length < 9 && (
+                      <small className="oh-bank-error">
+                        Account number must be at least 9 digits.
+                      </small>
+                    )}
+                  </div>
+
+                  <div>
+                    <label>Confirm Account Number</label>
+                    <input
+                      type="text"
+                      name="confirmAccountNo"
+                      value={bankForm.confirmAccountNo}
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/\D/g, "");
+
+                        setBankForm((prev) => ({
+                          ...prev,
+                          confirmAccountNo: value
+                        }));
+                      }}
+                      placeholder="Confirm account number"
+                      inputMode="numeric"
+                      maxLength={18}
+                      disabled={savingBankDetails}
+                    />
+
+                    {bankForm.confirmAccountNo &&
+                      bankForm.accountNo !== bankForm.confirmAccountNo && (
+                        <small className="oh-bank-error">
+                          Account numbers do not match.
+                        </small>
+                      )}
+
+                    {bankForm.confirmAccountNo &&
+                      bankForm.accountNo === bankForm.confirmAccountNo && (
+                        <small className="oh-bank-success">
+                          ✓ Account numbers match.
+                        </small>
+                      )}
+                  </div>
+
+                </div>
+
+                <label className="oh-bank-checkbox">
+                  {/* <input type="checkbox" /> */}
+                  <input
+                    type="checkbox"
+                    name="isDefault"
+                    checked={bankForm.isDefault}
+                    onChange={handleBankFormChange}
+                    disabled={savingBankDetails}
+                  />
+                  Set this account as default
+                </label>
+
+                  <button
+                    type="button"
+                    className="oh-bank-form-cancel-btn"
+                    onClick={() => setShowAddBankForm(false)}
+                    disabled={savingBankDetails}
+                  >
+                    Cancel
+                  </button>
+                <button
+                  type="button"
+                  className="oh-bank-save-btn"
+                  onClick={handleSaveBankDetails}
+                  disabled={savingBankDetails}
+                >
+                  {savingBankDetails ? "Saving..." : "Add Bank Account"}
+                </button>
+
+              </div>
+
+            )}
+
+            </div>
+                
+
+            {/* Footer */}
+            <div className="oh-modal-footer">
+              <button
+                className="oh-modal-btn oh-modal-btn--cancel"
+                onClick={() => setShowBankModal(false)}
+              >
+                Close
+              </button>
+            </div>
+
           </div>
         </div>
       )}
@@ -697,6 +1283,277 @@ const OrderHistory = () => {
           .oh-page { padding:16px 12px 40px; }
           .oh-order-card { flex-wrap:wrap; gap:12px; }
           .oh-order-right { flex-direction:row; align-items:center; width:100%; justify-content:space-between; }
+        }
+
+
+        /* Bank Details Button */
+        .oh-action-btn--bank {
+          background: #fdf4f8;
+          color: #e91e63;
+          border: 1.5px solid #f8c1d9;
+        }
+
+        .oh-action-btn--bank:hover {
+          background: #e91e63;
+          color: #fff;
+        }
+
+        /* Bank Modal */
+      
+
+        .oh-bank-modal {
+          width: 700px;
+          max-width: calc(100vw - 30px);
+          max-height: calc(100vh - 40px);
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+        .oh-bank-modal .oh-modal-header {
+          flex-shrink: 0;
+        }
+
+        .oh-bank-modal .oh-modal-body {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          overflow-x: hidden;
+          padding: 20px 26px;
+        }
+
+        .oh-bank-modal .oh-modal-footer {
+          flex-shrink: 0;
+        }
+
+        .oh-bank-modal .oh-modal-body::-webkit-scrollbar {
+          width: 6px;
+        }
+
+        .oh-bank-modal .oh-modal-body::-webkit-scrollbar-thumb {
+          background: #e91e63;
+          border-radius: 10px;
+        }
+
+        .oh-bank-modal .oh-modal-body::-webkit-scrollbar-track {
+          background: #fdf4f8;
+        }
+
+        .oh-bank-section {
+          margin-bottom: 22px;
+        }
+
+        .oh-bank-section-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 12px;
+        }
+
+        .oh-bank-section-header h6,
+        .oh-bank-add-form h6 {
+          margin: 0;
+          color: #e91e63;
+          font-size: 13px;
+          font-weight: 700;
+          text-transform: uppercase;
+        }
+
+        .oh-add-bank-btn {
+          background: #fff;
+          border: 1px solid #f8c1d9;
+          color: #e91e63;
+          border-radius: 50px;
+          padding: 7px 13px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .oh-bank-card {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 15px;
+          border: 1px solid #f8c1d9;
+          border-radius: 12px;
+          background: #fff8fb;
+        }
+
+        .oh-bank-icon {
+          width: 42px;
+          height: 42px;
+          border-radius: 10px;
+          background: #fdf4f8;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 20px;
+        }
+
+        .oh-bank-info {
+          flex: 1;
+        }
+
+        .oh-bank-info h6 {
+          margin: 0 0 5px;
+          color: #222;
+          font-size: 14px;
+        }
+
+        .oh-bank-info p {
+          margin: 2px 0;
+          color: #777;
+          font-size: 11.5px;
+        }
+
+        .oh-bank-default span {
+          background: #e91e63;
+          color: #fff;
+          padding: 5px 10px;
+          border-radius: 20px;
+          font-size: 10px;
+          font-weight: 700;
+        }
+
+        .oh-bank-add-form {
+          border-top: 1px solid #f3e0ea;
+          padding-top: 18px;
+        }
+
+        .oh-bank-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+          margin-top: 14px;
+        }
+
+        .oh-bank-grid label {
+          display: block;
+          font-size: 11px;
+          font-weight: 700;
+          color: #777;
+          margin-bottom: 5px;
+        }
+
+        .oh-bank-grid input {
+          width: 100%;
+          box-sizing: border-box;
+          border: 1.5px solid #f0d8e3;
+          border-radius: 10px;
+          padding: 10px 12px;
+          font-size: 13px;
+          outline: none;
+        }
+
+        .oh-bank-grid select {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1.5px solid #f0d8e3;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 13px;
+        outline: none;
+        background: #fff;
+        color: #555;
+        cursor: pointer;
+      }
+
+    .oh-bank-grid select:focus {
+      border-color: #e91e63;
+      box-shadow: 0 0 0 3px rgba(233, 30, 99, .08);
+    }
+
+    .oh-bank-grid select:disabled {
+      background: #f8f8f8;
+      cursor: not-allowed;
+    }
+
+        .oh-bank-grid input:focus {
+          border-color: #e91e63;
+          box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.08);
+        }
+
+        .oh-bank-checkbox {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-top: 14px;
+          font-size: 12.5px;
+          color: #555;
+        }
+
+        .oh-bank-checkbox input {
+          accent-color: #e91e63;
+        }
+
+        .oh-bank-save-btn {
+          margin-top: 15px;
+          background: linear-gradient(135deg, #e91e63, #c2185b);
+          color: #fff;
+          border: none;
+          border-radius: 50px;
+          padding: 10px 20px;
+          font-size: 12.5px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        
+        .oh-bank-set-default-btn {
+        background: #fff;
+        color: #e91e63;
+        border: 1px solid #e91e63;
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+.oh-bank-set-default-btn:hover {
+  background: #e91e63;
+  color: #fff;
+}
+
+.oh-bank-set-default-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.oh-bank-form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.oh-bank-form-cancel-btn {
+  background: #fff;
+  color: #777;
+  border: 1px solid #ddd;
+  border-radius: 50px;
+  padding: 10px 20px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.oh-bank-form-cancel-btn:hover {
+  background: #f5f5f5;
+}
+
+        @media (max-width: 600px) {
+          .oh-bank-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .oh-bank-card {
+            align-items: flex-start;
+          }
+
+          .oh-bank-default {
+            margin-left: auto;
+          }
         }
       `}</style>
     </div>
