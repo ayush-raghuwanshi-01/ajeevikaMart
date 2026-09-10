@@ -356,10 +356,31 @@ function Cart() {
     }
   };
 
+  const promptLoginRequired = (message) => {
+    Swal.fire({
+      title: "Login Required",
+      text: message,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Login",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#ff4081",
+    }).then((result) => {
+      if (result.isConfirmed) navigate("/login", { state: { from: "/cart" } });
+    });
+  };
+
+  const handleAddNewAddressClick = () => {
+    if (!user) {
+      promptLoginRequired("Please login to add a new address.");
+      return;
+    }
+    setShowAddressModal(true);
+  };
+
   const handleProceedToCheckout = async () => {
     if (!user) {
-      Swal.fire({ title: "Login Required", text: "Please login to proceed with checkout.", icon: "warning", showCancelButton: true, confirmButtonText: "Login", cancelButtonText: "Cancel", confirmButtonColor: "#ff4081" })
-        .then((result) => { if (result.isConfirmed) navigate("/login", { state: { from: "/cart" } }); });
+      promptLoginRequired("Please login to proceed with checkout.");
       return;
     }
     if (isBuyNow) {
@@ -577,7 +598,7 @@ function Cart() {
                 </div>
               )}
 
-              <button className="cart-add-address-btn" onClick={() => setShowAddressModal(true)}>
+              <button className="cart-add-address-btn" onClick={handleAddNewAddressClick}>
                 <FaPlus className="me-2" /> Add New Address
               </button>
             </div>
