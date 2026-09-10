@@ -24,6 +24,8 @@ const RegistrationForm = () => {
   const [whatsappMobile, setWhatsappMobile] = useState("");
   const [gstNo, setGstNo] = useState("");
   const [panNo, setPanNo] = useState("");
+  const [fetchedGstData, setFetchedGstData] = useState(null);
+const [fetchingGst, setFetchingGst] = useState(false);
 
   // ✅ ERROR STATE
   const [errors, setErrors] = useState({});
@@ -95,6 +97,96 @@ setVerifiedMobileNo(verifiedMobile);
     return Object.keys(newErrors).length === 0;
   };
 
+// const handleFetchGst = async () => {
+//   if (!gstNo || gstNo.length !== 15) {
+//     toast.error("Please enter a valid 15-character GSTIN");
+//     return;
+//   }
+
+//   try {
+//     setFetchingGst(true);
+//     setFetchedGstData(null);
+    
+    
+//     const response = await fetch(`${process.env.REACT_APP_API_URL}/mpmartv/fetchGST/${gstNo}`);
+//     const apiResult = await response.json();
+
+//     if (response.ok && apiResult.data) {
+//         const d = apiResult.data;
+//         const addr = d.pradr?.addr || {};
+        
+      
+//         setFetchedGstData({
+//             gstNumber: d.gstin,
+//             constitutionOfBusiness: d.ctb,
+//             legalName: d.lgnm,
+//             tradeName: d.tradeNam,
+//             lastUpdatedDate: d.lstupdt,
+//             registrationDate: d.rgdt,
+//             buildingName: addr.bnm,
+//             buildingNumber: addr.bno,
+//             district: addr.dst,
+//             location: addr.loc,
+//             pincode: addr.pncd,
+//             state: addr.st
+//         });
+//         toast.success("GST Details Fetched Successfully!");
+//     } else {
+//         toast.error("Failed to fetch GST details.");
+//     }
+//   } catch (error) {
+//     toast.error("Server error while fetching GST details.");
+//   } finally {
+//     setFetchingGst(false);
+//   }
+// };
+
+const handleFetchGst = async (gstinToFetch) => {
+  try {
+    setFetchingGst(true);
+    setFetchedGstData(null);
+
+    const response = await fetch(`${process.env.REACT_APP_API_URL}/mpmartv/fetchGST/${gstinToFetch}`);
+    
+    // Agar backend ne validation error (400 Bad Request) bheja hai
+    if (!response.ok) {
+      const errorResult = await response.json();
+      toast.error(errorResult.error || "Failed to fetch GST details.");
+      setFetchingGst(false);
+      return;
+    }
+
+    const apiResult = await response.json();
+
+    if (apiResult.data) {
+        const d = apiResult.data;
+        const addr = d.pradr?.addr || {};
+
+        setFetchedGstData({
+            gstNumber: d.gstin,
+            constitutionOfBusiness: d.ctb,
+            legalName: d.lgnm,
+            tradeName: d.tradeNam,
+            lastUpdatedDate: d.lstupdt,
+            registrationDate: d.rgdt,
+            buildingName: addr.bnm,
+            buildingNumber: addr.bno,
+            district: addr.dst,
+            location: addr.loc,
+            pincode: addr.pncd,
+            state: addr.st
+        });
+        toast.success("GST Details Fetched Successfully!");
+    } else {
+        toast.error("Invalid or Not Found GST details.");
+    }
+  } catch (error) {
+    toast.error("Server error while fetching GST details.");
+  } finally {
+    setFetchingGst(false);
+  }
+};
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -164,6 +256,7 @@ newMobileNo: whatsappMobile?.trim(),
       shgOwnerDesignation: shgOwnerDesignation.trim(),
       gstNo: normalizeGstin(gstNo) || null,
       panNo: normalizePan(panNo) || null,
+      fetchedGstDetails: fetchedGstData
     };
 
     try {
@@ -271,28 +364,99 @@ newMobileNo: whatsappMobile?.trim(),
               </Row>
 
               <Row className="g-3 mt-1">
-                <Col md={6}>
-                  <Form.Group>
-                    <Form.Label>GSTIN Number</Form.Label>
-                    <Form.Control
-                      id="gstNo"
-                      type="text"
-                      maxLength={15}
-                      placeholder="15-character GSTIN (optional)"
-                      value={gstNo}
-                      isInvalid={!!errors.gstPan && !!normalizeGstin(gstNo)}
-                      onChange={(e) => {
-                        const value = e.target.value
-                          .toUpperCase()
-                          .replace(/[^0-9A-Z]/g, "");
-                        setGstNo(value.slice(0, 15));
-                        setErrors((p) => ({ ...p, gstPan: "" }));
-                      }}
-                    />
-                    <Form.Text muted>Optional. Valid 15-character GSTIN format.</Form.Text>
-                  </Form.Group>
-                </Col>
+             {/* <Col md={6}>
+  <Form.Group>
+    <Form.Label>GSTIN Number</Form.Label>
+    <div className="d-flex">
+      <Form.Control
+        id="gstNo"
+        type="text"
+        maxLength={15}
+        placeholder="15-character GSTIN (optional)"
+        value={gstNo}
+        isInvalid={!!errors.gstPan && !!normalizeGstin(gstNo)}
+        onChange={(e) => {
+          const value = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "");
+          setGstNo(value.slice(0, 15));
+          setErrors((p) => ({ ...p, gstPan: "" }));
+          setFetchedGstData(null); 
+        }}
+      />
+      <Button 
+        variant="info" 
+        className="ms-2" 
+        onClick={handleFetchGst} 
+        disabled={fetchingGst || gstNo.length !== 15}
+      >
+        {fetchingGst ? "Fetching..." : "Fetch"}
+      </Button>
+    </div>
+    <Form.Text muted>Optional. Valid 15-character GSTIN format.</Form.Text>
+    
+  
+    {fetchedGstData && (
+        <div className="mt-3 p-2 bg-light border rounded" style={{fontSize: "0.85rem"}}>
+            <strong>Legal Name:</strong> {fetchedGstData.legalName} <br/>
+            <strong>Business Type:</strong> {fetchedGstData.constitutionOfBusiness} <br/>
+            <strong>Reg. Date:</strong> {fetchedGstData.registrationDate} <br/>
+            <strong>Address:</strong> {`${fetchedGstData.buildingNumber || ''} ${fetchedGstData.buildingName || ''}, ${fetchedGstData.location || ''}, ${fetchedGstData.district || ''}, ${fetchedGstData.state || ''} - ${fetchedGstData.pincode || ''}`}
+        </div>
+    )}
+  </Form.Group>
+</Col> */}
 
+<Col md={6}>
+  <Form.Group>
+    <Form.Label>
+      GSTIN Number 
+      {fetchingGst && <span className="text-info ms-2 spinner-border spinner-border-sm" role="status"></span>}
+    </Form.Label>
+    <Form.Control
+      id="gstNo"
+      type="text"
+      maxLength={15}
+      placeholder="15-character GSTIN (optional)"
+      value={gstNo}
+      isInvalid={!!errors.gstPan && !!normalizeGstin(gstNo)}
+      onChange={(e) => {
+        // Uppercase karein aur alphanumeric ke alawa sab hata dein
+        const value = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "");
+        const truncatedGst = value.slice(0, 15);
+        
+        setGstNo(truncatedGst);
+        setErrors((p) => ({ ...p, gstPan: "" }));
+        
+        // Jaise hi user type kare, purana fetched data clear kar do
+        setFetchedGstData(null); 
+
+        // AUTO-FETCH LOGIC
+        if (truncatedGst.length === 15) {
+          // Check Regex from your imported validation file
+          const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+          
+          if (GSTIN_REGEX.test(truncatedGst)) {
+             // Regex pass -> Auto call API
+             handleFetchGst(truncatedGst);
+          } else {
+             // Regex fail -> Show toast warning directly from UI
+             toast.error("Invalid GSTIN format. Expected e.g. 23AABCM0089R1Z5");
+          }
+        }
+      }}
+    />
+    <Form.Text muted>Optional. Valid 15-character GSTIN format.</Form.Text>
+
+    {/* UI to show fetched details */}
+    {fetchedGstData && (
+        <div className="mt-3 p-2 bg-light border rounded" style={{fontSize: "0.85rem"}}>
+            <strong>Legal Name:</strong> {fetchedGstData.legalName} <br/>
+            <strong>Business Type:</strong> {fetchedGstData.constitutionOfBusiness} <br/>
+            <strong>Reg. Date:</strong> {fetchedGstData.registrationDate} <br/>
+            <strong>Address:</strong> {`${fetchedGstData.buildingNumber || ''} ${fetchedGstData.buildingName || ''}, ${fetchedGstData.location || ''}, ${fetchedGstData.district || ''}, ${fetchedGstData.state || ''} - ${fetchedGstData.pincode || ''}`}
+        </div>
+    )}
+  </Form.Group>
+</Col>
                 <Col md={6}>
                   <Form.Group>
                     <Form.Label>PAN Number</Form.Label>
