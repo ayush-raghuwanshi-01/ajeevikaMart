@@ -127,9 +127,14 @@ const handlePrint = () => {
 
             <tr>
                 <td><b>SHG Members</b></td>
-                <td colSpan={3}>
+                <td>
                     {header.shgMembersName?.join(", ")}
                 </td>
+                <td><b>GST NO.</b></td>
+                <td colSpan={3}>
+                    {header.gstNo}
+                </td>
+               
             </tr>
         </tbody>
     </table>
