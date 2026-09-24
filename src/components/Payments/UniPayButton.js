@@ -7,7 +7,14 @@ import { useNavigate } from "react-router-dom";
 import { setCurrentOrder } from "../../store/orderSlice";
 
 
-export default function UniPayButton({ selectedAddressId, isBuyNow, buyNowItem }) {
+// export default function UniPayButton({ selectedAddressId, isBuyNow, buyNowItem }) {
+export default function UniPayButton({
+  selectedAddressId,
+  isBuyNow,
+  buyNowItem,
+  fromOrderHistory,
+  selectedOrder,
+}) {
   const APP_URL = process.env.REACT_APP_API_URL;
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -17,6 +24,16 @@ export default function UniPayButton({ selectedAddressId, isBuyNow, buyNowItem }
 
   const handlePayNow = async () => {
     var generatedOrderId = null;
+
+    // add 
+     // Retry payment from Order History:
+  // use existing order, do not create order from cart again
+  if (fromOrderHistory && selectedOrder?.id) {
+    generatedOrderId = selectedOrder.id;
+
+    setOrderData(selectedOrder);
+    dispatch(setCurrentOrder(selectedOrder));
+  } else {     // 
 
     try {
       let orderRes;
@@ -93,6 +110,8 @@ export default function UniPayButton({ selectedAddressId, isBuyNow, buyNowItem }
       );
       return;
     }
+
+  } // add
 
     // ✅ Payment gateway code - completely untouched
     if (!generatedOrderId) return;
