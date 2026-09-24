@@ -13,7 +13,11 @@ const PaymentInfo = () => {
 
    const selectedAddressId = location.state?.selectedAddressId || null;
    const isBuyNow = location.state?.isBuyNow || false;      
-   const buyNowItem = location.state?.buyNowItem || null;    
+   const buyNowItem = location.state?.buyNowItem || null;  
+   
+   
+   const fromOrderHistory = location.state?.fromOrderHistory || false;   // add 
+   const selectedOrder = location.state?.selectedOrder || null;
 
    console.log("selectedAddressId ::", selectedAddressId);
 
@@ -77,7 +81,17 @@ const PaymentInfo = () => {
               </Button>
         } */}
 
-              <UniPayButton orderId={order?.orderId} disabled={!order?.orderId} selectedAddressId={selectedAddressId} isBuyNow={isBuyNow} buyNowItem={buyNowItem} />
+              {/* <UniPayButton orderId={order?.orderId} disabled={!order?.orderId} selectedAddressId={selectedAddressId} isBuyNow={isBuyNow} buyNowItem={buyNowItem} /> */}
+              {/* add  */}
+              <UniPayButton
+              orderId={order?.orderId || selectedOrder?.id}
+              disabled={!(order?.orderId || selectedOrder?.id)}
+              selectedAddressId={selectedAddressId}
+              isBuyNow={isBuyNow}
+              buyNowItem={buyNowItem}
+              fromOrderHistory={fromOrderHistory}
+              selectedOrder={selectedOrder}
+            />
             </div>
           </Card>
         </Col>

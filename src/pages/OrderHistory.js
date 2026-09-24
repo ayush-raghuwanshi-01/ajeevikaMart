@@ -92,6 +92,7 @@ const OrderHistory = () => {
   const [loadingBranches, setLoadingBranches] = useState(false);
 
   const [showAddBankForm, setShowAddBankForm] = useState(false);
+  const [expandedOrders, setExpandedOrders] = useState({});   // { [orderNumber]: boolean }
   const loadBankDetails = async () => {
     try {
       setLoadingBankDetails(true);
@@ -293,7 +294,8 @@ const OrderHistory = () => {
     }
   };
   // TO ADD RETRY PAYMENT 
-  const handleProceedToCheckout = async () => {
+
+const handleRetryToPayment = async (order) => {
   if (!user?.userId) {
     Swal.fire({
       title: "Login Required",
@@ -304,36 +306,21 @@ const OrderHistory = () => {
     return;
   }
 
-  try {
-    // Validate cart/inventory before checkout
-    const response = await api.post(
-      `${API_URL}/mpmart/validateInventory`,
-      {},
-      { withCredentials: true }
-    );
-
-    if (response.data.status === true) {
-      // Go directly to payment/checkout page
-      navigate("/paymentinfo", {
-        state: {
-          selectedAddressId: null,
-          fromOrderHistory: true,
-          selectedOrder: selectedOrder,
-        },
-      });
-    }
-  } catch (error) {
-    console.error("Checkout validation error:", error);
-
-    Swal.fire({
-      icon: "error",
-      title: "Stock Issue",
-      text:
-        error?.response?.data?.message ||
-        "Some items are out of stock",
-    });
-  }
+  navigate("/paymentinfo", {
+    state: {
+      fromOrderHistory: true,
+      retryPayment: true,
+      selectedOrder: order,
+      // orderId: order.id,
+      // orderItemId: order.itemId,
+      // inventoryId: order.inventoryId,
+      // quantity: order.quantity,
+      // selectedAddressId: null,
+    },
+  });
 };
+
+
 
 
   /* ── fetch customer ── */
@@ -410,6 +397,26 @@ const OrderHistory = () => {
     const my=!yearFilter||(o.date&&o.date.startsWith(yearFilter.toString()));
     return ms&&mst&&my;
   });
+
+
+  /**
+   * groupedOrders – array of { orderNumber, representative, subOrders }
+   *   representative : the first sub-order in the group (used to render the main card header)
+   *   subOrders      : all sub-orders belonging to this orderNumber (including the representative)
+   */
+  const groupedOrders = (() => {
+    const map = new Map();
+    filteredOrders.forEach(o => {
+      if (!map.has(o.orderNumber)) {
+        map.set(o.orderNumber, { orderNumber: o.orderNumber, representative: o, subOrders: [] });
+      }
+      map.get(o.orderNumber).subOrders.push(o);
+    });
+    return Array.from(map.values());
+  })();
+
+  const toggleOrderExpand = (orderNumber) =>
+    setExpandedOrders(prev => ({ ...prev, [orderNumber]: !prev[orderNumber] }));
   let itemsInOrder=[], isEntireOrderCancelled=false, hasDeliveredItem=false;
   if(selectedOrder){
     itemsInOrder=orders.filter(o=>o.id===selectedOrder.id);
@@ -531,7 +538,7 @@ const OrderHistory = () => {
             <div className="oh-page-header">
               <div>
                 <h1 className="oh-page-title"><FaShoppingBag className="me-2"/>My Orders</h1>
-                <p className="oh-page-sub">{filteredOrders.length} order{filteredOrders.length!==1?"s":""} found</p>
+                <p className="oh-page-sub">{groupedOrders.length} order{groupedOrders.length!==1?"s":""} found</p>
               </div>
               <button className="oh-mobile-filter-btn" onClick={()=>setShowMobileFilter(true)}>
                 <FaFilter size={13}/> Filters {(statusFilter||yearFilter)&&<span className="oh-filter-dot"/>}
@@ -548,26 +555,137 @@ const OrderHistory = () => {
                 {yearFilter&&<span className="oh-chip">{yearFilter}<button onClick={()=>setYearFilter("")}><FaTimes size={10}/></button></span>}
               </div>
             )}
-            {filteredOrders.length===0 ? (
+            {groupedOrders.length===0 ? (
               <div className="oh-empty"><FaBoxOpen size={48} className="oh-empty-icon"/><h5>No orders found</h5><p>Try changing your filters or search keywords</p></div>
             ) : (
               <div className="oh-order-list">
-                {filteredOrders.map(order=>(
-                  <div key={order.uniqueKey} className="oh-order-card" onClick={()=>setSelectedOrder(order)} role="button" tabIndex={0} onKeyDown={e=>e.key==="Enter"&&setSelectedOrder(order)}>
-                    <div className="oh-order-img-wrap">
-                      <img src={order.image} alt={order.productName} onError={e=>{e.target.src=`${IMAGE_URL}/images/AAJEEVIKALOGO.png`;}}/>
+                {groupedOrders.map(({ orderNumber, representative: rep, subOrders }) => {
+                  const isExpanded = !!expandedOrders[orderNumber];
+                  const hasMultiple = subOrders.length > 1;
+
+                  /* Derive an aggregate status for the main card header:
+                     if all sub-orders share the same status, show it; otherwise show "Multiple" */
+                  const uniqueStatuses = [...new Set(subOrders.map(o => o.status))];
+                  const headerStatus = uniqueStatuses.length === 1 ? uniqueStatuses[0] : null;
+
+                  return (
+                    <div key={orderNumber} className="oh-group-card">
+                      {/* ── Main order header row ── */}
+                      <div
+                        className={`oh-group-header${hasMultiple ? " oh-group-header--clickable" : ""}`}
+                        onClick={() => hasMultiple && toggleOrderExpand(orderNumber)}
+                        role={hasMultiple ? "button" : undefined}
+                        tabIndex={hasMultiple ? 0 : undefined}
+                        onKeyDown={e => hasMultiple && e.key === "Enter" && toggleOrderExpand(orderNumber)}
+                        aria-expanded={hasMultiple ? isExpanded : undefined}
+                      >
+                        <div className="oh-order-img-wrap">
+                          <img
+                            src={rep.image}
+                            alt={rep.productName}
+                            onError={e => { e.target.src = `${IMAGE_URL}/images/AAJEEVIKALOGO.png`; }}
+                          />
+                        </div>
+
+                        <div className="oh-order-info">
+                          <h6 className="oh-order-name">
+                            {hasMultiple ? `${subOrders.length} items` : rep.productName}
+                          </h6>
+                          <p className="oh-order-num">
+                            <span className="oh-order-num-label">Order #</span>{orderNumber}
+                          </p>
+                          <p className="oh-order-date">
+                            🗓 {new Date(rep.date).toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" })}
+                          </p>
+                          {hasMultiple && (
+                            <p className="oh-group-item-count">
+                              {subOrders.length} item{subOrders.length !== 1 ? "s" : ""}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="oh-order-right">
+                          {headerStatus
+                            ? <StatusBadge status={headerStatus} />
+                            : (
+                              <span className="oh-multi-status-badge">
+                                {uniqueStatuses.length} Statuses
+                              </span>
+                            )
+                          }
+                          {!hasMultiple && (
+                            <button
+                              className="oh-view-btn"
+                              onClick={e => { e.stopPropagation(); setSelectedOrder(rep); }}
+                            >
+                              View Details →
+                            </button>
+                          )}
+                          {/* <button
+                          
+                        onClick={handleProceedToCheckout}
+                          
+                          >
+                            GO TO RETRY PAYMENT 
+                          </button> */}
+
+                          {rep.status === "payment_failed" && ( <button className="oh-action-btn oh-action-btn--checkout" onClick={(e) => { e.stopPropagation(); handleRetryToPayment(rep); }} > Retry To Payment </button> )}
+                          {hasMultiple && (
+                            <button
+                              className={`oh-expand-btn${isExpanded ? " oh-expand-btn--open" : ""}`}
+                              onClick={e => { e.stopPropagation(); toggleOrderExpand(orderNumber); }}
+                              aria-label={isExpanded ? "Collapse sub-orders" : "Expand sub-orders"}
+                            >
+                              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* ── Sub-orders (expand/collapse) ── */}
+                      {hasMultiple && (
+                        <div className={`oh-suborders-wrap${isExpanded ? " oh-suborders-wrap--open" : ""}`}>
+                          <div className="oh-suborders-list">
+                            {subOrders.map((order, idx) => (
+                              <div
+                                key={order.uniqueKey}
+                                className="oh-suborder-row"
+                                onClick={() => setSelectedOrder(order)}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={e => e.key === "Enter" && setSelectedOrder(order)}
+                              >
+                                <span className="oh-suborder-index">{idx + 1}</span>
+                                <div className="oh-suborder-img">
+                                  <img
+                                    src={order.image}
+                                    alt={order.productName}
+                                    onError={e => { e.target.src = `${IMAGE_URL}/images/AAJEEVIKALOGO.png`; }}
+                                  />
+                                </div>
+                                <div className="oh-suborder-info">
+                                  <span className="oh-suborder-name">{order.productName}</span>
+                                  <span className="oh-suborder-qty">Qty: {order.quantity}</span>
+                                </div>
+                                <div className="oh-suborder-right">
+                                  <StatusBadge status={order.status} />
+                                  <button
+                                    className="oh-view-btn"
+                                    onClick={e => { e.stopPropagation(); setSelectedOrder(order); }}
+                                  >
+                                    View Details →
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div className="oh-order-info">
-                      <h6 className="oh-order-name">{order.productName}</h6>
-                      <p className="oh-order-num"><span className="oh-order-num-label">Order #</span>{order.orderNumber}</p>
-                      <p className="oh-order-date">🗓 {new Date(order.date).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</p>
-                    </div>
-                    <div className="oh-order-right">
-                      <StatusBadge status={order.status}/>
-                      <button className="oh-view-btn" onClick={e=>{e.stopPropagation();setSelectedOrder(order);}}>View Details →</button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </main>
@@ -1264,6 +1382,54 @@ const OrderHistory = () => {
         .oh-modal-btn--submit { background:linear-gradient(135deg,#e91e63,#c2185b); color:#fff; }
         .oh-modal-btn--submit:hover { opacity:0.88; }
 
+        /* ── Grouped order cards ── */
+        .oh-group-card { background:#fff; border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,0.06); border:1px solid #f3e0ea; overflow:hidden; transition:box-shadow 0.2s,border-color 0.2s; }
+        .oh-group-card:hover { box-shadow:0 8px 28px rgba(233,30,99,0.12); border-color:#f8c1d9; }
+
+        /* Main header row */
+        .oh-group-header { display:flex; align-items:center; gap:16px; padding:16px 20px; }
+        .oh-group-header--clickable { cursor:pointer; user-select:none; }
+        .oh-group-header--clickable:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(233,30,99,0.3); }
+
+        /* Item count hint */
+        .oh-group-item-count { font-size:11.5px; color:#e91e63; font-weight:600; margin:3px 0 0; }
+
+        /* Multi-status badge */
+        .oh-multi-status-badge { display:inline-flex; align-items:center; gap:5px; background:#f3f4f6; color:#555; border:1px solid #e5e7eb; border-radius:20px; padding:4px 12px; font-size:12px; font-weight:700; white-space:nowrap; }
+
+        /* Expand / collapse chevron button */
+        .oh-expand-btn { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%; border:1.5px solid #f8c1d9; background:#fdf4f8; color:#e91e63; cursor:pointer; transition:transform 0.25s, background 0.2s, border-color 0.2s; flex-shrink:0; padding:0; }
+        .oh-expand-btn:hover { background:#e91e63; color:#fff; border-color:#e91e63; }
+        .oh-expand-btn--open { transform:rotate(180deg); background:#e91e63; color:#fff; border-color:#e91e63; }
+
+        /* Sub-orders collapsible wrapper — CSS-only smooth expand */
+        .oh-suborders-wrap { max-height:0; overflow:hidden; transition:max-height 0.35s ease; }
+        .oh-suborders-wrap--open { max-height:2000px; }
+
+        /* Sub-order list container */
+        .oh-suborders-list { border-top:1px solid #f9eaf2; display:flex; flex-direction:column; gap:0; padding:0 20px 12px; }
+
+        /* Individual sub-order row */
+        .oh-suborder-row { display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid #fdf4f8; cursor:pointer; border-radius:0; transition:background 0.15s; outline:none; }
+        .oh-suborder-row:last-child { border-bottom:none; }
+        .oh-suborder-row:hover { background:#fdf4f8; margin:0 -20px; padding-left:20px; padding-right:20px; border-radius:10px; }
+        .oh-suborder-row:focus-visible { box-shadow:0 0 0 2px rgba(233,30,99,0.3); border-radius:10px; }
+
+        /* Sub-order index bubble */
+        .oh-suborder-index { width:22px; height:22px; border-radius:50%; background:#fdf4f8; border:1px solid #f8c1d9; color:#e91e63; font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+        /* Sub-order thumbnail */
+        .oh-suborder-img { width:52px; height:52px; border-radius:10px; overflow:hidden; flex-shrink:0; background:#f5e9f0; }
+        .oh-suborder-img img { width:100%; height:100%; object-fit:cover; }
+
+        /* Sub-order text info */
+        .oh-suborder-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+        .oh-suborder-name { font-size:13.5px; font-weight:700; color:#1a1a1a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .oh-suborder-qty { font-size:11.5px; color:#aaa; }
+
+        /* Sub-order right side */
+        .oh-suborder-right { display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex-shrink:0; }
+
         /* ── Responsive ── */
         @media (max-width:900px) {
           .oh-detail-body { grid-template-columns:1fr; }
@@ -1278,11 +1444,27 @@ const OrderHistory = () => {
           .oh-detail-hero { padding:22px 20px; }
           .oh-detail-hero-img { width:80px; height:80px; }
           .oh-detail-product-name { font-size:18px; }
+          /* Grouped card – tablet */
+          .oh-group-header { padding:14px 16px; gap:12px; }
+          .oh-suborders-list { padding:0 16px 10px; }
+          .oh-suborder-row:hover { margin:0 -16px; padding-left:16px; padding-right:16px; }
         }
         @media (max-width:480px) {
           .oh-page { padding:16px 12px 40px; }
           .oh-order-card { flex-wrap:wrap; gap:12px; }
           .oh-order-right { flex-direction:row; align-items:center; width:100%; justify-content:space-between; }
+          /* Grouped card – mobile */
+          .oh-group-header { padding:12px 14px; gap:10px; }
+          .oh-group-header .oh-order-img-wrap { width:56px; height:56px; }
+          .oh-group-header .oh-order-name { font-size:13px; }
+          .oh-suborder-row { gap:10px; }
+          .oh-suborder-img { width:44px; height:44px; }
+          .oh-suborder-name { font-size:12.5px; }
+          .oh-suborder-right { gap:6px; }
+          .oh-suborder-right .oh-view-btn { font-size:11.5px; }
+          .oh-expand-btn { width:28px; height:28px; }
+          .oh-suborders-list { padding:0 14px 10px; }
+          .oh-suborder-row:hover { margin:0 -14px; padding-left:14px; padding-right:14px; }
         }
 
 
