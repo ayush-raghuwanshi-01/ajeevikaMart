@@ -27,6 +27,8 @@ import {
   FaStar as FaStarSolid,
   FaRegStar as FaRegStarOutline,
   FaListUl,
+  FaUsers,
+  FaMapMarkerAlt,
 } from "react-icons/fa";
 import { MdVerified, MdLocalShipping } from "react-icons/md";
 import { toast } from "react-toastify";
@@ -162,6 +164,8 @@ function ProductDetails() {
         specifications: master.specifications || null,
         rating: inventory.avgRating || 0,
         totalReviews: inventory.totalReviews || 0,
+        shgGroupName: inventory.shgGroupName || null,
+        districtName: inventory.districtName || null,
       });
     } catch (err) {
       console.error("Product fetch failed", err);
@@ -429,6 +433,27 @@ function ProductDetails() {
               <div className="pd-category-row">
                 <span className="pd-category-badge">{product.category_name}</span>
               </div>
+
+              {/* SHG origin strip (hide if both empty; never show mobile) */}
+              {(product.shgGroupName || product.districtName) && (
+                <div className="pd-shg-strip" aria-label="Self Help Group">
+                  <div className="pd-shg-strip-icon" aria-hidden="true">
+                    <FaUsers />
+                  </div>
+                  <div className="pd-shg-strip-body">
+                    <span className="pd-shg-strip-eyebrow">Self Help Group</span>
+                    {product.shgGroupName && (
+                      <span className="pd-shg-strip-name">{product.shgGroupName}</span>
+                    )}
+                    {product.districtName && (
+                      <span className="pd-shg-strip-district">
+                        <FaMapMarkerAlt className="pd-shg-pin" />
+                        {product.districtName}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Price block */}
               <div className="pd-price-block">

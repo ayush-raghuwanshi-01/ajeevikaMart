@@ -533,7 +533,19 @@ const clearFilters = () => {
             {/* Products Header Bar */}
             <div className="products-header-bar mb-4">
               <div className="results-count">
-                Showing <strong>1-{Math.min(paginatedProducts.length, products.length)}</strong> of <strong>{products.length}</strong> results
+                {products.length === 0 ? (
+                  <>No products found in this category</>
+                ) : (
+                  <>
+                    Showing{" "}
+                    <strong>
+                      {(currentPage - 1) * itemsPerPage + 1}
+                      –
+                      {Math.min(currentPage * itemsPerPage, products.length)}
+                    </strong>{" "}
+                    of <strong>{products.length}</strong> results
+                  </>
+                )}
               </div>
               <div className="d-flex align-items-center gap-3">
                 {/* View Toggle */}
@@ -627,6 +639,8 @@ const clearFilters = () => {
                           reviews={Number(prod.totalReviews) || 0}
                           disableCardClick={true}
                           quantityAvailable={prod.quantityAvailable}
+                          shgGroupName={prod.shgGroupName}
+                          districtName={prod.districtName}
                         />
                       </Col>
                     );

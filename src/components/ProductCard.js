@@ -8,6 +8,7 @@ import {
   FaEye,
   FaChevronLeft,
   FaChevronRight,
+  FaUsers,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import "./ProductCard.css";
@@ -46,6 +47,8 @@ function ProductCard({
    images = [],    // ✅ NEW: multiple images support
   rating = 0,
   reviews = 0,
+  shgGroupName,
+  districtName,
   onAddToCart,
   className = "",
 }) {
@@ -412,6 +415,15 @@ console.log("data::",data)
           <Card.Title className="fw-semibold text-truncate product-title">
             {name}
           </Card.Title>
+
+          {(shgGroupName || districtName) && (
+            <div className="product-shg-chip" title={[shgGroupName, districtName].filter(Boolean).join(" · ")}>
+              <FaUsers size={11} style={{ flexShrink: 0, color: "#1a7a4a" }} />
+              {shgGroupName && <span className="product-shg-chip-name">{shgGroupName}</span>}
+              {shgGroupName && districtName && <span className="product-shg-chip-sep">·</span>}
+              {districtName && <span className="product-shg-chip-dist">{districtName}</span>}
+            </div>
+          )}
 
          <div className="d-flex align-items-center mb-2 small">
   {renderStars()}

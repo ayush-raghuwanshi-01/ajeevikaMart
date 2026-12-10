@@ -12,7 +12,9 @@ import {
 import {
   FaStar,
   FaStarHalfAlt,
-  FaRegStar
+  FaRegStar,
+  FaUsers,
+  FaMapMarkerAlt,
 } from "react-icons/fa";
 
 const ProductQuickView = ({ productId, inventoryId, onClose }) => {
@@ -83,6 +85,8 @@ const ProductQuickView = ({ productId, inventoryId, onClose }) => {
 
          rating: p2.avgRating || 0,
 reviews: p2.totalReviews || 0,
+          shgGroupName: p2.shgGroupName || null,
+          districtName: p2.districtName || null,
 
           description: p.metaDescription || "No description available.",
           images: images.length ? images : [DEFAULT_IMG],
@@ -167,6 +171,26 @@ reviews: p2.totalReviews || 0,
         <Col xs={12}>
           <h5 className="fw-bold text-dark">{product.name}</h5>
           <h6 className="text-muted mb-2">{product.category}</h6>
+
+          {(product.shgGroupName || product.districtName) && (
+            <div className="pqv-shg-strip" aria-label="Self Help Group">
+              <div className="pqv-shg-icon" aria-hidden="true">
+                <FaUsers />
+              </div>
+              <div>
+                <span className="pqv-shg-eyebrow">Self Help Group</span>
+                {product.shgGroupName && (
+                  <span className="pqv-shg-name">{product.shgGroupName}</span>
+                )}
+                {product.districtName && (
+                  <span className="pqv-shg-district">
+                    <FaMapMarkerAlt size={10} style={{ color: "#1a7a4a" }} />
+                    {product.districtName}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="d-flex align-items-center mb-2 flex-wrap">
             {renderStars(product.rating)}
