@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState, useContext, useRef } from "react";
 import {
   Container,
   Row,
@@ -29,6 +29,8 @@ export default function AddWarehousePage() {
   const [submitting, setSubmitting] = useState(false);
   const [fetchingPin, setFetchingPin] = useState(false);
   const [pincodeVerified, setPincodeVerified] = useState(false);
+  const [district, setDistrict] = useState("");
+  const latestPincodeRef = useRef("");
 
   const [model, setModel] = useState({
     officeId: "",
@@ -96,45 +98,45 @@ export default function AddWarehousePage() {
           error = "Contact person name must be max 50 characters";
         break;
 
-case "contactMobile":
-  if (!/^[0-9]*$/.test(value)) {
-    error = "Only numbers allowed";
-    break;
-  }
+      case "contactMobile":
+        if (!/^[0-9]*$/.test(value)) {
+          error = "Only numbers allowed";
+          break;
+        }
 
-  if (value.length > 10) {
-    error = "Maximum 10 digits allowed";
-    break;
-  }
+        if (value.length > 10) {
+          error = "Maximum 10 digits allowed";
+          break;
+        }
 
-  if (value.length === 10) {
+        if (value.length === 10) {
 
-    // Must start from 6-9
-    if (!INDIAN_MOBILE_REGEX.test(value)) {
-      error = "Enter valid Indian mobile number";
-      break;
-    }
+          // Must start from 6-9
+          if (!INDIAN_MOBILE_REGEX.test(value)) {
+            error = "Enter valid Indian mobile number";
+            break;
+          }
 
-    // Reject same digit repeated (1111111111)
-    if (/^(\d)\1{9}$/.test(value)) {
-      error = "Invalid mobile number";
-      break;
-    }
+          // Reject same digit repeated (1111111111)
+          if (/^(\d)\1{9}$/.test(value)) {
+            error = "Invalid mobile number";
+            break;
+          }
 
-    // Reject sequential numbers
-    const sequences = [
-      "0123456789",
-      "1234567890",
-      "9876543210"
-    ];
+          // Reject sequential numbers
+          const sequences = [
+            "0123456789",
+            "1234567890",
+            "9876543210"
+          ];
 
-    if (sequences.includes(value)) {
-      error = "Invalid mobile number";
-      break;
-    }
-  }
+          if (sequences.includes(value)) {
+            error = "Invalid mobile number";
+            break;
+          }
+        }
 
-  break;
+        break;
 
       default:
         break;
@@ -142,22 +144,32 @@ case "contactMobile":
 
     setModel((m) => ({ ...m, [key]: value }));
     setErrs((e) => ({ ...e, [key]: error }));
-    if (key === "pincode") setPincodeVerified(false);
+    if (key === "pincode") {
+      latestPincodeRef.current = value;
+      setPincodeVerified(false);
+      setDistrict("");
+      if (/^\d{6}$/.test(value)) {
+        fetchPincode(value);
+      }
+    }
   };
 
-  const fetchPincode = async () => {
-    const pin = (model.pincode || "").trim();
+  const fetchPincode = async (pinParam) => {
+    const pin = (pinParam ?? model.pincode ?? "").trim();
     if (!/^\d{6}$/.test(pin)) {
       setErrs((e) => ({ ...e, pincode: "Enter a valid 6 digit pincode" }));
       setPincodeVerified(false);
+      setDistrict("");
       return;
     }
     try {
       setFetchingPin(true);
       const res = await api.get(`/department/pincode/${pin}`);
+      if (latestPincodeRef.current && latestPincodeRef.current !== pin) return;
       const data = res.data;
       if (!data || String(data.status).toLowerCase() !== "success") {
         setPincodeVerified(false);
+        setDistrict("");
         setErrs((e) => ({
           ...e,
           pincode: data?.message || "Invalid pincode",
@@ -165,10 +177,13 @@ case "contactMobile":
         return;
       }
       setPincodeVerified(true);
+      setDistrict(data.district || "");
       setErrs((e) => ({ ...e, pincode: "" }));
     } catch (err) {
+      if (latestPincodeRef.current && latestPincodeRef.current !== pin) return;
       console.error("Pincode lookup failed", err);
       setPincodeVerified(false);
+      setDistrict("");
       setErrs((e) => ({
         ...e,
         pincode: err.response?.data?.message || "Unable to verify pincode",
@@ -214,7 +229,7 @@ case "contactMobile":
   // ---------------- SUBMIT ----------------
   const submit = async () => {
     if (!validate()) return;
-    
+
     const confirmMessage = "Are you sure you want to create Warehouse ?";
     const result = await Swal.fire({
       title: "Confirm",
@@ -246,6 +261,7 @@ case "contactMobile":
       setSubmitting(true);
       await api.post("/warehouse/add", payload);
       setPincodeVerified(false);
+      setDistrict("");
       alert("Warehouse created successfully");
       navigate("/admin/viewWarehouse");
       setModel({
@@ -371,34 +387,35 @@ case "contactMobile":
             <Col md={6}>
               <Form.Label>
                 Pincode <span className="text-danger">*</span>
+                {fetchingPin && <Spinner size="sm" className="ms-2" />}
               </Form.Label>
-              <div className="d-flex gap-2">
-                <Form.Control
-                  type="text"
-                  maxLength={6}
-                  value={model.pincode}
-                  onChange={(e) =>
-                    setField("pincode", e.target.value.replace(/\D/g, ""))
-                  }
-                  isInvalid={!!errs.pincode}
-                  isValid={pincodeVerified && !errs.pincode}
-                  style={pink}
-                />
-                <Button
-                  type="button"
-                  disabled={fetchingPin}
-                  style={{ backgroundColor: "#ff66a3", border: "none" }}
-                  onClick={fetchPincode}
-                >
-                  {fetchingPin ? <Spinner size="sm" /> : "Verify"}
-                </Button>
-              </div>
+              <Form.Control
+                type="text"
+                maxLength={6}
+                value={model.pincode}
+                onChange={(e) =>
+                  setField("pincode", e.target.value.replace(/\D/g, ""))
+                }
+                isInvalid={!!errs.pincode}
+                isValid={pincodeVerified && !errs.pincode}
+                style={pink}
+              />
               {errs.pincode && (
                 <div className="text-danger small mt-1">{errs.pincode}</div>
               )}
               {pincodeVerified && !errs.pincode && (
                 <div className="text-success small mt-1">Pincode verified</div>
               )}
+            </Col>
+
+            <Col md={6}>
+              <Form.Label>District</Form.Label>
+              <Form.Control
+                type="text"
+                value={district}
+                readOnly
+                style={pink}
+              />
             </Col>
 
             <Col md={6}>
@@ -417,6 +434,7 @@ case "contactMobile":
                 {errs.city}
               </Form.Control.Feedback>
             </Col>
+            <Col md={6} className="d-none d-md-block" />
 
             {/* Contact Person */}
             <Col md={6}>
