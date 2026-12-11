@@ -22,6 +22,11 @@ import WishlistHeartButton from "./WishlistHeartButton";
 import { useTranslation } from "react-i18next";
 import Swal from "sweetalert2";
 import api from "../services/api";
+import {
+  getAmazonSearchUrl,
+  getFlipkartSearchUrl,
+  openMarketplaceSearch,
+} from "../utils/marketplaceLinks";
 const API_BASE_URL = process.env.REACT_APP_API_URL;
 const IMAGE_BASE_URL = process.env.REACT_APP_IMAGE_URL;
 const DEFAULT_IMG = `${process.env.REACT_APP_IMAGE_BASE_URL}/images/no-image-available.png`;
@@ -451,6 +456,31 @@ console.log("data::",data)
               ) : null}
              </div>
              )}
+
+          <div className="product-mkt-chips">
+            <button
+              type="button"
+              className="product-mkt-chip amazon"
+              onClick={(e) => {
+                e.stopPropagation();
+                openMarketplaceSearch(getAmazonSearchUrl(name));
+              }}
+            >
+              <span className="product-mkt-chip-mark" aria-hidden="true">a</span>
+              Amazon
+            </button>
+            <button
+              type="button"
+              className="product-mkt-chip flipkart"
+              onClick={(e) => {
+                e.stopPropagation();
+                openMarketplaceSearch(getFlipkartSearchUrl(name));
+              }}
+            >
+              <span className="product-mkt-chip-mark" aria-hidden="true">ƒ</span>
+              Flipkart
+            </button>
+          </div>
 
           <div className="mt-auto d-flex justify-content-between align-items-center">
             {/* <span className="fw-bold text-dark price-text">{price}</span> */}

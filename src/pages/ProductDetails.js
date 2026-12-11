@@ -31,6 +31,11 @@ import {
   FaMapMarkerAlt,
 } from "react-icons/fa";
 import { MdVerified, MdLocalShipping } from "react-icons/md";
+import {
+  getAmazonSearchUrl,
+  getFlipkartSearchUrl,
+  openMarketplaceSearch,
+} from "../utils/marketplaceLinks";
 import { toast } from "react-toastify";
 import axios from "axios";
 
@@ -166,6 +171,12 @@ function ProductDetails() {
         totalReviews: inventory.totalReviews || 0,
         shgGroupName: inventory.shgGroupName || null,
         districtName: inventory.districtName || null,
+        wareHouseName: inventory.wareHouseName || null,
+        warehouseAddress: inventory.warehouseAddress || null,
+        warehouseCity: inventory.warehouseCity || null,
+        warehousePincode: inventory.warehousePincode || null,
+        warehouseContactPerson: inventory.warehouseContactPerson || null,
+        warehouseContactMobile: inventory.warehouseContactMobile || null,
       });
     } catch (err) {
       console.error("Product fetch failed", err);
@@ -505,6 +516,88 @@ function ProductDetails() {
                   {t("common.buyNow") || "Buy Now"}
                 </button>
               </div>
+
+              <div className="pd-marketplace-block">
+                <p className="pd-marketplace-label">
+                  {t("common.findOnMarketplace") || "Also find this product on"}
+                </p>
+                <div className="pd-marketplace-row">
+                  <button
+                    type="button"
+                    className="pd-mkt-btn pd-mkt-amazon"
+                    onClick={() =>
+                      openMarketplaceSearch(getAmazonSearchUrl(productName))
+                    }
+                  >
+                    <span className="pd-mkt-mark" aria-hidden="true">a</span>
+                    <span className="pd-mkt-copy">
+                      <span className="pd-mkt-title">Amazon</span>
+                      <span className="pd-mkt-sub">
+                        {t("common.buyOnAmazon") || "Buy on Amazon"}
+                      </span>
+                    </span>
+                    <span className="pd-mkt-arrow" aria-hidden="true">↗</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="pd-mkt-btn pd-mkt-flipkart"
+                    onClick={() =>
+                      openMarketplaceSearch(getFlipkartSearchUrl(productName))
+                    }
+                  >
+                    <span className="pd-mkt-mark" aria-hidden="true">ƒ</span>
+                    <span className="pd-mkt-copy">
+                      <span className="pd-mkt-title">Flipkart</span>
+                      <span className="pd-mkt-sub">
+                        {t("common.buyOnFlipkart") || "Buy on Flipkart"}
+                      </span>
+                    </span>
+                    <span className="pd-mkt-arrow" aria-hidden="true">↗</span>
+                  </button>
+                </div>
+              </div>
+
+              {(product.warehouseAddress || product.warehouseContactMobile) && (
+                <div className="pd-warehouse-block">
+                  <p className="pd-marketplace-label">
+                    {t("common.visitWarehouse") || "Visit warehouse to buy"}
+                  </p>
+                  {product.wareHouseName && (
+                    <div className="pd-wh-name">{product.wareHouseName}</div>
+                  )}
+                  {(product.warehouseAddress ||
+                    product.warehouseCity ||
+                    product.warehousePincode) && (
+                    <div className="pd-wh-address">
+                      {[
+                        product.warehouseAddress,
+                        product.warehouseCity,
+                        product.warehousePincode,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </div>
+                  )}
+                  {(product.warehouseContactPerson ||
+                    product.warehouseContactMobile) && (
+                    <div className="pd-wh-contact">
+                      {product.warehouseContactPerson && (
+                        <span className="pd-wh-officer">
+                          {product.warehouseContactPerson}
+                        </span>
+                      )}
+                      {product.warehouseContactMobile && (
+                        <a
+                          className="pd-wh-phone"
+                          href={`tel:${product.warehouseContactMobile}`}
+                        >
+                          {product.warehouseContactMobile}
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Availability */}
               <div className="pd-availability">

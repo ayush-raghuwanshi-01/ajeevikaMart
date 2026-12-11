@@ -16,6 +16,11 @@ import {
   FaUsers,
   FaMapMarkerAlt,
 } from "react-icons/fa";
+import {
+  getAmazonSearchUrl,
+  getFlipkartSearchUrl,
+  openMarketplaceSearch,
+} from "../utils/marketplaceLinks";
 
 const ProductQuickView = ({ productId, inventoryId, onClose }) => {
   const [product, setProduct] = useState(null);
@@ -87,6 +92,12 @@ const ProductQuickView = ({ productId, inventoryId, onClose }) => {
 reviews: p2.totalReviews || 0,
           shgGroupName: p2.shgGroupName || null,
           districtName: p2.districtName || null,
+          wareHouseName: p2.wareHouseName || null,
+          warehouseAddress: p2.warehouseAddress || null,
+          warehouseCity: p2.warehouseCity || null,
+          warehousePincode: p2.warehousePincode || null,
+          warehouseContactPerson: p2.warehouseContactPerson || null,
+          warehouseContactMobile: p2.warehouseContactMobile || null,
 
           description: p.metaDescription || "No description available.",
           images: images.length ? images : [DEFAULT_IMG],
@@ -235,6 +246,77 @@ reviews: p2.totalReviews || 0,
           <p className="text-secondary" style={{ fontSize: "0.95rem" }}>
             {product.description}
           </p>
+
+          <div className="pqv-marketplace-row">
+            <button
+              type="button"
+              className="pd-mkt-btn pd-mkt-amazon"
+              onClick={() =>
+                openMarketplaceSearch(getAmazonSearchUrl(product.name))
+              }
+            >
+              <span className="pd-mkt-mark" aria-hidden="true">a</span>
+              <span className="pd-mkt-copy">
+                <span className="pd-mkt-title">Amazon</span>
+                <span className="pd-mkt-sub">Buy on Amazon</span>
+              </span>
+              <span className="pd-mkt-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button
+              type="button"
+              className="pd-mkt-btn pd-mkt-flipkart"
+              onClick={() =>
+                openMarketplaceSearch(getFlipkartSearchUrl(product.name))
+              }
+            >
+              <span className="pd-mkt-mark" aria-hidden="true">ƒ</span>
+              <span className="pd-mkt-copy">
+                <span className="pd-mkt-title">Flipkart</span>
+                <span className="pd-mkt-sub">Buy on Flipkart</span>
+              </span>
+              <span className="pd-mkt-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+
+          {(product.warehouseAddress || product.warehouseContactMobile) && (
+            <div className="pd-warehouse-block pqv-warehouse-block">
+              <p className="pd-marketplace-label">Visit warehouse to buy</p>
+              {product.wareHouseName && (
+                <div className="pd-wh-name">{product.wareHouseName}</div>
+              )}
+              {(product.warehouseAddress ||
+                product.warehouseCity ||
+                product.warehousePincode) && (
+                <div className="pd-wh-address">
+                  {[
+                    product.warehouseAddress,
+                    product.warehouseCity,
+                    product.warehousePincode,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </div>
+              )}
+              {(product.warehouseContactPerson ||
+                product.warehouseContactMobile) && (
+                <div className="pd-wh-contact">
+                  {product.warehouseContactPerson && (
+                    <span className="pd-wh-officer">
+                      {product.warehouseContactPerson}
+                    </span>
+                  )}
+                  {product.warehouseContactMobile && (
+                    <a
+                      className="pd-wh-phone"
+                      href={`tel:${product.warehouseContactMobile}`}
+                    >
+                      {product.warehouseContactMobile}
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="mt-3">
             <Badge bg="light" text="dark" className="me-2 mb-2">
