@@ -5,6 +5,7 @@ import Layout from "./layout/Layout";
 import { AuthProvider } from "./context/AuthContext";
 import { WishlistProvider } from "./context/WishlistContext";
 import ProtectedRoute from "./components/ProtectedRoute";
+import StaffCustomerGuard from "./components/StaffCustomerGuard";
 import "./App.css";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -141,6 +142,7 @@ function App() {
         <WishlistProvider>
         <ScrollToTop />
         <Suspense fallback={<PageLoader />}>
+          <StaffCustomerGuard>
           <Routes>
             {/* Home Page */}
             <Route path="/" element={<Layout><Home /></Layout>} />
@@ -265,6 +267,7 @@ function App() {
               <Route path="receipt/ShowReceiptPdf/:receiptNo" element={<ReceiptPrintView />} />
             </Route>
           </Routes>
+          </StaffCustomerGuard>
         </Suspense>
         </WishlistProvider>
       </AuthProvider>
