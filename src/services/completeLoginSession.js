@@ -1,6 +1,7 @@
 import { toast } from "react-toastify";
 import { mergeGuestCartAfterLogin } from "./cartService";
 import { fetchCartFromBackend } from "../store/cartSlice";
+import { getStaffHomePath } from "../utils/staffSession";
 
 /**
  * Shared by password login and Login with OTP.
@@ -20,20 +21,10 @@ export async function completeLoginSession({ session, loginUser, dispatch, navig
   await loginUser(session);
   dispatch(fetchCartFromBackend());
 
-  const role = (session?.role || "").toUpperCase();
   toast.success("Login Successful!");
-  if (role.includes("SERVICE_PROVIDER")) {
-    navigate("/sp/dashboard");
-    return true;
-  }
-  if (
-    role.includes("DEPARTMENT") ||
-    role.includes("ADMIN") ||
-    role.includes("WAREHOUSE") ||
-    role.includes("RURALMART") ||
-    role.includes("SHG")
-  ) {
-    navigate("/admin");
+  const staffHome = getStaffHomePath(session?.role);
+  if (staffHome) {
+    navigate(staffHome);
     return true;
   }
   navigate(from || "/");
