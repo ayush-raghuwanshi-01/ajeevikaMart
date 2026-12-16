@@ -106,7 +106,9 @@ function ProductDetails() {
       const res = await axios.get(
         `${API_BASE_URL}/feedback/inventory/review/${product.inventoryId}`
       );
-      const { avgRating, totalReviews, reviews } = res.data || {};
+      const { unwrapApiResponse } = await import("../utils/apiResponse");
+      const reviewPayload = unwrapApiResponse(res.data) || res.data || {};
+      const { avgRating, totalReviews, reviews } = reviewPayload;
       const normalizedReviews = (reviews || []).map((r) => ({
         id: r.id,
         userName: r.userName || t("ui.verifiedBuyer"),
@@ -134,7 +136,9 @@ function ProductDetails() {
   const fetchProductDetails = async () => {
     try {
       const res1 = await getProductByPmsId(productId);
-      const inventory = res1.data.content ? res1.data.content[0] : res1.data;
+      const inventory = Array.isArray(res1.data?.content)
+        ? res1.data.content[0]
+        : res1.data;
 
       const images = [
         inventory.imageUrl1,

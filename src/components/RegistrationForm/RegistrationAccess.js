@@ -3,6 +3,11 @@ import { Form, Row, Col, Button, Spinner } from "react-bootstrap";
 import {  toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useLocation } from "react-router-dom";
+import {
+  INDIAN_MOBILE_REGEX,
+  SHG_CODE_REGEX,
+  OTP_4_TO_6_REGEX,
+} from "../../utils/validationConstants";
 
 const RegistrationAccess = ({ onVerified, onShgFetched ,setVerifiedMobileNo,}) => {
   const isValidationNeeded = true;
@@ -55,8 +60,17 @@ const RegistrationAccess = ({ onVerified, onShgFetched ,setVerifiedMobileNo,}) =
       return;
     }
 
-    if (!/^\d{10}$/.test(mobile.trim())) {
-      toast.warning("Please enter valid 10 digit mobile number");
+    if (!SHG_CODE_REGEX.test(code.trim())) {
+      toast.warning(
+        "Please enter a valid SHG Code (3–30 letters or numbers, no spaces).",
+      );
+      return;
+    }
+
+    if (!INDIAN_MOBILE_REGEX.test(mobile.trim())) {
+      toast.warning(
+        "Please enter valid 10 digit mobile number starting with 6, 7, 8 or 9",
+      );
       return;
     }
 
@@ -98,17 +112,22 @@ const RegistrationAccess = ({ onVerified, onShgFetched ,setVerifiedMobileNo,}) =
         throw new Error("Network response was not ok");
       }
 
-      const data = await response.json();
+      const body = await response.json();
+      // dual-read: envelope.data (ShgBean) or legacy bare ShgBean
+      const data = body?.status !== undefined ? body.data : body;
 
       if (data?.srlm) {
         setShgData(data);
         onShgFetched && onShgFetched(data);
-        toast.success("SHG data found and OTP sent successfully!");
+        toast.success(body?.message || "SHG data found and OTP sent successfully!");
         setOtpSent(true);
         setOtpVerified(false);
         setResendTimer(120);
+        setFormData((prev) => ({ ...prev, otp: "" }));
       } else {
-        toast.error(data?.errorMessage || "No SHG data found");
+        toast.error(
+          body?.message || data?.errorMessage || "No SHG data found",
+        );
         setShgData(null);
         setOtpSent(false);
         setOtpVerified(false);
@@ -124,8 +143,8 @@ const RegistrationAccess = ({ onVerified, onShgFetched ,setVerifiedMobileNo,}) =
   const handleVerifyOtp = async () => {
     const { code, mobile, otp } = formData;
 
-    if (!otp) {
-      toast.warning("Please enter the OTP");
+    if (!OTP_4_TO_6_REGEX.test(String(otp).trim())) {
+      toast.warning("Please enter a valid OTP (4–6 digits)");
       return;
     }
 
@@ -150,16 +169,19 @@ const RegistrationAccess = ({ onVerified, onShgFetched ,setVerifiedMobileNo,}) =
         throw new Error("Network response was not ok");
       }
 
-      const data = await response.json();
+      const body = await response.json();
+      // dual-read: envelope {status,data:{id}} or legacy {id}
+      const id =
+        body?.data?.id ?? body?.id ?? (body === true ? 1 : undefined);
+      const ok = body?.status === true || id === 1 || id === "1";
 
-      if (data?.id === 1 || data === true) {
-          // OTP verified mobile save in parent
-  setVerifiedMobileNo(mobile.trim());
-        toast.success("OTP verified successfully!");
+      if (ok) {
+        setVerifiedMobileNo(mobile.trim());
+        toast.success(body?.message || "OTP verified successfully!");
         setOtpVerified(true);
         onVerified();
       } else {
-        toast.error(data?.message || "Invalid OTP! Please try again.");
+        toast.error(body?.message || "Invalid OTP! Please try again.");
       }
     } catch (error) {
       console.error("Error verifying OTP:", error);
@@ -194,8 +216,12 @@ const RegistrationAccess = ({ onVerified, onShgFetched ,setVerifiedMobileNo,}) =
                 type="text"
                 placeholder="Enter Group Code"
                 value={formData.code}
+                maxLength={30}
                 onChange={(e) =>
-                  setFormData({ ...formData, code: e.target.value })
+                  setFormData({
+                    ...formData,
+                    code: e.target.value.replace(/[^A-Za-z0-9]/g, ""),
+                  })
                 }
               />
             </Form.Group>
@@ -295,7 +321,11 @@ const RegistrationAccess = ({ onVerified, onShgFetched ,setVerifiedMobileNo,}) =
               </Form.Group>
             </Col>
             <Col md={6} className="d-flex align-items-end justify-content-start">
-              <Button variant="success" onClick={handleVerifyOtp} disabled={loading}>
+              <Button
+                variant="success"
+                onClick={handleVerifyOtp}
+                disabled={loading}
+              >
                 {loading ? "Verifying..." : "Verify OTP"}
               </Button>
             </Col>

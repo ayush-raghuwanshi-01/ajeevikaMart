@@ -1,4 +1,4 @@
-import { useState, useContext } from "react";
+import { useState, useContext, useEffect } from "react";
 import axios from "axios";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./Login.css";
@@ -9,6 +9,7 @@ import { useDispatch } from "react-redux";
 import { AuthContext } from "../../context/AuthContext";
 import { loginWithOtp } from "../../services/authService";
 import { completeLoginSession } from "../../services/completeLoginSession";
+import { INDIAN_MOBILE_REGEX, OTP_4_TO_6_REGEX } from "../../utils/validationConstants";
 import {
   FaMobileAlt, FaKey, FaArrowRight, FaSignInAlt,
   FaShoppingBag, FaHeart, FaLeaf,
@@ -40,19 +41,30 @@ const LoginWithOTP = () => {
   const [otp, setOtp] = useState("");
   const [usersList, setUsersList] = useState([]);
   const [usersFetched, setUsersFetched] = useState(false);
+  const [resendTimer, setResendTimer] = useState(0);
 
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (resendTimer <= 0) return undefined;
+    const t = setTimeout(() => setResendTimer((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendTimer]);
 
   // ── FETCH USERS ──
   const handleFetchUsers = async () => {
     setError(""); setMessage(""); setUsersList([]); setUsersFetched(false);
     if (!formData.mobileNumber) { setError("Mobile number is required"); return; }
-    if (formData.mobileNumber.length !== 10) { setError("Enter valid 10 digit mobile number"); return; }
+    if (!INDIAN_MOBILE_REGEX.test(formData.mobileNumber)) {
+      setError("Enter valid 10 digit mobile number starting with 6, 7, 8 or 9");
+      return;
+    }
     try {
       setLoading(true);
       const response = await axios.get(`${BASE_URL}/mpmartv/getUsersByMobile`, { params: { mobile: formData.mobileNumber } });
-      const data = response.data;
-      if (data.status && data.users?.length > 0) { setUsersList(data.users); setUsersFetched(true); toast.success("Users fetched successfully"); }
+      const data = response.data || {};
+      const users = data?.data?.users ?? data.users;
+      if (data.status && users?.length > 0) { setUsersList(users); setUsersFetched(true); toast.success("Users fetched successfully"); }
       else setError(data.message || "No users found");
     } catch (err) { console.error(err); setError(err.response?.data?.message || "Unable to fetch users"); }
     finally { setLoading(false); }
@@ -74,16 +86,60 @@ const LoginWithOTP = () => {
       });
       const data = await response.json();
       if (!response.ok) { setError("Failed to send OTP"); return; }
-      if (data.flag) { toast.success(data.successMessage || "OTP sent successfully"); setOtpSent(true); }
-      else setError(data.successMessage || "Unable to send OTP");
+      // dual-read: envelope {status,message,data} or legacy {flag,successMessage}
+      const ok = data.status === true || data.flag === true || data.data?.flag === true;
+      const msg = data.message || data.successMessage || data.data?.successMessage || "OTP sent successfully";
+      if (ok) {
+        toast.success(msg);
+        setOtpSent(true);
+        setOtp("");
+        setResendTimer(30);
+      }
+      else setError(msg || "Unable to send OTP");
     } catch (err) { console.error(err); setError("Server error. Please try again."); }
     finally { setLoading(false); }
+  };
+
+  // ── RESEND OTP (same endpoint as send; regenerates OTP + resets 10-min expiry) ──
+  const handleResendOtp = async () => {
+    if (resendTimer > 0 || loading) return;
+    setError("");
+    setMessage("");
+    if (!formData.mobileNumber || !formData.selectedUserId) {
+      setError("Please select user before resending OTP");
+      return;
+    }
+    try {
+      setLoading(true);
+      const response = await fetch(`${BASE_URL}/mpmartv/sendOtpForgotPassword`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile: formData.mobileNumber, userId: formData.selectedUserId }),
+      });
+      const data = await response.json();
+      if (!response.ok) { setError("Failed to resend OTP"); return; }
+      const ok = data.status === true || data.flag === true || data.data?.flag === true;
+      const msg = data.message || data.successMessage || data.data?.successMessage || "OTP resent successfully";
+      if (ok) {
+        toast.success(msg);
+        setOtp("");
+        setResendTimer(30);
+      } else {
+        setError(msg || "Unable to resend OTP");
+        toast.error(msg || "Unable to resend OTP");
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Server error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ── VERIFY OTP AND SIGN IN ──
   const handleVerifyOtp = async () => {
     setError(""); setMessage("");
-    if (!otp || otp.trim().length < 4) { toast.error("Enter valid OTP"); return; }
+    if (!otp || !OTP_4_TO_6_REGEX.test(otp.trim())) { toast.error("Enter valid OTP"); return; }
     try {
       setLoading(true);
       const res = await loginWithOtp(formData.mobileNumber, formData.selectedUserId, otp.trim());
@@ -240,8 +296,31 @@ const LoginWithOTP = () => {
                       maxLength={6}
                       placeholder={t("ui.enterOtp")}
                       value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (/^\d{0,6}$/.test(value)) setOtp(value);
+                      }}
                     />
+                  </div>
+                  <div style={{ marginTop: "0.5rem", textAlign: "right" }}>
+                    <button
+                      type="button"
+                      className="lp-link-btn"
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: resendTimer > 0 || loading ? "#999" : "#0d6efd",
+                        cursor: resendTimer > 0 || loading ? "not-allowed" : "pointer",
+                        padding: 0,
+                        fontSize: "0.9rem",
+                      }}
+                      disabled={loading || resendTimer > 0}
+                      onClick={handleResendOtp}
+                    >
+                      {resendTimer > 0
+                        ? (t("ui.resendIn", { seconds: resendTimer }) || `Resend OTP in ${resendTimer}s`)
+                        : (t("ui.resendOtp") || "Resend OTP")}
+                    </button>
                   </div>
                 </div>
               )}
