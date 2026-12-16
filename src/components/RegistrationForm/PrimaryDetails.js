@@ -79,7 +79,8 @@ console.log("shgData",shgData)
                 setWhatsappMobile(val);
            }}
          //  Browser-level 10 digit validation
-         pattern="\d{10}"
+         pattern="[6-9][0-9]{9}"
+         title="Mobile number must be 10 digits starting with 6, 7, 8 or 9"
            />
           </Form.Group>
           </Col>

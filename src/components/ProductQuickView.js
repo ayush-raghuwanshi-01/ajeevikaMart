@@ -58,12 +58,13 @@ const ProductQuickView = ({ productId, inventoryId, onClose }) => {
           `${process.env.REACT_APP_API_URL}/mpmart/fetchSHGProductDetailsValue/${productId}`
         );
 
-        const p = response.data;
+        const { unwrapApiResponse } = await import("../utils/apiResponse");
+        const p = unwrapApiResponse(response.data) || response.data;
 
         const response2 = await axios.get(
           `${process.env.REACT_APP_API_URL}/api/inventory/${inventoryId}`
         );
-        const p2 = response2.data
+        const p2 = unwrapApiResponse(response2.data) || response2.data;
         // console.log("p2 response", p2)
 
         const images = [

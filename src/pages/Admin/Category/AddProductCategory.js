@@ -22,6 +22,20 @@ import {
 } from "../../../features/manageCategory/manageCategorySlice";
 import { getCategories } from "../../../services/categoryService";
 import { toast } from "react-toastify";
+import { CATEGORY_NAME_REGEX } from "../../../utils/validationConstants";
+
+// ---------- Validation constants ----------
+const NAME_REGEX = CATEGORY_NAME_REGEX;
+const MAX_TAX = 50; // CGST mirrors SGST and IGST = SGST + CGST, so IGST stays <= 100
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/bmp"];
+const MAX_IMAGE_MB = 2;
+const MAX = {
+  name: 50,
+  description: 500,
+  metaTitle: 70,
+  metaKeywords: 200,
+  metaDescription: 300,
+};
 
 const AddProductCategory = () => {
   const navigate = useNavigate();
@@ -175,6 +189,17 @@ useEffect(() => {
     const file = e.target.files[0];
     if (!file) return;
 
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      toast.error("Only jpg, jpeg, png or bmp images are allowed.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+      toast.error(`Image must be under ${MAX_IMAGE_MB} MB.`);
+      e.target.value = "";
+      return;
+    }
+
     setImageFile(file);
     setExistingImageName("");
 
@@ -303,6 +328,29 @@ useEffect(() => {
       return;
     }
 
+    const enName = (
+      labelAsCategory === "Parent" ? categoryName : subCategoryName
+    ).trim();
+
+    if (!isEdit && labelAsCategory === "Child" && !parentCategory) {
+      setErrorMessage("Please select a Parent Category.");
+      toast.error("Please select a Parent Category.");
+      return;
+    }
+
+    if (!NAME_REGEX.test(enName)) {
+      const msg =
+        "Category name must be 3–50 characters (letters, numbers, spaces, . , - ' ( ) & /).";
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (Number(sgst) > MAX_TAX) {
+      toast.error(`SGST cannot exceed ${MAX_TAX}%.`);
+      return;
+    }
+
     const result = await Swal.fire({
       title: "Confirm",
       text: isEdit
@@ -412,8 +460,8 @@ const handleTaxInput = (value, setter) => {
 
   const num = parseFloat(value);
 
-  //  Prevent negative & invalid numbers
-  if (!isNaN(num) && num >= 0) {
+  //  Prevent negative, invalid and above-limit numbers
+  if (!isNaN(num) && num >= 0 && num <= MAX_TAX) {
     setter(num);
   }
 };
@@ -510,6 +558,7 @@ const handleTaxInput = (value, setter) => {
                           ? categoryName
                           : subCategoryName
                       }
+                      maxLength={MAX.name}
                       onChange={(e) =>
                         labelAsCategory === "Parent"
                           ? setCategoryName(e.target.value)
@@ -532,6 +581,7 @@ const handleTaxInput = (value, setter) => {
                       <Form.Control
                         type="text"
                         value={categoryNameHindi}
+                        maxLength={MAX.name}
                         onChange={(e) => setCategoryNameHindi(e.target.value)}
                       />
                     </Form.Group>
@@ -549,6 +599,7 @@ const handleTaxInput = (value, setter) => {
                       <Form.Control
                         type="text"
                         value={categoryNameHindi}
+                        maxLength={MAX.name}
                         onChange={(e) => setCategoryNameHindi(e.target.value)}
                       />
                     </Form.Group>
@@ -667,8 +718,12 @@ const handleTaxInput = (value, setter) => {
   step="0.01"
   value={sgst}
   disabled={labelAsCategory === "Child"}
+  max={MAX_TAX}
   onChange={(e) => {
     const value = e.target.value;
+
+    // ignore values above the limit (SGST stays unchanged, so CGST must too)
+    if (value !== "" && parseFloat(value) > MAX_TAX) return;
 
     handleTaxInput(value, setSgst);
 
@@ -715,6 +770,7 @@ const handleTaxInput = (value, setter) => {
                     as="textarea"
                     rows={5}
                     value={description}
+                    maxLength={MAX.description}
                     onChange={(e) => setDescription(e.target.value)}
                   />
                 </Form.Group>
@@ -728,7 +784,7 @@ const handleTaxInput = (value, setter) => {
                   <Form.Label>Upload / Change Image</Form.Label>
                   <Form.Control
                     type="file"
-                    accept="image/*"
+                    accept=".jpg,.jpeg,.png,.bmp"
                     ref={fileInputRef}
                     onChange={handleImageUpload}
                   />
@@ -764,6 +820,7 @@ const handleTaxInput = (value, setter) => {
                   <Form.Label>Meta Title</Form.Label>
                   <Form.Control
                     value={metaTitle}
+                    maxLength={MAX.metaTitle}
                     onChange={(e) => setMetaTitle(e.target.value)}
                   />
                 </Form.Group>
@@ -774,6 +831,7 @@ const handleTaxInput = (value, setter) => {
                   <Form.Label>Meta Keywords</Form.Label>
                   <Form.Control
                     value={metaKeywords}
+                    maxLength={MAX.metaKeywords}
                     onChange={(e) => setMetaKeywords(e.target.value)}
                   />
                 </Form.Group>
@@ -790,6 +848,7 @@ const handleTaxInput = (value, setter) => {
                     as="textarea"
                     rows={4}
                     value={metaDescription}
+                    maxLength={MAX.metaDescription}
                     onChange={(e) => setMetaDescription(e.target.value)}
                   />
                 </Form.Group>

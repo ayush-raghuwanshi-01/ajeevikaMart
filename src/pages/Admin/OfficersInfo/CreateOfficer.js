@@ -72,7 +72,8 @@ function CreateOfficer() {
     (async () => {
       try {
         const res = await api.get(`${API_BASE}/api/warehouses`);
-        setWarehouseList(res.data.content || []);
+        const { unwrapPageData } = await import("../../../utils/apiResponse");
+        setWarehouseList(unwrapPageData(res.data).content);
       } catch (e) {
         console.error("Failed to load warehouses", e);
         setWarehouseList([]);
@@ -129,11 +130,13 @@ function CreateOfficer() {
         return;
       }
       const data = await res.json();
-      if (!data.aaData || !Array.isArray(data.aaData)) {
+      const { unwrapDataTable } = await import("../../../utils/apiResponse");
+      const blocks = unwrapDataTable(data).aaData;
+      if (!blocks.length) {
         setBlocks([]);
         return;
       }
-      const blocksOptions = data.aaData.map((b) => ({
+      const blocksOptions = blocks.map((b) => ({
         value: b.demoGraphyId,
         label: b.demoGraphyNameEnglish,
       }));

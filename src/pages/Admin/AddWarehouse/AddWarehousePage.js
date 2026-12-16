@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../context/AuthContext";
 import api from "../../../services/api";
 import Swal from "sweetalert2";
+import { unwrapPincodeLookup } from "../../../utils/apiResponse";
 /* ---------- REGEX HELPERS ---------- */
 const ENGLISH_REGEX = /^[A-Za-z0-9\s.,()-]*$/;
 const NO_NUM_REGEX = /^[A-Za-z\s.,()-]*$/;
@@ -51,7 +52,9 @@ export default function AddWarehousePage() {
   //   (async () => {
   //     try {
   //       const res = await api.get("/warehouse/getOffices");
-  //       setOfficeList(res.data || []);
+  //       const { unwrapApiResponse } = await import("../../../utils/apiResponse");
+  //       const list = unwrapApiResponse(res.data);
+  //       setOfficeList(Array.isArray(list) ? list : []);
   //     } catch (e) {
   //       console.error("Failed to load offices", e);
   //       setOfficeList([]);
@@ -166,18 +169,18 @@ export default function AddWarehousePage() {
       setFetchingPin(true);
       const res = await api.get(`/department/pincode/${pin}`);
       if (latestPincodeRef.current && latestPincodeRef.current !== pin) return;
-      const data = res.data;
-      if (!data || String(data.status).toLowerCase() !== "success") {
+      const { ok, message, payload } = unwrapPincodeLookup(res.data);
+      if (!ok || !payload) {
         setPincodeVerified(false);
         setDistrict("");
         setErrs((e) => ({
           ...e,
-          pincode: data?.message || "Invalid pincode",
+          pincode: message || "Invalid pincode",
         }));
         return;
       }
       setPincodeVerified(true);
-      setDistrict(data.district || "");
+      setDistrict(payload.district || "");
       setErrs((e) => ({ ...e, pincode: "" }));
     } catch (err) {
       if (latestPincodeRef.current && latestPincodeRef.current !== pin) return;
@@ -207,8 +210,8 @@ export default function AddWarehousePage() {
 
     if (!model.address.trim()) e.address = "Address is required";
 
-    if (!/^\d{6}$/.test((model.pincode || "").trim()))
-      e.pincode = "Enter a valid 6 digit pincode";
+    if (!/^[1-9]\d{5}$/.test((model.pincode || "").trim()))
+      e.pincode = "Enter a valid 6 digit pincode (cannot start with 0)";
     else if (!pincodeVerified)
       e.pincode = "Please verify pincode before saving";
 
@@ -221,6 +224,8 @@ export default function AddWarehousePage() {
 
     if (!model.contactMobile.trim())
       e.contactMobile = "Contact mobile is required";
+    else if (!INDIAN_MOBILE_REGEX.test(model.contactMobile.trim()))
+      e.contactMobile = "Enter valid Indian mobile number";
 
     setErrs((prev) => ({ ...prev, ...e }));
     return Object.keys(e).length === 0;
@@ -259,10 +264,16 @@ export default function AddWarehousePage() {
 
     try {
       setSubmitting(true);
-      await api.post("/warehouse/add", payload);
+      const res = await api.post("/warehouse/add", payload);
+      const { normalizeMutationResponse } = await import("../../../utils/apiResponse");
+      const result = normalizeMutationResponse(res.data);
+      if (!result.ok) {
+        alert(result.message || "Failed to create & save warehouse");
+        return;
+      }
       setPincodeVerified(false);
       setDistrict("");
-      alert("Warehouse created successfully");
+      alert(result.message || "Warehouse created successfully");
       navigate("/admin/viewWarehouse");
       setModel({
         officeId: "",

@@ -5,12 +5,21 @@ import api from "../../../services/api";
 import { useNavigate } from "react-router-dom";
 import { toast } from 'react-toastify';
 import Swal from "sweetalert2";
+import { INDIAN_MOBILE_REGEX } from "../../../utils/validationConstants";
 
 // ====== API BASE URL (from .env) ======
 const API_BASE_URL = process.env.REACT_APP_API_URL;
 const BASE_URL = process.env.REACT_APP_API_URL || "";
 const IMAGE_FALLBACK = `${process.env.REACT_APP_IMAGE_BASE_URL}/images/no-image-available.png`;
 
+const imageRefError = (v) => {
+  const val = String(v ?? "").trim();
+  if (!val) return "";
+  if (/\s/.test(val)) return "must not contain spaces";
+  if (/^(javascript|data):/i.test(val)) return "is not a valid reference";
+  if (val.length > 300) return "is too long (max 300 characters)";
+  return "";
+};
 
 // ====== STATUS MAPPING ======
 
@@ -472,7 +481,8 @@ const demographyDistrictId = safeDemography?.demographyId;
         params,
       });
 
-      const { iTotalRecords, aaData } = res.data || {};
+      const { unwrapDataTable } = await import("../../../utils/apiResponse");
+      const { iTotalRecords, aaData } = unwrapDataTable(res.data);
       const list = aaData || [];
 
       const uniqueStatuses = Array.from(
@@ -506,7 +516,8 @@ const demographyDistrictId = safeDemography?.demographyId;
     try {
 
       const res = await api.get(`/department/productDetailss/${row.id}`);
-      setEditRowData(res.data);
+      const { unwrapApiResponse } = await import("../../../utils/apiResponse");
+      setEditRowData(unwrapApiResponse(res.data));
     } catch (error) {
       console.error("Failed to fetch product for editing", error);
       setEditRowData(null);
@@ -518,23 +529,82 @@ const demographyDistrictId = safeDemography?.demographyId;
 
   const handleEditChange = (e) => {
     const { name, value } = e.target;
+    let v = value;
+    if (name === "notificationMobileNo" || name === "mobileNo" || name === "mobileno") {
+      v = value.replace(/\D/g, "").slice(0, 10);
+    }
+    if (name === "availableQuantity") v = value.replace(/[^\d.]/g, "");
+    const fieldName =
+      name === "mobileno" || name === "mobileNo"
+        ? "notificationMobileNo"
+        : name;
     setEditRowData((prev) => ({
       ...prev,
-      [name]: value,
+      [fieldName]: v,
+      ...(name === "mobileNo" || name === "mobileno" ? { mobileNo: v } : {}),
     }));
   };
 
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!editRowData || !editRowData.id) return;
+
+    const mobileRaw =
+      editRowData.notificationMobileNo ?? editRowData.mobileNo ?? "";
+    const mobileStr = String(mobileRaw).trim();
+    if (mobileStr && !INDIAN_MOBILE_REGEX.test(mobileStr)) {
+      toast.error("Mobile number must be 10 digits starting with 6, 7, 8 or 9");
+      return;
+    }
+
+    const { availableQuantity, productMRP, productMSP } = editRowData;
+    if (
+      availableQuantity !== "" &&
+      availableQuantity != null &&
+      !(Number(availableQuantity) > 0)
+    ) {
+      toast.error("Available quantity must be greater than 0.");
+      return;
+    }
+    if (productMRP !== "" && productMRP != null && !(Number(productMRP) > 0)) {
+      toast.error("Product MRP must be greater than 0.");
+      return;
+    }
+    if (
+      productMSP !== "" &&
+      productMSP != null &&
+      Number(productMSP) > Number(productMRP)
+    ) {
+      toast.error("Product MSP cannot be greater than MRP.");
+      return;
+    }
+    for (let i = 1; i <= 5; i++) {
+      const imgErr = imageRefError(editRowData[`imgStr${i}`]);
+      if (imgErr) {
+        toast.error(`Image ${i} ${imgErr}.`);
+        return;
+      }
+    }
+
     setEditLoading(true);
     try {
-      await api.post(`/department/updateSRLMSHGsProduct/${editRowData.id}`, editRowData);
+      const res = await api.post(
+        `/department/updateSRLMSHGsProduct/${editRowData.id}`,
+        editRowData,
+      );
+      const { normalizeMutationResponse } = await import("../../../utils/apiResponse");
+      const result = normalizeMutationResponse(res.data);
+      if (!result.ok) {
+        toast.error(result.message || "Failed to update product");
+        return;
+      }
+      toast.success(result.message || "Product updated successfully");
       setEditModalOpen(false);
       setEditRowData(null);
       fetchData(currentPage, pageSize); // Refresh the list
     } catch (error) {
       console.error("Failed to update product", error);
+      toast.error("Failed to update product");
     } finally {
       setEditLoading(false);
     }
@@ -547,7 +617,8 @@ const demographyDistrictId = safeDemography?.demographyId;
       const params = buildFetchParams(0, 2000000000); // very large number to get all
       const res = await api.get("/department/fetchSRLMSHGsProductList", { params });
       console.log("res ::", res);
-      const { aaData } = res.data || {};
+      const { unwrapDataTable } = await import("../../../utils/apiResponse");
+      const { aaData } = unwrapDataTable(res.data);
       const list = aaData || [];
 
       const uniqueStatuses = Array.from(
@@ -591,7 +662,9 @@ const demographyDistrictId = safeDemography?.demographyId;
         "/department/fetchSRLMSHGsMemberInformationProductList",
         { params }
       );
-      setMembers(res.data || []);
+      const { unwrapApiResponse } = await import("../../../utils/apiResponse");
+      const members = unwrapApiResponse(res.data);
+      setMembers(Array.isArray(members) ? members : []);
     } catch (err) {
       console.error("Error fetching members list", err);
       setMembers([]);
@@ -627,8 +700,8 @@ const demographyDistrictId = safeDemography?.demographyId;
 
     try {
       const res = await api.get(`/department/productDetailss/${row.id}`);
-      // JSON directly mil raha hai
-      setProductHtml(res.data);
+      const { unwrapApiResponse } = await import("../../../utils/apiResponse");
+      setProductHtml(unwrapApiResponse(res.data));
     } catch (err) {
       console.error("Error fetching product details", err);
       setProductHtml({ error: true });
@@ -747,8 +820,9 @@ const demographyDistrictId = safeDemography?.demographyId;
 
   useEffect(() => {
     api.get("/department/fetchDistrictDemography")
-      .then(res => {
-        setDistrictList(res.data?.aaData || []);
+      .then(async (res) => {
+        const { unwrapDataTable } = await import("../../../utils/apiResponse");
+        setDistrictList(unwrapDataTable(res.data).aaData);
       })
       .catch(() => setDistrictList([]));
   }, []);
@@ -769,8 +843,9 @@ const demographyDistrictId = safeDemography?.demographyId;
     }
 
     api.get(`/department/fetchBlockByDistrictSRLM/${filters.district}`)
-      .then((res) => {
-        setBlockList(res.data?.aaData || []);
+      .then(async (res) => {
+        const { unwrapDataTable } = await import("../../../utils/apiResponse");
+        setBlockList(unwrapDataTable(res.data).aaData);
       })
       .catch(() => setBlockList([]));
   }, [filters.district]);
@@ -847,13 +922,18 @@ const demographyDistrictId = safeDemography?.demographyId;
       };
 
       const res = await api.get("/department/updateShgProductList", { params });
+      const { normalizeMutationResponse } = await import("../../../utils/apiResponse");
+      const result = normalizeMutationResponse(res.data);
+      if (!result.ok) {
+        throw new Error(result.message || "Update failed");
+      }
 
       await fetchData(currentPage, pageSize);
 
       Swal.fire({
         icon: "success",
         title: "Updated!",
-        text: "Status has been updated successfully.",
+        text: result.message || "Status has been updated successfully.",
         timer: 1500,
         showConfirmButton: false,
       });
@@ -864,7 +944,7 @@ const demographyDistrictId = safeDemography?.demographyId;
       Swal.fire({
         icon: "error",
         title: "Failed",
-        text: "Something went wrong while updating.",
+        text: err?.message || "Something went wrong while updating.",
       });
 
     } finally {

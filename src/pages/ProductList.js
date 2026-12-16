@@ -109,7 +109,8 @@ function ProductList() {
         }
       );
 
-      const data = res.data;
+      const { unwrapApiResponse } = await import("../utils/apiResponse");
+      const data = unwrapApiResponse(res.data) || res.data;
       setCategoryData(data);
 
       let list = Array.isArray(data?.products) ? data.products : [];
@@ -170,8 +171,12 @@ function ProductList() {
               }
             );
 
+            const payload =
+              response.data?.data && typeof response.data.data === "object"
+                ? response.data.data
+                : response.data;
             const total = Number(
-              response.data?.totalElements ?? response.data?.products?.length ?? 0
+              payload?.totalElements ?? payload?.products?.length ?? 0
             );
 
             return [String(category.id), Number.isFinite(total) ? total : null];

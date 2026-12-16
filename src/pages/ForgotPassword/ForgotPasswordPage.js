@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useNavigate } from "react-router-dom";
@@ -10,6 +10,13 @@ import {
 import api from "../../services/api";
 import { useTranslation } from "react-i18next";
 import "../Login/Login.css";
+import {
+  INDIAN_MOBILE_REGEX,
+  OTP_4_TO_6_REGEX,
+  STRONG_PASSWORD_REGEX,
+  STRONG_PASSWORD_MESSAGE,
+  rejectPasswordSameAsIdentifiers,
+} from "../../utils/validationConstants";
 
 const IMAGE_URL = process.env.REACT_APP_IMAGE_BASE_URL;
 
@@ -38,20 +45,32 @@ const ForgotPasswordPage = () => {
   const [users, setUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [userFetched, setUserFetched] = useState(false);
+  const [resendTimer, setResendTimer] = useState(0);
 
   const navigate = useNavigate();
 
-  const validateMobile = (m) => /^\d{10}$/.test(m);
+  const validateMobile = (m) => INDIAN_MOBILE_REGEX.test(m);
+
+  useEffect(() => {
+    if (resendTimer <= 0) return undefined;
+    const t = setTimeout(() => setResendTimer((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendTimer]);
 
   const fetchUsers = async () => {
-    if (!validateMobile(mobile)) { toast.error("Enter valid 10-digit mobile number"); return; }
+    if (!validateMobile(mobile)) {
+      toast.error("Enter valid 10-digit mobile number starting with 6, 7, 8 or 9");
+      return;
+    }
     try {
       setLoading(true);
       const res = await api.get(
         `${process.env.REACT_APP_API_URL}/mpmartv/getUsersByMobile?mobile=${mobile}`
       );
-      if (res.data.status) { setUsers(res.data.users); setUserFetched(true); }
-      else toast.error(res.data.message);
+      const body = res.data || {};
+      const users = body?.data?.users ?? body.users;
+      if (body.status) { setUsers(users || []); setUserFetched(true); }
+      else toast.error(body.message);
     } catch { toast.error("Error fetching users"); }
     finally { setLoading(false); }
   };
@@ -73,19 +92,63 @@ const ForgotPasswordPage = () => {
         `${process.env.REACT_APP_API_URL}/mpmartv/generateOtpForLogin?${params}`
       );
       const result = response.data;
-      if (result.status) { setMessage("OTP sent successfully!"); setOtpSent(true); }
+      if (result.status) {
+        setMessage("OTP sent successfully!");
+        setError("");
+        setOtpSent(true);
+        setOtp("");
+        setResendTimer(30);
+      }
       else setError(result.message || "Error sending OTP");
     } catch { setError("Error sending OTP"); }
     finally { setLoading(false); }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendTimer > 0 || loading || !selectedUser) return;
+    setError("");
+    setMessage("");
+    try {
+      setLoading(true);
+      const params = new URLSearchParams({ userId: selectedUser.userId }).toString();
+      const response = await api.get(
+        `${process.env.REACT_APP_API_URL}/mpmartv/generateOtpForLogin?${params}`
+      );
+      const result = response.data;
+      if (result.status) {
+        toast.success(result.message || "OTP resent successfully");
+        setMessage("OTP resent successfully!");
+        setOtp("");
+        setResendTimer(30);
+      } else {
+        const msg = result.message || "Failed to resend OTP";
+        setError(msg);
+        toast.error(msg);
+      }
+    } catch {
+      setError("Failed to resend OTP");
+      toast.error("Failed to resend OTP");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSetPassword = async (e) => {
     e.preventDefault();
     setError(""); setMessage("");
     if (!selectedUser) { toast.error("Please select a user"); return; }
-    if (!otp || otp.length < 4) { toast.error("Enter a valid OTP."); return; }
+    if (!otp || !OTP_4_TO_6_REGEX.test(otp.trim())) { toast.error("Enter a valid OTP."); return; }
     if (!newPassword || !confirmPassword) { toast.error("Enter the new password."); return; }
     if (newPassword !== confirmPassword) { toast.error("New password and confirm password do not match."); return; }
+    if (!STRONG_PASSWORD_REGEX.test(newPassword)) {
+      toast.error(STRONG_PASSWORD_MESSAGE);
+      return;
+    }
+    const sameIdErr = rejectPasswordSameAsIdentifiers(newPassword, { mobile });
+    if (sameIdErr) {
+      toast.error(sameIdErr);
+      return;
+    }
     try {
       setLoading(true);
       const res = await api.post("/api/auth/forgot-password/reset", {
@@ -245,6 +308,25 @@ const ForgotPasswordPage = () => {
                         value={otp}
                         onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ""))}
                       />
+                    </div>
+                    <div style={{ marginTop: "0.5rem", textAlign: "right" }}>
+                      <button
+                        type="button"
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: resendTimer > 0 || loading ? "#999" : "#0d6efd",
+                          cursor: resendTimer > 0 || loading ? "not-allowed" : "pointer",
+                          padding: 0,
+                          fontSize: "0.9rem",
+                        }}
+                        disabled={loading || resendTimer > 0}
+                        onClick={handleResendOtp}
+                      >
+                        {resendTimer > 0
+                          ? (t("ui.resendIn", { seconds: resendTimer }) || `Resend OTP in ${resendTimer}s`)
+                          : (t("ui.resendOtp") || "Resend OTP")}
+                      </button>
                     </div>
                   </div>
                   <div className="lp-form-group">
