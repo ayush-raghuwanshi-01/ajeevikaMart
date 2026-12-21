@@ -9,7 +9,6 @@ import {
   Form,
   Badge,
   OverlayTrigger, Tooltip,
-  Dropdown
 } from "react-bootstrap";
 import {
   FaSearch, FaShoppingCart, FaTimes, FaClipboardList,
@@ -17,7 +16,7 @@ import {
   FaUserPlus, FaHome, FaLayerGroup, FaRegCircle,
   FaThLarge, FaBorderAll, FaShoppingBag,
   FaCoffee, FaLeaf, FaUserCircle, FaBolt, FaTag,
-  FaSun, FaMoon, FaHeart, FaPalette, FaGem, FaGift,
+  FaHeart, FaPalette, FaGem, FaGift,
   FaBoxOpen, FaStore, FaFeatherAlt, FaFire, FaCube,
   FaHandHoldingHeart, FaSeedling, FaSprayCan, FaMapMarkedAlt,
 } from "react-icons/fa";
@@ -87,8 +86,6 @@ function NavBar() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
 
-  const [darkMode, setDarkMode] = useState(localStorage.getItem("theme") === "dark");
-  const [fontSize, setFontSize] = useState(16);
   const [isSticky, setIsSticky] = useState(false);
   const a11yBarRef = useRef(null);
   const [a11yBarHeight, setA11yBarHeight] = useState(0);
@@ -124,26 +121,6 @@ function NavBar() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
-  useEffect(() => {
-    document.documentElement.removeAttribute("data-theme");
-    if (darkMode) {
-      document.body.classList.add("bg-dark", "text-light");
-    } else {
-      document.body.classList.remove("bg-dark", "text-light");
-    }
-    localStorage.setItem("theme", darkMode ? "dark" : "light");
-  }, [darkMode]);
-
-  useEffect(() => {
-    document.body.style.fontSize = "";
-    document.documentElement.style.fontSize = `${fontSize}px`;
-  }, [fontSize]);
-
-  const toggleTheme = () => setDarkMode((prev) => !prev);
-  const increaseFont = () => setFontSize((prev) => Math.min(prev + 2, 24));
-  const decreaseFont = () => setFontSize((prev) => Math.max(prev - 2, 12));
-  const resetFont = () => setFontSize(16);
 
   const handleLanguageChange = (e) => {
     const newLang = e.target.value;
@@ -230,16 +207,6 @@ function NavBar() {
             <span className="text-white text-sm">Government of India</span>
           </div>
           <div className="d-flex align-items-center top-bar-right gap-2">
-            <button className="btn btn-sm btn-light font-btn" onClick={increaseFont}>
-              {t("common.fontMax") || "A+"}
-            </button>
-            <button className="btn btn-sm btn-light font-btn" onClick={decreaseFont}>
-              {t("common.fontMin") || "A-"}
-            </button>
-            <button className="btn btn-sm btn-light font-btn" onClick={resetFont}>
-              {t("common.fontNormal") || "A"}
-            </button>
-
             <select
               className="form-select form-select-sm w-auto lang-select"
               onChange={handleLanguageChange}
@@ -248,20 +215,6 @@ function NavBar() {
               <option value="en">English</option>
               <option value="hi">हिंदी</option>
             </select>
-
-            <button className="btn btn-sm btn-light theme-btn" onClick={toggleTheme}>
-              {darkMode ? <FaSun /> : <FaMoon />}
-            </button>
-
-            <Dropdown align="end">
-              <Dropdown.Toggle variant="light" size="sm" id="dropdown-more" className="more-dropdown">
-                More
-              </Dropdown.Toggle>
-
-              <Dropdown.Menu>
-                <Dropdown.Item href="#main-content">{t("ui.skipToContent")}</Dropdown.Item>
-              </Dropdown.Menu>
-            </Dropdown>
           </div>
         </Container>
       </div>

@@ -1,0 +1,54 @@
+/* Aajeevika Mart theme overrides for the UX4G accessibility widget.
+   Kept separate so the vendor CSS can be replaced without losing them. */
+html:root {
+  --color-dark-blue-1: #e91e63;
+}
+
+html .uw-upgrade-badge:focus-visible,
+html .btn-reset-all,
+html .inner-short-key {
+  background-color: #fce4ec;
+}
+
+html .uwaw button:hover {
+  background-color: #fce4ec6b;
+}
+
+html .uw-upgrade-promo {
+  background: linear-gradient(135deg, #fdeef4 0%, #ffffff 100%);
+}
+
+html .uw-upgrade-promo__close:focus-visible {
+  background: rgba(233, 30, 99, 0.12);
+}
+
+html .skip-link {
+  border-color: #e91e63;
+}
+
+/* Smaller floating trigger button (vendor default is 70px) */
+html .uw-widget-custom-trigger {
+  height: 54px;
+  max-width: 54px;
+  padding: 12px;
+  bottom: 20px;
+  right: 16px;
+}
+
+html .uw-widget-custom-trigger:hover {
+  max-width: 300px;
+}
+
+html .uw-widget-custom-trigger img {
+  width: 20px;
+  height: 20px;
+  margin-left: 5px;
+  margin-top: -8px;
+}
+
+html .uw-widget-custom-trigger .short-key {
+  bottom: 6px;
+  left: 8px;
+  right: 8px;
+  font-size: 9px;
+}
