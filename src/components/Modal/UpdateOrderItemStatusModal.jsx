@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Button, Form } from "react-bootstrap";
-
+import { Modal, Button, Form, Spinner } from "react-bootstrap";
 
 const ORDER_ITEM_STATUSES = [
   { id: 1, label: "Pending" },
@@ -16,6 +15,7 @@ const ORDER_ITEM_STATUSES = [
 
 const UpdateOrderItemStatusModal = ({ show, onHide, rowData, onSave }) => {
   const [statusId, setStatusId] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (rowData) {
@@ -23,13 +23,30 @@ const UpdateOrderItemStatusModal = ({ show, onHide, rowData, onSave }) => {
     }
   }, [rowData]);
 
+  const handleUpdate = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSave({
+        orderItemId: rowData.orderItemId,
+        order: { orderId: rowData.orderId },
+        itemStatus: { statusId: statusId },
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (!rowData) return null;
 
-  console.log("statusId :: ", statusId);
-
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
+    <Modal
+      show={show}
+      onHide={saving ? () => {} : onHide}
+      centered
+      backdrop="static"
+    >
+      <Modal.Header closeButton={!saving}>
         <Modal.Title>Update Order Item Status</Modal.Title>
       </Modal.Header>
 
@@ -50,63 +67,47 @@ const UpdateOrderItemStatusModal = ({ show, onHide, rowData, onSave }) => {
             <Form.Control value={rowData.productName} disabled />
           </Form.Group>
 
-          {/* <Form.Group className="mb-2">
-            <Form.Label>Unit Price</Form.Label>
-            <Form.Control value={rowData.unitPrice} disabled />
-          </Form.Group> */}
-
           <Form.Group className="mb-2">
             <Form.Label>Item Status</Form.Label>
             <Form.Select
               value={statusId ?? ""}
               onChange={(e) => setStatusId(Number(e.target.value))}
             >
-              {/* <option key={statusId} value={statusId}
-                onChange={(e) => setStatusId(Number(e.target.value))}
-              >{ORDER_ITEM_STATUSES.find(s => s.id === statusId)?.label}
-              </option> */}
-
-
               {statusId && (
                 <option value={statusId}>
-                  {ORDER_ITEM_STATUSES.find(s => s.id === statusId)?.label}
+                  {ORDER_ITEM_STATUSES.find((s) => s.id === statusId)?.label}
                 </option>
               )}
-              {
-               
-                  <option value={6}>
-                    Delivered
-                  </option>
-               
-
-              }
-
-
+              <option value={6}>Delivered</option>
             </Form.Select>
           </Form.Group>
         </Form>
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>
+        <Button variant="secondary" onClick={onHide} disabled={saving}>
           Cancel
         </Button>
         <Button
           variant="primary"
-          onClick={() =>
-            onSave({
-              orderItemId: rowData.orderItemId,
-              order: {
-                orderId: rowData.orderId,
-              },
-              itemStatus: {
-                statusId: statusId,
-              }
-            })
-          }
-          disabled={!statusId}
+          onClick={handleUpdate}
+          disabled={!statusId || saving}
         >
-          Update
+          {saving ? (
+            <>
+              <Spinner
+                as="span"
+                animation="border"
+                size="sm"
+                role="status"
+                aria-hidden="true"
+                className="me-2"
+              />
+              Updating...
+            </>
+          ) : (
+            "Update"
+          )}
         </Button>
       </Modal.Footer>
     </Modal>

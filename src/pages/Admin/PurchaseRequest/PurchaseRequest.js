@@ -5,6 +5,8 @@ import React, {
   useState,
   useRef,
 } from "react";
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import { useDispatch } from "react-redux";
 import SectionHeader from "../../../components/Shared/SectionHeader";
 import DataTable from "../../../components/Shared/AdminStyles/DataTable";
@@ -73,6 +75,7 @@ const mapOrdersToRows = (orders = []) => {
         quantity: "—",
         unitPrice: "—",
         itemStatus: "—",
+        deliveredDate: "—",
         itemTotalPrice: "—",
 
         subtotalAmount,
@@ -90,6 +93,7 @@ const mapOrdersToRows = (orders = []) => {
 
     // Order has items
     order.items.forEach((item, index) => {
+      const isDelivered = Number(item.itemStatus?.statusId) === 6;
       rows.push({
         orderId,
         orderNumber,
@@ -111,6 +115,11 @@ const mapOrdersToRows = (orders = []) => {
         gstRate: item.gstRate,
         itemTax: item.taxAmount,
         itemStatus: item.itemStatus?.statusName || "—",
+        deliveredDate: isDelivered
+          ? item.deliveryDate
+            ? formatDate(item.deliveryDate)
+            : "Not recorded"
+          : "-",
         itemTotalPrice: item.totalPrice,
 
         subtotalAmount,
@@ -268,6 +277,7 @@ const PurchaseProductList = () => {
       { header: "GST %", accessor: "gstRate" },
       { header: "ITEM TAX", accessor: "itemTax" },
       { header: "DELIVERY STATUS", accessor: "itemStatus" },
+      { header: "DELIVERED DATE", accessor: "deliveredDate" },
       { header: "ITEM TOTAL", accessor: "itemTotalPrice" },
 
       { header: "SUBTOTAL", accessor: "subtotalAmount" },
@@ -325,6 +335,7 @@ const PurchaseProductList = () => {
    // { label: "User ID", key: "userId" },
     { label: "Order Date", key: "orderDate" },
     { label: "Order Status", key: "orderStatus" },
+    { label: "Delivered Date", key: "deliveredDate" },
     { label: "Payment Status", key: "paymentStatus" },
     { label: "Item No", key: "itemSerial" },
     { label: "Product Name", key: "productName" },
@@ -439,6 +450,11 @@ const PurchaseProductList = () => {
             if (!result.ok) {
               throw new Error(result.message || "Failed to update status");
             }
+
+            const itemLabel = selectedRow?.productName
+              ? ` (${String(selectedRow.productName).trim()}, Item #${selectedRow.orderItemId})`
+              : "";
+            toast.success(`${result.message}${itemLabel}`);
 
             handleModalClose();
             setRefreshFlag((prev) => prev + 1);

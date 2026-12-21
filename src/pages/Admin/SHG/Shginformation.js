@@ -1100,13 +1100,10 @@ const [selectedSHGRow, setSelectedSHGRow] = useState(null);
         "../../../utils/apiResponse"
       );
       const mutationResult = normalizeMutationResponse(updateRes.data);
+      let userWarning = "";
       if (!mutationResult.ok) {
         throw new Error(mutationResult.message || "SHG update failed");
       }
-
-      // ======================================================
-      // STATE USER + APPROVE
-      // ======================================================
 
       if (selectedAction === "approve" && userLevel === "STATE") {
         const shgName = selectedRow.groupName
@@ -1117,35 +1114,67 @@ const [selectedSHGRow, setSelectedSHGRow] = useState(null);
           selectedUserType: "shg",
           designation: "shg",
           shgGroupCode: selectedRow.shgGroupCode,
-
           user: {
             name: shgName,
-
             mobileNo: selectedRow.regMobileNo || selectedRow.altMobileNo || "",
-
             emailId: selectedRow.emailId || "",
           },
         };
 
-        await api.post("/department/addDepartmentUser", payload, {
-          withCredentials: true,
-        });
+        const userRes = await api.post(
+          "/department/addDepartmentUser",
+          payload,
+          {
+            withCredentials: true,
+          },
+        );
+        const userResult = normalizeMutationResponse(userRes.data);
+        // Approval is already saved. Don't fail it if the SHG login user already exists.
+        if (
+          !userResult.ok &&
+          !/already exists/i.test(userResult.message || "")
+        ) {
+          userWarning =
+            userResult.message || "SHG login user could not be created.";
+        }
       }
 
-      // ======================================================
-      // REFRESH CURRENT SERVER PAGE
-      // ======================================================
-
+      setShowModal(false);
+      setRemark("");
       await fetchPaginatedSHGData(currentPage, itemsPerPage);
+
+      const levelLabel =
+        userLevel === "STATE"
+          ? "State"
+          : userLevel === "DISTRICT"
+            ? "District"
+            : "Block";
+      const isApprove = selectedAction === "approve";
+
+      Swal.fire({
+        icon: userWarning ? "warning" : "success",
+        title: isApprove ? "Approved!" : "Rejected!",
+        text: userWarning
+          ? `SHG ${isApprove ? "approved" : "rejected"} at ${levelLabel} level, but: ${userWarning}`
+          : `SHG ${isApprove ? "approved" : "rejected"} successfully at ${levelLabel} level.`,
+        timer: userWarning ? undefined : 2000,
+        showConfirmButton: !!userWarning,
+      });
     } catch (error) {
       console.error("Error:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Failed",
+        text:
+          error?.response?.data?.message ||
+          error?.message ||
+          "Something went wrong while updating the SHG.",
+      });
+    } finally {
+      setIsSubmitting(false);
+      setSelectedRow(null);
+      setSelectedAction(null);
     }
-
-    setShowModal(false);
-    setRemark("");
-    setIsSubmitting(false);
-    setSelectedRow(null);
-    setSelectedAction(null);
   };
 
   // ============================================================

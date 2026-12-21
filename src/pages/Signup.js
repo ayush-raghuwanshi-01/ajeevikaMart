@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { Row, Col, Form, Button, Spinner } from "react-bootstrap";
+import React, { useState, useEffect, useRef } from "react";
+import { Row, Col, Form, Button, Spinner, InputGroup } from "react-bootstrap";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -40,7 +41,12 @@ const Signup = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const [resendTimer, setResendTimer] = useState(0);
+  const [otpSending, setOtpSending] = useState(false);
+  const otpSendInFlight = useRef(false);
   const [mobile, setMobile] = useState("");
   const [otp, setOtp] = useState("");
 
@@ -468,9 +474,12 @@ const Signup = () => {
                   <Button
                     className="ms-2"
                     variant="primary"
-                    disabled={resendTimer > 0}
+                    disabled={otpSending || resendTimer > 0}
                     style={{ height: "38px", width: "25%" }}
                     onClick={async () => {
+                      if (otpSendInFlight.current || otpSending || resendTimer > 0) {
+                        return;
+                      }
                       if (!INDIAN_MOBILE_REGEX.test(mobile)) {
                         toast.error(
                           "Please enter a valid 10-digit mobile number starting with 6, 7, 8 or 9!",
@@ -478,6 +487,8 @@ const Signup = () => {
                         return;
                       }
 
+                      otpSendInFlight.current = true;
+                      setOtpSending(true);
                       try {
                         const response = await fetch(
                           `${process.env.REACT_APP_API_URL}/mpmartv/sendOtp`,
@@ -513,10 +524,17 @@ const Signup = () => {
                         console.error("OTP Error:", error);
                         toast.error("Network error. Please try again later!");
                         setIsOtpSent(false);
+                      } finally {
+                        otpSendInFlight.current = false;
+                        setOtpSending(false);
                       }
                     }}
                   >
-                    {resendTimer > 0 ? `Wait: ${resendTimer}s` : "Send OTP"}
+                    {otpSending
+                      ? "Sending..."
+                      : resendTimer > 0
+                        ? `Wait: ${resendTimer}s`
+                        : "Send OTP"}
                   </Button>
                 </div>
               </Form.Group>
@@ -1133,35 +1151,61 @@ const Signup = () => {
 
               <Form.Group className="mb-3">
                 <Form.Label>Password *</Form.Label>
-                <Form.Control
-                  required
-                  type="password"
-                  placeholder="Enter password"
-                  value={formData.password || ""}
-                  onChange={(e) =>
-                    setFormData({ ...formData, password: e.target.value })
-                  }
-                  minLength={8}
-                  maxLength={64}
-                />
+                <InputGroup hasValidation>
+                  <Form.Control
+                    required
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter password"
+                    value={formData.password || ""}
+                    onChange={(e) =>
+                      setFormData({ ...formData, password: e.target.value })
+                    }
+                    minLength={8}
+                    maxLength={64}
+                  />
+                  <button
+                    type="button"
+                    className="sp-eye-btn"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showPassword ? <FaEyeSlash /> : <FaEye />}
+                  </button>
+                </InputGroup>
               </Form.Group>
 
               <Form.Group className="mb-3">
                 <Form.Label>Confirm Password *</Form.Label>
-                <Form.Control
-                  required
-                  type="password"
-                  placeholder="Confirm password"
-                  value={formData.confirmPassword}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      confirmPassword: e.target.value,
-                    })
-                  }
-                  minLength={8}
-                  maxLength={64}
-                />
+                <InputGroup hasValidation>
+                  <Form.Control
+                    required
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="Confirm password"
+                    value={formData.confirmPassword}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        confirmPassword: e.target.value,
+                      })
+                    }
+                    minLength={8}
+                    maxLength={64}
+                  />
+                  <button
+                    type="button"
+                    className="sp-eye-btn"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={
+                      showConfirmPassword
+                        ? "Hide confirm password"
+                        : "Show confirm password"
+                    }
+                  >
+                    {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+                  </button>
+                </InputGroup>
               </Form.Group>
 
               <div className="d-flex justify-content-between align-items-center">

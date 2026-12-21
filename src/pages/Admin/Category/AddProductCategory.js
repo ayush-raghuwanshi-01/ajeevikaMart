@@ -31,10 +31,10 @@ const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/bmp"];
 const MAX_IMAGE_MB = 2;
 const MAX = {
   name: 50,
-  description: 500,
+  description: 250,
   metaTitle: 70,
   metaKeywords: 200,
-  metaDescription: 300,
+  metaDescription: 250,
 };
 
 const AddProductCategory = () => {
@@ -84,6 +84,10 @@ const AddProductCategory = () => {
   const { parentCategories } = useSelector((state) => state.manageCategory);
 
   const handleBack = () => navigate(-1);
+
+  // isFeatured codes — must match backend/DB (1 = featured, 0 = not featured)
+  const FEATURED_YES = 1;
+  const FEATURED_NO = 0;
 
   useEffect(() => {
     dispatch(fetchParentCategories());
@@ -230,7 +234,9 @@ useEffect(() => {
     setMetaTitle(editData.metaTitle || "");
     setMetaKeywords(editData.metaKeywords || "");
     setMetaDescription(editData.metaDescription || "");
-    setFeatureCategory(editData.isFeatured === 2 ? "Yes" : "No");
+    setFeatureCategory(
+      Number(editData.isFeatured) === FEATURED_YES ? "Yes" : "No",
+    );
     setOrderBy(editData.orderBy ?? "");
     setHsnCode(editData.hsnCode || "");
     setSgst(editData.sgst || 0);
@@ -391,7 +397,10 @@ const finalIgst = finalSgst + finalCgst;
       formData.append("metaTitle", metaTitle || "");
       formData.append("metaKeywords", metaKeywords || "");
       formData.append("metaDescription", metaDescription);
-      formData.append("isFeatured", featureCategory === "Yes" ? 2 : 3);
+      formData.append(
+        "isFeatured",
+        featureCategory === "Yes" ? FEATURED_YES : FEATURED_NO,
+      );
       formData.append("orderBy", orderBy);
       formData.append("hsnCode", hsnCode);
       formData.append("sgst", finalSgst);

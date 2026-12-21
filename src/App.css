@@ -77,6 +77,24 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 }
 
+/* Signup — show/hide password eye button (matches Login .lp-eye-btn) */
+.sp-eye-btn {
+  background: none;
+  border: 1px solid #dee2e6;
+  border-left: 1.5px solid #dee2e6;
+  border-radius: 0 0.375rem 0.375rem 0;
+  padding: 0 11px;
+  color: #9ca3af;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: color 0.2s ease;
+}
+.sp-eye-btn:hover {
+  color: var(--sig-pink);
+}
+
 /* Fixed image size */
 .product-img-wrapper {
   height: 200px;
