@@ -23,8 +23,8 @@ import { useTranslation } from "react-i18next";
 import Swal from "sweetalert2";
 import api from "../services/api";
 import {
-  getAmazonSearchUrl,
-  getFlipkartSearchUrl,
+  getAmazonUrl,
+  getFlipkartUrl,
   openMarketplaceSearch,
 } from "../utils/marketplaceLinks";
 const API_BASE_URL = process.env.REACT_APP_API_URL;
@@ -36,12 +36,12 @@ function ProductCard({
   name,
   category,
   // price,
-    salePrice,
+  salePrice,
   mrpWithGst,
   hasDiscount,
   discountPercent,
   quantityAvailable = 0,
-  image,          // ✅ backward compatible (single image)  
+  image, // ✅ backward compatible (single image)
   cgst = 0,
   sgst = 0,
   igst = 0,
@@ -49,11 +49,13 @@ function ProductCard({
   gstSgstAmount = 0,
   gstIgstAmount = 0,
   gstTotalAmount = 0,
-   images = [],    // ✅ NEW: multiple images support
+  images = [], // ✅ NEW: multiple images support
   rating = 0,
   reviews = 0,
   shgGroupName,
   districtName,
+  flipkartLink,
+  amazonLink,
   onAddToCart,
   className = "",
 }) {
@@ -65,7 +67,9 @@ function ProductCard({
 
   // ✅ Build image list (priority: images[] -> image -> fallback)
   const safeImages = useMemo(() => {
-    const cleaned = (images || []).filter((x) => !!x && String(x).trim().length > 0);
+    const cleaned = (images || []).filter(
+      (x) => !!x && String(x).trim().length > 0,
+    );
 
     if (cleaned.length > 0) return cleaned;
 
@@ -97,16 +101,15 @@ function ProductCard({
   // ⭐ Rating Stars
   const renderStars = () => {
     const stars = [];
-   const numericRating = Number(rating) || 0;
+    const numericRating = Number(rating) || 0;
 
-for (let i = 1; i <= 5; i++) {
-  if (numericRating >= i)
-    stars.push(<FaStar key={i} className="text-warning me-1" />);
-  else if (numericRating >= i - 0.5)
-    stars.push(<FaStarHalfAlt key={i} className="text-warning me-1" />);
-  else
-    stars.push(<FaRegStar key={i} className="text-warning me-1" />);
-}
+    for (let i = 1; i <= 5; i++) {
+      if (numericRating >= i)
+        stars.push(<FaStar key={i} className="text-warning me-1" />);
+      else if (numericRating >= i - 0.5)
+        stars.push(<FaStarHalfAlt key={i} className="text-warning me-1" />);
+      else stars.push(<FaRegStar key={i} className="text-warning me-1" />);
+    }
     return stars;
   };
 
@@ -125,9 +128,9 @@ for (let i = 1; i <= 5; i++) {
     e.stopPropagation();
 
     if (quantityAvailable <= 0) {
-    toast.error("This product is out of stock");
-    return;
-  }
+      toast.error("This product is out of stock");
+      return;
+    }
 
     addToCartHandler();
   };
@@ -144,26 +147,26 @@ for (let i = 1; i <= 5; i++) {
     // ----------------------------- Guest Mode -----------------------------
     if (!isLoggedIn) {
       dispatch(
-  addToCart({
-    inventoryId: id,
-    name,
-    category,
+        addToCart({
+          inventoryId: id,
+          name,
+          category,
           // price: Number(String(price).replace("₹", "")),
           price: salePrice,
 
-    image: activeImage,
-    quantity: 1,
+          image: activeImage,
+          quantity: 1,
 
-    // ✅ GST SNAPSHOT
-    cgst,
-    sgst,
-    igst,
-    gstCgstAmount,
-    gstSgstAmount,
-    gstIgstAmount,
-    gstTotalAmount,
-  })
-);
+          // ✅ GST SNAPSHOT
+          cgst,
+          sgst,
+          igst,
+          gstCgstAmount,
+          gstSgstAmount,
+          gstIgstAmount,
+          gstTotalAmount,
+        }),
+      );
 
       Swal.fire({
         icon: "success",
@@ -179,11 +182,11 @@ for (let i = 1; i <= 5; i++) {
         const response = await api.post(
           `${API_BASE_URL}/mpmart/addToCart`,
           { inventoryId: id, quantity: 1 },
-          { withCredentials: true }
+          { withCredentials: true },
         );
 
         const { status, message, data } = response.data;
-console.log("data::",data)
+        console.log("data::", data);
         if (status === true) {
           dispatch(addToCart({ ...data, image: activeImage }));
 
@@ -198,7 +201,6 @@ console.log("data::",data)
           // backend controlled error
           toast.error(message || "Unable to add item.");
         }
-
       } catch (error) {
         // --------- Network / Auth / Unexpected errors ----------
         if (error.response) {
@@ -214,7 +216,6 @@ console.log("data::",data)
             toast.error(error.response.data?.message);
             return;
           }
-          
         }
 
         // --------- Offline fallback (INTENTIONAL) ----------
@@ -225,12 +226,12 @@ console.log("data::",data)
             category,
             // price: Number(String(price).replace("₹", "")),
             price: salePrice,
- 
+
             image: activeImage
               ? `${activeImage}`
               : `${IMAGE_BASE_URL}/no-image-available.png`,
             quantity: 1,
-          })
+          }),
         );
 
         toast.info("🛒 Added to cart (Offline Mode)");
@@ -333,13 +334,12 @@ console.log("data::",data)
                 fontSize: "0.75rem",
                 borderRadius: "6px",
                 zIndex: 3,
-                fontWeight: "600"
+                fontWeight: "600",
               }}
             >
               {t("ui.outOfStock")}
             </div>
           )}
-
 
           {/* ✅ Left/Right buttons if multiple */}
           {canSlide && (
@@ -422,40 +422,51 @@ console.log("data::",data)
           </Card.Title>
 
           {(shgGroupName || districtName) && (
-            <div className="product-shg-chip" title={[shgGroupName, districtName].filter(Boolean).join(" · ")}>
+            <div
+              className="product-shg-chip"
+              title={[shgGroupName, districtName].filter(Boolean).join(" · ")}
+            >
               <FaUsers size={11} style={{ flexShrink: 0, color: "#1a7a4a" }} />
-              {shgGroupName && <span className="product-shg-chip-name">{shgGroupName}</span>}
-              {shgGroupName && districtName && <span className="product-shg-chip-sep">·</span>}
-              {districtName && <span className="product-shg-chip-dist">{districtName}</span>}
+              {shgGroupName && (
+                <span className="product-shg-chip-name">{shgGroupName}</span>
+              )}
+              {shgGroupName && districtName && (
+                <span className="product-shg-chip-sep">·</span>
+              )}
+              {districtName && (
+                <span className="product-shg-chip-dist">{districtName}</span>
+              )}
             </div>
           )}
 
-         <div className="d-flex align-items-center mb-2 small">
-  {renderStars()}
+          <div className="d-flex align-items-center mb-2 small">
+            {renderStars()}
 
-  <span className="ms-1 fw-semibold text-dark">
-    {Number(rating).toFixed(1)}
-  </span>
+            <span className="ms-1 fw-semibold text-dark">
+              {Number(rating).toFixed(1)}
+            </span>
 
-  {reviews > 0 && (
-    <small className="ms-2 text-muted">
-      ({t("ui.reviews", { count: reviews })})
-    </small>
-  )}
-</div>
-          
-            {/*  Quantity Indicator */}
-           {quantityAvailable !== undefined && (
-           <div className="mb-2">
-           {quantityAvailable === 0 ? (
-           <span className="text-danger fw-bold">{t("ui.outOfStock")}</span>
-            ) : quantityAvailable < 10 ? (
-            <span className="text-warning fw-bold">
-             {t("ui.onlyLeft", { count: quantityAvailable })}
-             </span>
+            {reviews > 0 && (
+              <small className="ms-2 text-muted">
+                ({t("ui.reviews", { count: reviews })})
+              </small>
+            )}
+          </div>
+
+          {/*  Quantity Indicator */}
+          {quantityAvailable !== undefined && (
+            <div className="mb-2">
+              {quantityAvailable === 0 ? (
+                <span className="text-danger fw-bold">
+                  {t("ui.outOfStock")}
+                </span>
+              ) : quantityAvailable < 10 ? (
+                <span className="text-warning fw-bold">
+                  {t("ui.onlyLeft", { count: quantityAvailable })}
+                </span>
               ) : null}
-             </div>
-             )}
+            </div>
+          )}
 
           <div className="product-mkt-chips">
             <button
@@ -463,10 +474,12 @@ console.log("data::",data)
               className="product-mkt-chip amazon"
               onClick={(e) => {
                 e.stopPropagation();
-                openMarketplaceSearch(getAmazonSearchUrl(name));
+                openMarketplaceSearch(getAmazonUrl(amazonLink, name));
               }}
             >
-              <span className="product-mkt-chip-mark" aria-hidden="true">a</span>
+              <span className="product-mkt-chip-mark" aria-hidden="true">
+                a
+              </span>
               Amazon
             </button>
             <button
@@ -474,62 +487,60 @@ console.log("data::",data)
               className="product-mkt-chip flipkart"
               onClick={(e) => {
                 e.stopPropagation();
-                openMarketplaceSearch(getFlipkartSearchUrl(name));
+                openMarketplaceSearch(getFlipkartUrl(flipkartLink, name));
               }}
             >
-              <span className="product-mkt-chip-mark" aria-hidden="true">ƒ</span>
+              <span className="product-mkt-chip-mark" aria-hidden="true">
+                ƒ
+              </span>
               Flipkart
             </button>
           </div>
 
           <div className="mt-auto d-flex justify-content-between align-items-center">
             {/* <span className="fw-bold text-dark price-text">{price}</span> */}
-            
-      <div className="price-text">
-  {hasDiscount ? (
-    <>
-      <span
-        style={{
-          textDecoration: "line-through",
-          color: "#1c1616",
-          fontSize: "0.85rem",
-          marginRight: "6px",
-        }}
-      >
-        ₹{mrpWithGst}
-      </span>
 
-      <span
-        style={{
-          fontWeight: "bold",
-          color: "#e53935",
-          marginRight: "6px",
-        }}
-      >
-        ₹{salePrice}
-      </span>
+            <div className="price-text">
+              {hasDiscount ? (
+                <>
+                  <span
+                    style={{
+                      textDecoration: "line-through",
+                      color: "#1c1616",
+                      fontSize: "0.85rem",
+                      marginRight: "6px",
+                    }}
+                  >
+                    ₹{mrpWithGst}
+                  </span>
 
-      {/* ✅ DISCOUNT % */}
-      {discountPercent > 0 && (
-        <span
-          style={{
-            color: "#388e3c",
-            fontSize: "0.8rem",
-            fontWeight: "600",
-          }}
-        >
-          {discountPercent}% {t("ui.off")}
-        </span>
-      )}
-    </>
-  ) : (
-    <span className="fw-bold text-dark">
-      ₹{salePrice}
-    </span>
-  )}
-</div>
+                  <span
+                    style={{
+                      fontWeight: "bold",
+                      color: "#e53935",
+                      marginRight: "6px",
+                    }}
+                  >
+                    ₹{salePrice}
+                  </span>
 
-
+                  {/* ✅ DISCOUNT % */}
+                  {discountPercent > 0 && (
+                    <span
+                      style={{
+                        color: "#388e3c",
+                        fontSize: "0.8rem",
+                        fontWeight: "600",
+                      }}
+                    >
+                      {discountPercent}% {t("ui.off")}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="fw-bold text-dark">₹{salePrice}</span>
+              )}
+            </div>
 
             <div className="d-flex gap-2">
               <Button
@@ -541,7 +552,6 @@ console.log("data::",data)
               >
                 <FaShoppingCart />
               </Button>
-
 
               <Button
                 variant="outline-secondary"

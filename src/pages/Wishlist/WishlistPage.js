@@ -56,13 +56,17 @@ function WishlistPage() {
               <ProductCard
                 id={item.inventoryId}
                 productId={item.productMasterId}
+                flipkartLink={item.flipkartProductLink}
+                amazonLink={item.amazonProductLink}
                 name={item.productName}
                 salePrice={item.sellingPrice}
                 mrpWithGst={item.mrp}
                 hasDiscount={Number(item.mrp) > Number(item.sellingPrice)}
                 discountPercent={item.discountPercent}
                 quantityAvailable={item.quantityAvailable ?? 0}
-                image={item.imageUrl1 ? `${API_URL}${item.imageUrl1}` : undefined}
+                image={
+                  item.imageUrl1 ? `${API_URL}${item.imageUrl1}` : undefined
+                }
                 shgGroupName={item.shgGroupName}
                 districtName={item.districtName}
               />

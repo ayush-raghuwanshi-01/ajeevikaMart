@@ -1,12 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  Container,
-  Row,
-  Col,
-  Badge,
-  Breadcrumb,
-  Image,
-} from "react-bootstrap";
+import { Container, Row, Col, Badge, Breadcrumb, Image } from "react-bootstrap";
 import {
   FaStar,
   FaStarHalfAlt,
@@ -32,8 +25,9 @@ import {
 } from "react-icons/fa";
 import { MdVerified, MdLocalShipping } from "react-icons/md";
 import {
-  getAmazonSearchUrl,
-  getFlipkartSearchUrl,
+  getAmazonUrl,
+  getFlipkartUrl,
+  getOtherStoreUrl,
   openMarketplaceSearch,
 } from "../utils/marketplaceLinks";
 import { toast } from "react-toastify";
@@ -48,7 +42,10 @@ import { useWishlist } from "../context/WishlistContext";
 
 import { useTranslation } from "react-i18next";
 
-import { getProductByPmsId, getProductMasterById } from "../services/shgProductService";
+import {
+  getProductByPmsId,
+  getProductMasterById,
+} from "../services/shgProductService";
 import api from "../services/api";
 
 const IMAGE_BASE_URL = process.env.REACT_APP_API_BASE_URL || "";
@@ -58,7 +55,8 @@ const STATIC_REVIEWS = [
     id: 1,
     userName: "Ramesh Kumar",
     rating: 5,
-    review: "Excellent quality! Authentic handmade product. Totally worth the price.",
+    review:
+      "Excellent quality! Authentic handmade product. Totally worth the price.",
     images: [`/images/banner-img-1.png`, `/images/banner-img-1.png`],
     createdAt: "2024-12-10",
   },
@@ -66,7 +64,8 @@ const STATIC_REVIEWS = [
     id: 2,
     userName: "Sunita Verma",
     rating: 4,
-    review: "Very nice craftsmanship. Packaging was good and delivery was fast.",
+    review:
+      "Very nice craftsmanship. Packaging was good and delivery was fast.",
     images: [],
     createdAt: "2024-11-25",
   },
@@ -74,7 +73,8 @@ const STATIC_REVIEWS = [
     id: 3,
     userName: "Amit Patel",
     rating: 4.5,
-    review: "Looks exactly like the photos. Supporting SHG artisans feels great!",
+    review:
+      "Looks exactly like the photos. Supporting SHG artisans feels great!",
     images: [`/images/banner-img-1.png`],
     createdAt: "2024-10-18",
   },
@@ -104,7 +104,7 @@ function ProductDetails() {
     try {
       // Storefront reviews are inventory-based, not productMaster aggregate
       const res = await axios.get(
-        `${API_BASE_URL}/feedback/inventory/review/${product.inventoryId}`
+        `${API_BASE_URL}/feedback/inventory/review/${product.inventoryId}`,
       );
       const { unwrapApiResponse } = await import("../utils/apiResponse");
       const reviewPayload = unwrapApiResponse(res.data) || res.data || {};
@@ -181,6 +181,9 @@ function ProductDetails() {
         warehousePincode: inventory.warehousePincode || null,
         warehouseContactPerson: inventory.warehouseContactPerson || null,
         warehouseContactMobile: inventory.warehouseContactMobile || null,
+        flipkartLink: inventory.flipkartProductLink || "",
+        amazonLink: inventory.amazonProductLink || "",
+        otherStoreLink: inventory.otherEcommerceLink || "",
       });
     } catch (err) {
       console.error("Product fetch failed", err);
@@ -335,9 +338,21 @@ function ProductDetails() {
   const extraCount = product.images.length - MAX_THUMBS_VISIBLE;
 
   const tabs = [
-    { key: "description", label: t("common.description") || "Description", icon: <FaListUl /> },
-    { key: "specs", label: t("common.specifications") || "Specifications", icon: <FaThList /> },
-    { key: "reviews", label: `${t("common.review") || "Reviews"} (${product.totalReviews || reviews.length})`, icon: <FaStarSolid /> },
+    {
+      key: "description",
+      label: t("common.description") || "Description",
+      icon: <FaListUl />,
+    },
+    {
+      key: "specs",
+      label: t("common.specifications") || "Specifications",
+      icon: <FaThList />,
+    },
+    {
+      key: "reviews",
+      label: `${t("common.review") || "Reviews"} (${product.totalReviews || reviews.length})`,
+      icon: <FaStarSolid />,
+    },
     { key: "shipping", label: t("ui.shippingReturns"), icon: <FaTruck /> },
   ];
 
@@ -347,9 +362,13 @@ function ProductDetails() {
       <div className="pd-breadcrumb-bar">
         <Container>
           <nav className="pd-breadcrumb">
-            <Link to="/" className="pd-bc-link">{t("common.home") || "Home"}</Link>
+            <Link to="/" className="pd-bc-link">
+              {t("common.home") || "Home"}
+            </Link>
             <span className="pd-bc-sep">›</span>
-            <Link to="/products" className="pd-bc-link">{product.category_name}</Link>
+            <Link to="/products" className="pd-bc-link">
+              {product.category_name}
+            </Link>
             <span className="pd-bc-sep">›</span>
             <span className="pd-bc-active">{productName}</span>
           </nav>
@@ -358,32 +377,45 @@ function ProductDetails() {
 
       {/* ── Main Product Section ── */}
       <Container className="pd-container">
-
         {/* ── Unified product card ── */}
         <div className="pd-unified-card">
           <div className="pd-unified-inner">
-
             {/* ── Left: Image Gallery ── */}
             <div className="pd-gallery pd-unified-gallery">
               {/* Main image */}
               <div className="pd-main-img-wrap">
                 {product.hasDiscount && product.discountPercent > 0 && (
-                  <span className="pd-discount-badge">{product.discountPercent}% OFF</span>
+                  <span className="pd-discount-badge">
+                    {product.discountPercent}% OFF
+                  </span>
                 )}
                 <button
                   className="pd-wishlist-btn"
                   onClick={() => toggleWishlist(product.inventoryId)}
                   aria-label={t("ui.wishlist")}
                 >
-                  <FaHeart color={isWishlisted(product.inventoryId) ? "#e91e63" : "#ccc"} size={18} />
+                  <FaHeart
+                    color={
+                      isWishlisted(product.inventoryId) ? "#e91e63" : "#ccc"
+                    }
+                    size={18}
+                  />
                 </button>
 
                 {product.images.length > 1 && (
                   <>
-                    <button className="pd-nav-btn pd-nav-prev" onClick={handlePrevImage} aria-label="Previous">
+                    <button
+                      className="pd-nav-btn pd-nav-prev"
+                      onClick={handlePrevImage}
+                      aria-label="Previous"
+                    >
                       <FaChevronLeft size={14} />
                     </button>
-                    <button className="pd-nav-btn pd-nav-next" onClick={handleNextImage} aria-label="Next">
+                    <button
+                      className="pd-nav-btn pd-nav-next"
+                      onClick={handleNextImage}
+                      aria-label="Next"
+                    >
                       <FaChevronRight size={14} />
                     </button>
                   </>
@@ -393,7 +425,10 @@ function ProductDetails() {
                   src={selectedImage || DEFAULT_IMG}
                   alt={productName}
                   className="pd-main-img"
-                  onError={(e) => { e.target.onerror = null; e.target.src = DEFAULT_IMG; }}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = DEFAULT_IMG;
+                  }}
                 />
               </div>
 
@@ -410,14 +445,22 @@ function ProductDetails() {
                         src={img}
                         alt={`view-${i}`}
                         className="pd-thumb-img"
-                        onError={(e) => { e.target.onerror = null; e.target.src = DEFAULT_IMG; }}
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = DEFAULT_IMG;
+                        }}
                       />
                     </button>
                   ))}
                   {extraCount > 0 && (
                     <button
                       className="pd-thumb-btn pd-thumb-more"
-                      onClick={() => handleThumbnailClick(product.images[MAX_THUMBS_VISIBLE], MAX_THUMBS_VISIBLE)}
+                      onClick={() =>
+                        handleThumbnailClick(
+                          product.images[MAX_THUMBS_VISIBLE],
+                          MAX_THUMBS_VISIBLE,
+                        )
+                      }
                     >
                       +{extraCount}
                     </button>
@@ -431,22 +474,29 @@ function ProductDetails() {
 
             {/* ── Right: Product Info ── */}
             <div className="pd-info pd-unified-info">
-
               {/* Name */}
               <h1 className="pd-product-name">{productName}</h1>
 
               {/* Rating row */}
               <div className="pd-rating-row">
-                <div className="pd-stars">{renderStars(product.rating || 0)}</div>
-                <span className="pd-rating-val">{(product.rating || 0).toFixed(1)}</span>
-                <span className="pd-rating-count">({t("ui.reviews", { count: product.totalReviews || 0 })})</span>
+                <div className="pd-stars">
+                  {renderStars(product.rating || 0)}
+                </div>
+                <span className="pd-rating-val">
+                  {(product.rating || 0).toFixed(1)}
+                </span>
+                <span className="pd-rating-count">
+                  ({t("ui.reviews", { count: product.totalReviews || 0 })})
+                </span>
                 <span className="pd-rating-divider">|</span>
                 <span className="pd-sku-text">SKU: {product.inventoryId}</span>
               </div>
 
               {/* Category badge */}
               <div className="pd-category-row">
-                <span className="pd-category-badge">{product.category_name}</span>
+                <span className="pd-category-badge">
+                  {product.category_name}
+                </span>
               </div>
 
               {/* SHG origin strip (hide if both empty; never show mobile) */}
@@ -456,9 +506,13 @@ function ProductDetails() {
                     <FaUsers />
                   </div>
                   <div className="pd-shg-strip-body">
-                    <span className="pd-shg-strip-eyebrow">Self Help Group</span>
+                    <span className="pd-shg-strip-eyebrow">
+                      Self Help Group
+                    </span>
                     {product.shgGroupName && (
-                      <span className="pd-shg-strip-name">{product.shgGroupName}</span>
+                      <span className="pd-shg-strip-name">
+                        {product.shgGroupName}
+                      </span>
                     )}
                     {product.districtName && (
                       <span className="pd-shg-strip-district">
@@ -477,7 +531,9 @@ function ProductDetails() {
                     <span className="pd-sale-price">₹{product.salePrice}</span>
                     <span className="pd-mrp-price">₹{product.mrpWithGst}</span>
                     {product.discountPercent > 0 && (
-                      <span className="pd-off-badge">{product.discountPercent}% OFF</span>
+                      <span className="pd-off-badge">
+                        {product.discountPercent}% OFF
+                      </span>
                     )}
                   </>
                 ) : (
@@ -512,7 +568,10 @@ function ProductDetails() {
 
               {/* Action Buttons */}
               <div className="pd-action-row">
-                <button className="pd-add-to-cart-btn" onClick={handleAddToCartClick}>
+                <button
+                  className="pd-add-to-cart-btn"
+                  onClick={handleAddToCartClick}
+                >
                   <FaShoppingCart className="me-2" />
                   {t("common.addToCart") || "Add to Cart"}
                 </button>
@@ -530,34 +589,68 @@ function ProductDetails() {
                     type="button"
                     className="pd-mkt-btn pd-mkt-amazon"
                     onClick={() =>
-                      openMarketplaceSearch(getAmazonSearchUrl(productName))
+                      openMarketplaceSearch(
+                        getAmazonUrl(product.amazonLink, productName),
+                      )
                     }
                   >
-                    <span className="pd-mkt-mark" aria-hidden="true">a</span>
+                    <span className="pd-mkt-mark" aria-hidden="true">
+                      a
+                    </span>
                     <span className="pd-mkt-copy">
                       <span className="pd-mkt-title">Amazon</span>
                       <span className="pd-mkt-sub">
                         {t("common.buyOnAmazon") || "Buy on Amazon"}
                       </span>
                     </span>
-                    <span className="pd-mkt-arrow" aria-hidden="true">↗</span>
+                    <span className="pd-mkt-arrow" aria-hidden="true">
+                      ↗
+                    </span>
                   </button>
                   <button
                     type="button"
                     className="pd-mkt-btn pd-mkt-flipkart"
                     onClick={() =>
-                      openMarketplaceSearch(getFlipkartSearchUrl(productName))
+                      openMarketplaceSearch(
+                        getFlipkartUrl(product.flipkartLink, productName),
+                      )
                     }
                   >
-                    <span className="pd-mkt-mark" aria-hidden="true">ƒ</span>
+                    <span className="pd-mkt-mark" aria-hidden="true">
+                      ƒ
+                    </span>
                     <span className="pd-mkt-copy">
                       <span className="pd-mkt-title">Flipkart</span>
                       <span className="pd-mkt-sub">
                         {t("common.buyOnFlipkart") || "Buy on Flipkart"}
                       </span>
                     </span>
-                    <span className="pd-mkt-arrow" aria-hidden="true">↗</span>
+                    <span className="pd-mkt-arrow" aria-hidden="true">
+                      ↗
+                    </span>
                   </button>
+                  {getOtherStoreUrl(product.otherStoreLink) && (
+                    <button
+                      type="button"
+                      className="pd-mkt-btn pd-mkt-other"
+                      onClick={() =>
+                        openMarketplaceSearch(
+                          getOtherStoreUrl(product.otherStoreLink),
+                        )
+                      }
+                    >
+                      <span className="pd-mkt-mark" aria-hidden="true">
+                        +
+                      </span>
+                      <span className="pd-mkt-copy">
+                        <span className="pd-mkt-title">Other store</span>
+                        <span className="pd-mkt-sub">Buy online</span>
+                      </span>
+                      <span className="pd-mkt-arrow" aria-hidden="true">
+                        ↗
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -612,7 +705,9 @@ function ProductDetails() {
                     {t("common.inStock") || "In stock"}
                   </span>
                 ) : (
-                  <span className="pd-out-stock">{t("common.outOfStock") || "Out of Stock"}</span>
+                  <span className="pd-out-stock">
+                    {t("common.outOfStock") || "Out of Stock"}
+                  </span>
                 )}
               </div>
 
@@ -634,11 +729,14 @@ function ProductDetails() {
                   <MdLocalShipping className="pd-trust-icon" />
                   <span>Shipping &amp; Returns</span>
                 </div>
-              </div>{/* end pd-trust-row */}
-
-            </div>{/* end pd-unified-info */}
-          </div>{/* end pd-unified-inner */}
-        </div>{/* end pd-unified-card */}
+              </div>
+              {/* end pd-trust-row */}
+            </div>
+            {/* end pd-unified-info */}
+          </div>
+          {/* end pd-unified-inner */}
+        </div>
+        {/* end pd-unified-card */}
 
         {/* ── Tabs Section ── */}
         <div className="pd-tabs-section">
@@ -658,7 +756,6 @@ function ProductDetails() {
 
           {/* Tab content */}
           <div className="pd-tab-content">
-
             {/* Description Tab */}
             {activeTab === "description" && (
               <div className="pd-tab-pane">
@@ -667,12 +764,19 @@ function ProductDetails() {
                     <p className="pd-desc-text">{product.description}</p>
                     {product.specifications && (
                       <div className="pd-desc-specs-grid">
-                        {Object.entries(product.specifications).map(([key, value]) => (
-                          <div key={key} className="pd-desc-spec-item">
-                            <FaCheckCircle className="pd-desc-check" />
-                            <span><strong>{key.charAt(0).toUpperCase() + key.slice(1)}:</strong> {value}</span>
-                          </div>
-                        ))}
+                        {Object.entries(product.specifications).map(
+                          ([key, value]) => (
+                            <div key={key} className="pd-desc-spec-item">
+                              <FaCheckCircle className="pd-desc-check" />
+                              <span>
+                                <strong>
+                                  {key.charAt(0).toUpperCase() + key.slice(1)}:
+                                </strong>{" "}
+                                {value}
+                              </span>
+                            </div>
+                          ),
+                        )}
                       </div>
                     )}
                   </>
@@ -689,12 +793,21 @@ function ProductDetails() {
                   <div className="pd-specs-table-wrap">
                     <table className="pd-specs-table">
                       <tbody>
-                        {Object.entries(product.specifications).map(([key, value], idx) => (
-                          <tr key={key} className={idx % 2 === 0 ? "pd-specs-row-even" : ""}>
-                            <td className="pd-specs-key">{key.charAt(0).toUpperCase() + key.slice(1)}</td>
-                            <td className="pd-specs-val">{value}</td>
-                          </tr>
-                        ))}
+                        {Object.entries(product.specifications).map(
+                          ([key, value], idx) => (
+                            <tr
+                              key={key}
+                              className={
+                                idx % 2 === 0 ? "pd-specs-row-even" : ""
+                              }
+                            >
+                              <td className="pd-specs-key">
+                                {key.charAt(0).toUpperCase() + key.slice(1)}
+                              </td>
+                              <td className="pd-specs-val">{value}</td>
+                            </tr>
+                          ),
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -710,11 +823,19 @@ function ProductDetails() {
                 {/* Summary */}
                 <div className="pd-review-summary">
                   <div className="pd-review-score">
-                    <span className="pd-review-big-num">{avgRating || (product.rating || 0).toFixed(1)}</span>
+                    <span className="pd-review-big-num">
+                      {avgRating || (product.rating || 0).toFixed(1)}
+                    </span>
                     <div className="pd-review-stars-wrap">
-                      {renderStars(parseFloat(avgRating) || product.rating || 0)}
+                      {renderStars(
+                        parseFloat(avgRating) || product.rating || 0,
+                      )}
                     </div>
-                    <span className="pd-review-count-text">{t("ui.reviews", { count: product.totalReviews || reviews.length })}</span>
+                    <span className="pd-review-count-text">
+                      {t("ui.reviews", {
+                        count: product.totalReviews || reviews.length,
+                      })}
+                    </span>
                   </div>
                 </div>
 
@@ -733,15 +854,22 @@ function ProductDetails() {
                           {(review.userName || "V")[0].toUpperCase()}
                         </div>
                         <div className="pd-reviewer-info">
-                          <strong className="pd-reviewer-name">{review.userName || t("ui.verifiedBuyer")}</strong>
-                          <div className="pd-review-stars">{renderStars(review.rating)}</div>
+                          <strong className="pd-reviewer-name">
+                            {review.userName || t("ui.verifiedBuyer")}
+                          </strong>
+                          <div className="pd-review-stars">
+                            {renderStars(review.rating)}
+                          </div>
                         </div>
                         <span className="pd-review-date ms-auto">
-                          {new Date(review.createdAt).toLocaleDateString("en-IN", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })}
+                          {new Date(review.createdAt).toLocaleDateString(
+                            "en-IN",
+                            {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            },
+                          )}
                         </span>
                       </div>
                       <p className="pd-review-text">{review.review}</p>
@@ -771,17 +899,25 @@ function ProductDetails() {
                   <div className="pd-shipping-card">
                     <FaTruck className="pd-shipping-icon" />
                     <h6 className="pd-shipping-title">Free Shipping</h6>
-                    <p className="pd-shipping-desc">Free shipping on orders above ₹499. Delivered in 5-7 business days.</p>
+                    <p className="pd-shipping-desc">
+                      Free shipping on orders above ₹499. Delivered in 5-7
+                      business days.
+                    </p>
                   </div>
                   <div className="pd-shipping-card">
                     <FaUndo className="pd-shipping-icon" />
                     <h6 className="pd-shipping-title">Easy Returns</h6>
-                    <p className="pd-shipping-desc">7-day hassle-free returns. No questions asked return policy.</p>
+                    <p className="pd-shipping-desc">
+                      7-day hassle-free returns. No questions asked return
+                      policy.
+                    </p>
                   </div>
                   <div className="pd-shipping-card">
                     <FaShieldAlt className="pd-shipping-icon" />
                     <h6 className="pd-shipping-title">Secure Payments</h6>
-                    <p className="pd-shipping-desc">100% secure payment. Your data is always protected.</p>
+                    <p className="pd-shipping-desc">
+                      100% secure payment. Your data is always protected.
+                    </p>
                   </div>
                 </div>
               </div>

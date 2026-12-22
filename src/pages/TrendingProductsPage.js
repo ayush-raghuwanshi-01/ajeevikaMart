@@ -8,16 +8,15 @@ function TrendingProductsPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [page, setPage] = useState(0);      // backend page (0-based)
-  const [size] = useState(12);              // items per page
+  const [page, setPage] = useState(0); // backend page (0-based)
+  const [size] = useState(12); // items per page
   const [totalPages, setTotalPages] = useState(0);
 
   const { i18n } = useTranslation();
   const lang = i18n.language;
 
   const API_URL = process.env.REACT_APP_API_URL;
-  const IMAGE_BASE_URL =
-    process.env.REACT_APP_IMAGE_BASE_URL || "/assets";
+  const IMAGE_BASE_URL = process.env.REACT_APP_IMAGE_BASE_URL || "/assets";
 
   const fetchTrendingProducts = async (pageNo) => {
     setLoading(true);
@@ -30,7 +29,8 @@ function TrendingProductsPage() {
         },
       });
 
-      const { unwrapApiResponse, unwrapPageContent } = await import("../utils/apiResponse");
+      const { unwrapApiResponse, unwrapPageContent } =
+        await import("../utils/apiResponse");
       const page = unwrapApiResponse(response.data) || response.data;
       const apiProducts = unwrapPageContent(response.data);
 
@@ -78,6 +78,8 @@ function TrendingProductsPage() {
                   <ProductCard
                     id={prod.inventoryId}
                     productId={prod.productMasterId}
+                    flipkartLink={prod.flipkartProductLink}
+                    amazonLink={prod.amazonProductLink}
                     name={getName(prod)}
                     category={prod.categoryName}
                     salePrice={prod.salePrice}

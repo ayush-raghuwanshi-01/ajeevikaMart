@@ -5,7 +5,6 @@ import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-
 function TrendingProducts() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,7 +24,6 @@ function TrendingProducts() {
   };
 
   const fetchTrendingProducts = async () => {
-
     try {
       const response = await axios.get(API_URL + `/api/inventory`, {
         params: { page: 0, size: 8, forStorefront: true },
@@ -39,7 +37,6 @@ function TrendingProducts() {
       // );
 
       setProducts(apiProducts);
-
     } catch (error) {
       console.error("Error loading trending products:", error);
     } finally {
@@ -62,13 +59,17 @@ function TrendingProducts() {
     return prod.productName;
   };
 
-
   return (
     <section className="py-5">
       <Container>
         <div className="d-flex justify-content-between align-items-center mb-4">
-          <h3 className="fw-bold m-0" style={{ fontSize: "1.5rem" }}>{t("common.trendingProducts")}</h3>
-          <Button variant="btn btn-outline-primary px-4 rounded-pill fw-semibold" onClick={handleViewAll}>
+          <h3 className="fw-bold m-0" style={{ fontSize: "1.5rem" }}>
+            {t("common.trendingProducts")}
+          </h3>
+          <Button
+            variant="btn btn-outline-primary px-4 rounded-pill fw-semibold"
+            onClick={handleViewAll}
+          >
             {t("common.viewAll")}
           </Button>
         </div>
@@ -82,8 +83,10 @@ function TrendingProducts() {
             {products.map((prod) => (
               <Col key={prod.inventoryId} xs={12} sm={6} md={3}>
                 <ProductCard
-                  id={prod.inventoryId}  //this is product.inventoryId
+                  id={prod.inventoryId} //this is product.inventoryId
                   productId={prod.productMasterId}
+                  flipkartLink={prod.flipkartProductLink}
+                  amazonLink={prod.amazonProductLink}
                   name={getName(prod)}
                   category={prod.categoryName}
                   // price={`₹${prod.sellingPrice}`}
@@ -91,8 +94,7 @@ function TrendingProducts() {
                   mrpWithGst={prod.mrpWithGst}
                   hasDiscount={prod.hasDiscount}
                   discountPercent={prod.discountPercent}
-
-                  quantityAvailable={prod.quantityAvailable}  //quantity_avaialable
+                  quantityAvailable={prod.quantityAvailable} //quantity_avaialable
                   cgst={prod.cgst}
                   sgst={prod.sgst}
                   igst={prod.igst}
@@ -105,17 +107,12 @@ function TrendingProducts() {
                   //     ? `${API_URL}${prod.imagePath}`
                   //     : `${IMAGE_BASE_URL}/images/no-image-available.png`
                   // }
-                  image={
-                    `${API_URL}${prod.imagePath}`
-
-                  }
+                  image={`${API_URL}${prod.imagePath}`}
                   rating={prod.avgRating ?? 0}
                   reviews={prod.totalReviews ?? 0}
-
                   onAddToCart={() => handleAddToCart(prod.productName)}
                 />
               </Col>
-
             ))}
           </Row>
         )}

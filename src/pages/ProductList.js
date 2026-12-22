@@ -632,6 +632,8 @@ const clearFilters = () => {
                         <ProductCard
                           id={prod.inventoryId}
                           productId={prod.productMasterId}
+                           flipkartLink={prod.flipkartProductLink}
+ amazonLink={prod.amazonProductLink}
                           name={getProductName(prod)}
                           category={getCategoryTitle()}
                           salePrice={prod.salePrice}
