@@ -81,6 +81,11 @@ export default function SHGProductMapping() {
   const [attributes, setAttributes] = useState([{ key: "", value: "" }]);
   const [productDescription, setProductDescription] = useState("");
   const [metaTag, setMetaTag] = useState("");
+
+  const [flipkartProductLink, setFlipkartProductLink] = useState("");
+  const [amazonProductLink, setAmazonProductLink] = useState("");
+  const [otherEcommerceLink, setOtherEcommerceLink] = useState("");
+
   const [productMRP, setProductMRP] = useState("");
   const [productMSP, setProductMSP] = useState("");
   const [availableQuantity, setAvailableQuantity] = useState("");
@@ -251,12 +256,17 @@ export default function SHGProductMapping() {
           },
         );
         if (!cancelled) {
-          const { unwrapApiResponse } = await import("../../../utils/apiResponse");
+          const { unwrapApiResponse } =
+            await import("../../../utils/apiResponse");
           // dual-read: envelope.data[] or legacy bare array
           let list = [];
           try {
             const payload = unwrapApiResponse(resp.data);
-            list = Array.isArray(payload) ? payload : Array.isArray(resp.data) ? resp.data : [];
+            list = Array.isArray(payload)
+              ? payload
+              : Array.isArray(resp.data)
+                ? resp.data
+                : [];
           } catch {
             list = Array.isArray(resp.data) ? resp.data : [];
           }
@@ -370,10 +380,15 @@ export default function SHGProductMapping() {
       // dual-read: envelope data (0|1) or legacy bare Long
       let flag = null;
       try {
-        const { unwrapApiResponse } = await import("../../../utils/apiResponse");
+        const { unwrapApiResponse } =
+          await import("../../../utils/apiResponse");
         if (typeof resp.data === "number") {
           flag = resp.data;
-        } else if (resp.data && typeof resp.data === "object" && "status" in resp.data) {
+        } else if (
+          resp.data &&
+          typeof resp.data === "object" &&
+          "status" in resp.data
+        ) {
           flag = unwrapApiResponse(resp.data);
         } else {
           flag = resp.data;
@@ -578,6 +593,17 @@ export default function SHGProductMapping() {
         return;
       }
 
+      // E-commerce links are optional; check the format only when filled
+      const links = [
+        flipkartProductLink,
+        amazonProductLink,
+        otherEcommerceLink,
+      ];
+      if (links.some((l) => l.trim() && !/^https?:\/\/\S+$/i.test(l.trim()))) {
+        toast.error("E-commerce links must start with http:// or https://");
+        return;
+      }
+
       const confirmMessage = "Are you sure you want to submit ?";
       const result = await Swal.fire({
         title: "Confirm",
@@ -636,6 +662,12 @@ export default function SHGProductMapping() {
       if (productDescription)
         fd.append("productDescription", productDescription);
       if (metaTag) fd.append("productMetaTag", metaTag);
+      if (flipkartProductLink.trim())
+        fd.append("flipkartProductLink", flipkartProductLink.trim());
+      if (amazonProductLink.trim())
+        fd.append("amazonProductLink", amazonProductLink.trim());
+      if (otherEcommerceLink.trim())
+        fd.append("otherEcommerceLink", otherEcommerceLink.trim());
       if (productMRP) fd.append("productMRP", productMRP);
       if (productMSP) fd.append("productMSP", productMSP);
       if (productUnit) fd.append("productUnit", productUnit);
@@ -660,9 +692,8 @@ export default function SHGProductMapping() {
         },
       });
 
-      const { normalizeMutationResponse } = await import(
-        "../../../utils/apiResponse"
-      );
+      const { normalizeMutationResponse } =
+        await import("../../../utils/apiResponse");
       const mutationResult = normalizeMutationResponse(resp.data);
       if (!mutationResult.ok) {
         toast.error(mutationResult.message);
@@ -691,11 +722,14 @@ export default function SHGProductMapping() {
     setAttributes([{ key: "", value: "" }]);
     setProductDescription("");
     setMetaTag("");
+    setFlipkartProductLink("");
+    setAmazonProductLink("");
+    setOtherEcommerceLink("");
     setProductMRP("");
     setProductMSP("");
     setProductUnit("");
     setAvailableQuantity("");
-   // setNotificationMobileNo("");
+    // setNotificationMobileNo("");
     setImages([null, null, null, null, null]);
     setMembers(
       (members || []).map((m) => ({
@@ -1155,6 +1189,38 @@ export default function SHGProductMapping() {
                   />
                 </Col> */}
               </Row>
+              <Row className="mt-3">
+                <Col md={4}>
+                  <Form.Label>Product Item Flipkart Link</Form.Label>
+                  <Form.Control
+                    type="url"
+                    placeholder="https://"
+                    value={flipkartProductLink}
+                    maxLength={2048}
+                    onChange={(e) => setFlipkartProductLink(e.target.value)}
+                  />
+                </Col>
+                <Col md={4}>
+                  <Form.Label>Product Item Amazon Link</Form.Label>
+                  <Form.Control
+                    type="url"
+                    placeholder="https://"
+                    value={amazonProductLink}
+                    maxLength={2048}
+                    onChange={(e) => setAmazonProductLink(e.target.value)}
+                  />
+                </Col>
+                <Col md={4}>
+                  <Form.Label>Other E-commerce Link</Form.Label>
+                  <Form.Control
+                    type="url"
+                    placeholder="https://"
+                    value={otherEcommerceLink}
+                    maxLength={2048}
+                    onChange={(e) => setOtherEcommerceLink(e.target.value)}
+                  />
+                </Col>
+              </Row>
             </Card.Body>
           </Card>
         )}
@@ -1200,11 +1266,7 @@ export default function SHGProductMapping() {
                           />
                         ) : (
                           <>
-                            <img
-                              src={IMAGE_FALLBACK}
-                              width="40"
-                              alt="upload"
-                            />
+                            <img src={IMAGE_FALLBACK} width="40" alt="upload" />
                             <p className="mt-2">Image {index + 1}</p>
                           </>
                         )}

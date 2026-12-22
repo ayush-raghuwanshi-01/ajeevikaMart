@@ -8,8 +8,6 @@ const API_BASE_URL = process.env.REACT_APP_API_URL;
 const BASE_URL = process.env.REACT_APP_API_URL || "";
 const IMAGE_FALLBACK = `${process.env.REACT_APP_IMAGE_BASE_URL}/images/no-image-available.png`;
 
-
-
 // const api = axios.create({
 //   baseURL: API_BASE_URL,
 //   withCredentials: true, // session login ke liye
@@ -17,15 +15,15 @@ const IMAGE_FALLBACK = `${process.env.REACT_APP_IMAGE_BASE_URL}/images/no-image-
 
 // ====== STATUS MAPPING ======
 const STATUS_LABELS = {
-  "0": "Pending at Block",
-  "1": "Rejected by Block",
-  "2": "Approved by Block / Pending at District",
-  "3": "Rejected at District",
-  "4": "Approved by District / Pending at State",
-  "5": "Rejected at State",
-  "6": "Approved by State",
-  "7": "Published",
-  "8": "Unpublished",
+  0: "Pending at Block",
+  1: "Rejected by Block",
+  2: "Approved by Block / Pending at District",
+  3: "Rejected at District",
+  4: "Approved by District / Pending at State",
+  5: "Rejected at State",
+  6: "Approved by State",
+  7: "Published",
+  8: "Unpublished",
 };
 
 const STATUS_FROM_LABEL = {
@@ -37,7 +35,7 @@ const STATUS_FROM_LABEL = {
   Rejected_at_State: "5",
   Approved_by_State: "6",
   Published: "7",
-  Unpublished: "8"
+  Unpublished: "8",
 };
 
 // backend sort fields (same mapping as your approval page)
@@ -131,14 +129,12 @@ const SHGMyProductMappingList = () => {
     totalMember: bean.totalMember ?? "NA",
     addedBy: bean.addedBy ?? "",
     // dateOfCreation: bean.createdDate ?? "",
-    dateOfCreation: bean.createdDate
-  ? bean.createdDate.split("T")[0]
-  : "",
+    dateOfCreation: bean.createdDate ? bean.createdDate.split("T")[0] : "",
     // rawStatus: bean.status,
     // status: mapStatus(bean.status),
 
     rawStatus: bean.statusCode,
-status: mapStatus(bean.statusCode),
+    status: mapStatus(bean.statusCode),
     shgCodeRaw: bean.shgCode,
     rejectBy: bean.rejectedBy ?? "",
     rejectRemark: bean.rejectRemark ?? "",
@@ -151,7 +147,9 @@ status: mapStatus(bean.statusCode),
       const start = (page - 1) * size;
       const params = buildFetchParams(start, size);
       // ✅ NEW SHG-ONLY API
-      const res = await api.get("department/fetchMyProductMappingList", { params });
+      const res = await api.get("department/fetchMyProductMappingList", {
+        params,
+      });
 
       const { unwrapDataTable } = await import("../../../utils/apiResponse");
       const { iTotalRecords, aaData } = unwrapDataTable(res.data);
@@ -170,7 +168,9 @@ status: mapStatus(bean.statusCode),
   const fetchFullData = async () => {
     try {
       const params = buildFetchParams(0, 2147483647);
-      const res = await api.get("department/fetchMyProductMappingList", { params });
+      const res = await api.get("department/fetchMyProductMappingList", {
+        params,
+      });
       const { unwrapDataTable } = await import("../../../utils/apiResponse");
       const { aaData } = unwrapDataTable(res.data);
       const list = aaData || [];
@@ -195,7 +195,7 @@ status: mapStatus(bean.statusCode),
       };
       const res = await api.get(
         "/department/fetchSRLMSHGsMemberInformationProductList",
-        { params }
+        { params },
       );
       const { unwrapApiResponse } = await import("../../../utils/apiResponse");
       const members = unwrapApiResponse(res.data);
@@ -216,12 +216,10 @@ status: mapStatus(bean.statusCode),
       const res = await api.get(`/department/productDetailss/${row.id}`);
       const { unwrapApiResponse } = await import("../../../utils/apiResponse");
       setProductHtml(unwrapApiResponse(res.data));
-
     } catch (err) {
       console.error("Error fetching product details", err);
       // setProductHtml("<p>Error loading product details</p>");
-          setProductHtml({ error: true });
-
+      setProductHtml({ error: true });
     } finally {
       setProductLoading(false);
     }
@@ -272,7 +270,7 @@ status: mapStatus(bean.statusCode),
       { header: "Product Name", accessor: "productName", sortable: true },
       { header: "Description", accessor: "description" },
       { header: "Actual Price", accessor: "priceMRP", sortable: true },
-     // { header: "Price (MSP)", accessor: "priceMSP", sortable: true },
+      // { header: "Price (MSP)", accessor: "priceMSP", sortable: true },
       { header: "Mobile No", accessor: "mobileNo" },
       { header: "Total Members", accessor: "totalMember" },
       { header: "Added By", accessor: "addedBy" },
@@ -286,9 +284,7 @@ status: mapStatus(bean.statusCode),
         accessor: "status",
         sortable: true,
         render: (row) => (
-          <span className={`${row.rawStatus ?? "0"}`}>
-            {row.status}
-          </span>
+          <span className={`${row.rawStatus ?? "0"}`}>{row.status}</span>
         ),
       },
       {
@@ -328,7 +324,7 @@ status: mapStatus(bean.statusCode),
         ),
       },
     ],
-    [currentPage, pageSize]
+    [currentPage, pageSize],
   );
 
   // ===== EXPORT MAPPING =====
@@ -342,7 +338,7 @@ status: mapStatus(bean.statusCode),
       { label: "Product Name", key: "productName" },
       { label: "Description", key: "description" },
       { label: "Price (MRP)", key: "priceMRP" },
-     // { label: "Price (MSP)", key: "priceMSP" },
+      // { label: "Price (MSP)", key: "priceMSP" },
       { label: "Mobile No", key: "mobileNo" },
       { label: "Total Members", key: "totalMember" },
       { label: "Added By", key: "addedBy" },
@@ -351,7 +347,7 @@ status: mapStatus(bean.statusCode),
       { label: "Rejected By", key: "rejectBy" },
       { label: "Reject Remark", key: "rejectRemark" },
     ],
-    []
+    [],
   );
 
   // ===== FILTER CONFIG =====
@@ -363,13 +359,12 @@ status: mapStatus(bean.statusCode),
   // };
 
   const filterableColumns = [
-  {
-    accessor: "status",
-    type: "dropdown",
-    options: ["Pending", "Approved", "Publish", "UnPublished", "Rejected"],
-  },
-];
-
+    {
+      accessor: "status",
+      type: "dropdown",
+      options: ["Pending", "Approved", "Publish", "UnPublished", "Rejected"],
+    },
+  ];
 
   // React-controlled slider — Bootstrap JS is not loaded (CSS only), so data-bs-slide never worked.
   const ImageSlider = ({ images }) => {
@@ -391,7 +386,12 @@ status: mapStatus(bean.statusCode),
         <img
           src={images[activeIndex]}
           className="d-block w-100 rounded"
-          style={{ height: "320px", width: "480px", objectFit: "contain", margin: "0 auto" }}
+          style={{
+            height: "320px",
+            width: "480px",
+            objectFit: "contain",
+            margin: "0 auto",
+          }}
           alt={`product-${activeIndex}`}
           onError={(e) => {
             e.target.onerror = null;
@@ -426,36 +426,47 @@ status: mapStatus(bean.statusCode),
       </div>
     );
   };
-const InfoItem = ({ label, value }) => (
-  <div className="col-md-6">
-    <div className="info-item">
-      <label className="info-label">{label}</label>
-      <div className="info-value">
-        {value && value !== "null" ? value : "-"}
+  const InfoItem = ({ label, value }) => (
+    <div className="col-md-6">
+      <div className="info-item">
+        <label className="info-label">{label}</label>
+        <div className="info-value">
+          {value && value !== "null" ? value : "-"}
+        </div>
       </div>
     </div>
-  </div>
-);
-  
-const getProductImages = (product) => {
-  if (!product) return [];
+  );
 
-  const imgs = [
-    product.imgStr1,
-    product.imgStr2,
-    product.imgStr3,
-    product.imgStr4,
-    product.imgStr5,
-  ];
+  // Show a saved link as clickable only when it is http/https
+  const renderLink = (url) =>
+    url && /^https?:\/\//i.test(url) ? (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ wordBreak: "break-all" }}
+      >
+        {url}
+      </a>
+    ) : null;
 
-  const mapped = imgs
-    .filter(Boolean)
-    .map((img) =>
-      img.startsWith("http") ? img : `${BASE_URL}${img}`
-    );
+  const getProductImages = (product) => {
+    if (!product) return [];
 
-  return mapped.length ? mapped : [IMAGE_FALLBACK];
-};
+    const imgs = [
+      product.imgStr1,
+      product.imgStr2,
+      product.imgStr3,
+      product.imgStr4,
+      product.imgStr5,
+    ];
+
+    const mapped = imgs
+      .filter(Boolean)
+      .map((img) => (img.startsWith("http") ? img : `${BASE_URL}${img}`));
+
+    return mapped.length ? mapped : [IMAGE_FALLBACK];
+  };
 
   return (
     <div className="pink-box p-4 rounded shadow-sm">
@@ -538,108 +549,124 @@ const getProductImages = (product) => {
       )}
 
       {/* ===== PRODUCT DETAILS MODAL ===== */}
-     {/* ===== PRODUCT DETAILS MODAL ===== */}
-{productModalOpen && (
-  <div className="custom-modal-backdrop">
-    <div className="custom-modal custom-modal-xl product-modal">
-
-      {/* ===== HEADER ===== */}
-      <div className="custom-modal-header product-header">
-        <h4 className="custom-modal-title">
-          <i className="bi bi-box-seam me-2"></i>
-          PRODUCT DETAILS
-        </h4>
-        <button
-          type="button"
-          className="custom-modal-close modern-close"
-          onClick={() => {
-            setProductModalOpen(false);
-            setActiveRow(null);
-          }}
-        >
-          ×
-        </button>
-      </div>
-
-      {/* ===== BODY ===== */}
-      <div className="product-modal-body">
-
-        {productLoading ? (
-          <div className="text-center py-4">
-            <div className="spinner-border text-primary"></div>
-            <p className="mt-2">Loading Product Details...</p>
-          </div>
-        ) : productHtml?.error ? (
-          <div className="alert alert-danger">
-            Error loading product details
-          </div>
-        ) : productHtml ? (
-          <>
-            {/* ===== BASIC INFO ===== */}
-            <div className="product-info-card">
-              <div className="row g-3">
-
-                <InfoItem label="Product Name" value={productHtml?.productName} />
-                <InfoItem label="Category" value={productHtml?.categoryName} />
-              
-                <InfoItem label="Actual Price" value={productHtml?.productMRP} />
-                <InfoItem label="Unit" value={productHtml?.unitName} />
-                <InfoItem label="Group" value={productHtml?.groupName} />
-
-              </div>
-
-              {productHtml?.productDescription && (
-                <div className="mt-3">
-                  <label className="info-label">Description</label>
-                  <div className="description-box">
-                    {productHtml.productDescription}
-                  </div>
-                </div>
-              )}
+      {/* ===== PRODUCT DETAILS MODAL ===== */}
+      {productModalOpen && (
+        <div className="custom-modal-backdrop">
+          <div className="custom-modal custom-modal-xl product-modal">
+            {/* ===== HEADER ===== */}
+            <div className="custom-modal-header product-header">
+              <h4 className="custom-modal-title">
+                <i className="bi bi-box-seam me-2"></i>
+                PRODUCT DETAILS
+              </h4>
+              <button
+                type="button"
+                className="custom-modal-close modern-close"
+                onClick={() => {
+                  setProductModalOpen(false);
+                  setActiveRow(null);
+                }}
+              >
+                ×
+              </button>
             </div>
 
-            {/* ===== ATTRIBUTES ===== */}
-            {productHtml?.productSupplierAttributes &&
-              productHtml.productSupplierAttributes.length > 0 && (
-                <div className="attributes-section mt-4">
-                  <h6 className="section-title">Product Attributes</h6>
-                  <div className="table-responsive">
-                    <table className="table table-bordered attribute-table">
-                      <thead>
-                        <tr>
-                          <th>Attribute</th>
-                          <th>Value</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {productHtml.productSupplierAttributes.map((attr, index) => (
-                          <tr key={index}>
-                            <td>{attr.attributeName || "-"}</td>
-                            <td>{attr.attributeValue || "-"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+            {/* ===== BODY ===== */}
+            <div className="product-modal-body">
+              {productLoading ? (
+                <div className="text-center py-4">
+                  <div className="spinner-border text-primary"></div>
+                  <p className="mt-2">Loading Product Details...</p>
                 </div>
+              ) : productHtml?.error ? (
+                <div className="alert alert-danger">
+                  Error loading product details
+                </div>
+              ) : productHtml ? (
+                <>
+                  {/* ===== BASIC INFO ===== */}
+                  <div className="product-info-card">
+                    <div className="row g-3">
+                      <InfoItem
+                        label="Product Name"
+                        value={productHtml?.productName}
+                      />
+                      <InfoItem
+                        label="Category"
+                        value={productHtml?.categoryName}
+                      />
+
+                      <InfoItem
+                        label="Actual Price"
+                        value={productHtml?.productMRP}
+                      />
+                      <InfoItem label="Unit" value={productHtml?.unitName} />
+                      <InfoItem label="Group" value={productHtml?.groupName} />
+                      <InfoItem
+                        label="Flipkart Link"
+                        value={renderLink(productHtml?.flipkartProductLink)}
+                      />
+                      <InfoItem
+                        label="Amazon Link"
+                        value={renderLink(productHtml?.amazonProductLink)}
+                      />
+                      <InfoItem
+                        label="Other E-commerce Link"
+                        value={renderLink(productHtml?.otherEcommerceLink)}
+                      />
+                    </div>
+
+                    {productHtml?.productDescription && (
+                      <div className="mt-3">
+                        <label className="info-label">Description</label>
+                        <div className="description-box">
+                          {productHtml.productDescription}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ===== ATTRIBUTES ===== */}
+                  {productHtml?.productSupplierAttributes &&
+                    productHtml.productSupplierAttributes.length > 0 && (
+                      <div className="attributes-section mt-4">
+                        <h6 className="section-title">Product Attributes</h6>
+                        <div className="table-responsive">
+                          <table className="table table-bordered attribute-table">
+                            <thead>
+                              <tr>
+                                <th>Attribute</th>
+                                <th>Value</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {productHtml.productSupplierAttributes.map(
+                                (attr, index) => (
+                                  <tr key={index}>
+                                    <td>{attr.attributeName || "-"}</td>
+                                    <td>{attr.attributeValue || "-"}</td>
+                                  </tr>
+                                ),
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                  {/* ===== IMAGE SLIDER ===== */}
+                  <div className="mt-4">
+                    <h6 className="section-title">Product Images</h6>
+                    <ImageSlider images={getProductImages(productHtml)} />
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-4 text-muted">No data found</div>
               )}
-
-            {/* ===== IMAGE SLIDER ===== */}
-            <div className="mt-4">
-              <h6 className="section-title">Product Images</h6>
-              <ImageSlider images={getProductImages(productHtml)} />
             </div>
-          </>
-        ) : (
-          <div className="text-center py-4 text-muted">
-            No data found
           </div>
-        )}
-
-      </div>
-    </div>
-  </div>
-)}
+        </div>
+      )}
     </div>
   );
 };

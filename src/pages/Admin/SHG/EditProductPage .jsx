@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../../services/api";
 import { unwrapApiResponse } from "../../../utils/apiResponse";
-import { validateImageFile, AMOUNT_2DP_REGEX } from "../../../utils/validationConstants";
+import {
+  validateImageFile,
+  AMOUNT_2DP_REGEX,
+} from "../../../utils/validationConstants";
 import Swal from "sweetalert2";
 const API_BASE_URL = process.env.REACT_APP_API_URL || "";
-
 
 // const api = axios.create({
 //   baseURL: API_BASE_URL,
@@ -24,6 +26,8 @@ const EditProductPage = () => {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
+  // Kept separate from "product" so they are never sent back on save
+  const [ecommerceLinks, setEcommerceLinks] = useState({});
   const [saving, setSaving] = useState(false);
   const [product, setProduct] = useState(null);
   const [units, setUnits] = useState([]);
@@ -75,6 +79,12 @@ const EditProductPage = () => {
           imgStr3: data.imgStr3,
           imgStr4: data.imgStr4,
           imgStr5: data.imgStr5,
+        });
+
+        setEcommerceLinks({
+          flipkartProductLink: data.flipkartProductLink || "",
+          amazonProductLink: data.amazonProductLink || "",
+          otherEcommerceLink: data.otherEcommerceLink || "",
         });
 
         const units = unwrapApiResponse(unitRes.data);
@@ -156,18 +166,18 @@ const EditProductPage = () => {
   };
 
   /* ========== Submit form ========== */
-  const handleSubmit = async(e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!product.productMRP || !product.unitId) {
-  await Swal.fire({
-    icon: "warning",
-    title: "Missing Fields",
-    text: "Actual Price and Unit are mandatory ",
-    confirmButtonColor: "#ff4081",
-  });
-  return;
-}
+      await Swal.fire({
+        icon: "warning",
+        title: "Missing Fields",
+        text: "Actual Price and Unit are mandatory ",
+        confirmButtonColor: "#ff4081",
+      });
+      return;
+    }
     if (
       !AMOUNT_2DP_REGEX.test(String(product.productMRP).trim()) ||
       !(Number(product.productMRP) > 0)
@@ -186,10 +196,9 @@ const EditProductPage = () => {
     //   return;
     // }
 
-
     const confirmMessage = "Are you sure you want to submit?";
 
-    const result =await  Swal.fire({
+    const result = await Swal.fire({
       title: "Confirm",
       text: confirmMessage,
       icon: "question",
@@ -203,8 +212,7 @@ const EditProductPage = () => {
     if (!result.isConfirmed) {
       return;
     }
-    
-    
+
     const formData = new FormData();
 
     Object.keys(product).forEach((key) => {
@@ -222,45 +230,46 @@ const EditProductPage = () => {
       }
     });
 
- setSaving(true);
+    setSaving(true);
 
-try {
-  const res = await api.post(
-    `/department/submitEditProductMapping`,
-    formData,
-    { headers: { "Content-Type": "multipart/form-data" } }
-  );
+    try {
+      const res = await api.post(
+        `/department/submitEditProductMapping`,
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
 
-  const { normalizeMutationResponse } = await import("../../../utils/apiResponse");
-  const result = normalizeMutationResponse(res.data);
-  if (result.ok) {
-    await Swal.fire({
-      icon: "success",
-      title: "Success",
-      text: result.message,
-      confirmButtonColor: "#ff4081",
-    });
+      const { normalizeMutationResponse } =
+        await import("../../../utils/apiResponse");
+      const result = normalizeMutationResponse(res.data);
+      if (result.ok) {
+        await Swal.fire({
+          icon: "success",
+          title: "Success",
+          text: result.message,
+          confirmButtonColor: "#ff4081",
+        });
 
-    navigate("/admin/shgProductMappingList");
-  } else {
-    await Swal.fire({
-      icon: "error",
-      title: "Update Failed",
-      text: result.message || "Something went wrong",
-      confirmButtonColor: "#ff4081",
-    });
-  }
-} catch (error) {
-  await Swal.fire({
-    icon: "error",
-    title: "Server Error",
-    text: "Please try again later",
-    confirmButtonColor: "#ff4081",
-  });
-} finally {
-  setSaving(false);
-}};
-
+        navigate("/admin/shgProductMappingList");
+      } else {
+        await Swal.fire({
+          icon: "error",
+          title: "Update Failed",
+          text: result.message || "Something went wrong",
+          confirmButtonColor: "#ff4081",
+        });
+      }
+    } catch (error) {
+      await Swal.fire({
+        icon: "error",
+        title: "Server Error",
+        text: "Please try again later",
+        confirmButtonColor: "#ff4081",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   /* ========== Render image preview blocks ========== */
   // const renderImageBlock = (imagePathKey, idx) => {
@@ -326,87 +335,96 @@ try {
   //   );
   // };
   const renderImageBlock = (imagePathKey, idx) => {
-  const preview = previewImages[imagePathKey];
-  const existingPath = product[imagePathKey];
+    const preview = previewImages[imagePathKey];
+    const existingPath = product[imagePathKey];
 
-  let src = null;
+    let src = null;
 
-  if (preview) {
-    src = preview; // NEW IMAGE
-  } else if (existingPath) {
-    src = existingPath.startsWith("http")
-      ? existingPath
-      : `${API_BASE_URL}${existingPath}`;
-  }
+    if (preview) {
+      src = preview; // NEW IMAGE
+    } else if (existingPath) {
+      src = existingPath.startsWith("http")
+        ? existingPath
+        : `${API_BASE_URL}${existingPath}`;
+    }
 
-  return (
-    <div
-      key={imagePathKey}
-      className="me-3 mb-3 p-2 border rounded shadow-sm text-center"
-      style={{ width: 140 }}
-    >
-      {/* ✅ IMAGE ONLY IF EXISTS */}
-      {src ? (
-        <img
-          src={src}
-          alt="product"
-          className="img-thumbnail"
-          style={{
-            width: 120,
-            height: 120,
-            objectFit: "cover",
-            marginBottom: 8,
-            cursor: "pointer",
-          }}
-          onError={(e) => {
-            if (!errorHandledImages.current.has(idx)) {
-              errorHandledImages.current.add(idx);
-              e.target.src = FALLBACK_IMAGE; // only error case
-            }
-          }}
-          onClick={() => window.open(src, "_blank")}
+    return (
+      <div
+        key={imagePathKey}
+        className="me-3 mb-3 p-2 border rounded shadow-sm text-center"
+        style={{ width: 140 }}
+      >
+        {/* ✅ IMAGE ONLY IF EXISTS */}
+        {src ? (
+          <img
+            src={src}
+            alt="product"
+            className="img-thumbnail"
+            style={{
+              width: 120,
+              height: 120,
+              objectFit: "cover",
+              marginBottom: 8,
+              cursor: "pointer",
+            }}
+            onError={(e) => {
+              if (!errorHandledImages.current.has(idx)) {
+                errorHandledImages.current.add(idx);
+                e.target.src = FALLBACK_IMAGE; // only error case
+              }
+            }}
+            onClick={() => window.open(src, "_blank")}
+          />
+        ) : (
+          <div
+            style={{
+              width: 120,
+              height: 120,
+              marginBottom: 8,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              border: "1px dashed #ccc",
+              fontSize: 12,
+              color: "#999",
+            }}
+          >
+            No Image
+          </div>
+        )}
+
+        <input
+          type="file"
+          className="form-control form-control-sm"
+          accept="image/jpeg,image/png,image/webp,image/bmp"
+          onChange={(e) => handleFileChange(imagePathKey, e.target.files[0])}
         />
-      ) : (
-        <div
-          style={{
-            width: 120,
-            height: 120,
-            marginBottom: 8,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            border: "1px dashed #ccc",
-            fontSize: 12,
-            color: "#999",
-          }}
-        >
-          No Image
-        </div>
-      )}
 
-      <input
-        type="file"
-        className="form-control form-control-sm"
-        accept="image/jpeg,image/png,image/webp,image/bmp"
-        onChange={(e) => handleFileChange(imagePathKey, e.target.files[0])}
-      />
+        {/* ✅ Only show when existing image */}
+        {existingPath && !replaceImage[imagePathKey] && (
+          <small className="text-muted d-block mt-1">Keeping existing</small>
+        )}
 
-      {/* ✅ Only show when existing image */}
-      {existingPath && !replaceImage[imagePathKey] && (
-        <small className="text-muted d-block mt-1">Keeping existing</small>
-      )}
-
-      {replaceImage[imagePathKey] && (
-        <small className="text-success d-block mt-1">New image selected</small>
-      )}
-    </div>
-  );
-};
+        {replaceImage[imagePathKey] && (
+          <small className="text-success d-block mt-1">
+            New image selected
+          </small>
+        )}
+      </div>
+    );
+  };
 
   if (loading)
     return (
-      <div className="d-flex justify-content-center align-items-center" style={{ height: 200 }}>
-        <div className="spinner-border text-primary" role="status" aria-label="Loading...">
+      <div
+        className="d-flex justify-content-center align-items-center"
+        style={{ height: 200 }}
+      >
+        <div
+          className="spinner-border text-primary"
+          role="status"
+          aria-label="Loading..."
+        >
           <span className="visually-hidden">Loading...</span>
         </div>
       </div>
@@ -421,7 +439,10 @@ try {
       <form onSubmit={handleSubmit} noValidate>
         <div className="row g-3">
           <div className="col-md-6">
-            <label htmlFor="productDescription" className="form-label fw-semibold">
+            <label
+              htmlFor="productDescription"
+              className="form-label fw-semibold"
+            >
               Product Description
             </label>
             <textarea
@@ -521,7 +542,10 @@ try {
           </div>
 
           <div className="col-md-6">
-            <label htmlFor="availableQuantity" className="form-label fw-semibold">
+            <label
+              htmlFor="availableQuantity"
+              className="form-label fw-semibold"
+            >
               Available Quantity
             </label>
             <input
@@ -551,9 +575,32 @@ try {
             />
           </div> */}
 
+          {[
+            ["flipkartProductLink", "Flipkart Link"],
+            ["amazonProductLink", "Amazon Link"],
+            ["otherEcommerceLink", "Other E-commerce Link"],
+          ].map(([key, label]) => (
+            <div className="col-md-4" key={key}>
+              <label htmlFor={key} className="form-label fw-semibold">
+                {label}
+              </label>
+              <input
+                id={key}
+                className="form-control bg-light"
+                value={ecommerceLinks[key] || ""}
+                placeholder="Not added"
+                readOnly
+              />
+            </div>
+          ))}
+
           <div className="col-12">
-            <label className="form-label fw-semibold mb-2">Product Images</label>
-            <div className="d-flex flex-wrap">{IMAGE_PATH_KEYS.map(renderImageBlock)}</div>
+            <label className="form-label fw-semibold mb-2">
+              Product Images
+            </label>
+            <div className="d-flex flex-wrap">
+              {IMAGE_PATH_KEYS.map(renderImageBlock)}
+            </div>
           </div>
         </div>
 
