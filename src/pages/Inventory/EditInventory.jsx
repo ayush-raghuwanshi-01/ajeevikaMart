@@ -44,8 +44,6 @@ const WEIGHT_UNITS = [
   { value: "KG", label: "Kilo Gram (KG)" },
 ];
 
-
-
 const num = (v) =>
   v === "" || v === null || v === undefined ? null : Number(v);
 
@@ -63,11 +61,22 @@ export default function EditInventory() {
   const [gstError, setGstError] = useState("");
   const [errs, setErrs] = useState({});
 
-
   /* ---------------- IMAGE STATE ---------------- */
   const [images, setImages] = useState([null, null, null, null, null]);
-  const [replaceImage, setReplaceImage] = useState([false, false, false, false, false]);
-  const [originalImages, setOriginalImages] = useState([null, null, null, null, null]);
+  const [replaceImage, setReplaceImage] = useState([
+    false,
+    false,
+    false,
+    false,
+    false,
+  ]);
+  const [originalImages, setOriginalImages] = useState([
+    null,
+    null,
+    null,
+    null,
+    null,
+  ]);
 
   const [originalValues, setOriginalValues] = useState({});
 
@@ -99,16 +108,25 @@ export default function EditInventory() {
     packageWeight: "",
     dimensionUnit: "CM",
     weightUnit: "KG",
+    flipkartProductLink: "",
+    amazonProductLink: "",
+    otherEcommerceLink: "",
   });
 
   const setField = (k, v) => setModel((m) => ({ ...m, [k]: v }));
 
   /** Live discount % — only 0–100 (inclusive); error shows as soon as value is out of range */
   const handleDiscountChange = (raw) => {
-    const value = raw === "" || raw === null || raw === undefined ? "" : String(raw);
+    const value =
+      raw === "" || raw === null || raw === undefined ? "" : String(raw);
     setField("discountPercent", value);
 
-    if (value.trim() === "" || value === "-" || value === "." || value.endsWith(".")) {
+    if (
+      value.trim() === "" ||
+      value === "-" ||
+      value === "." ||
+      value.endsWith(".")
+    ) {
       setErrs((prev) => {
         if (!prev.discountPercent) return prev;
         const next = { ...prev };
@@ -205,15 +223,15 @@ export default function EditInventory() {
     model.gstIgstPercent,
   ]);
 
-
   useEffect(() => {
     setModel((m) => ({
       ...m,
       salePrice: priceBreakup.salePrice,
-      discountedMSP: round2(priceBreakup.basePrice - priceBreakup.discountAmount),// ya as per logic
+      discountedMSP: round2(
+        priceBreakup.basePrice - priceBreakup.discountAmount,
+      ), // ya as per logic
     }));
   }, [priceBreakup.salePrice, priceBreakup.discountAmount]);
-
 
   /* ---------------- LOAD INVENTORY DATA ---------------- */
   useEffect(() => {
@@ -254,6 +272,9 @@ export default function EditInventory() {
           packageWeight: res.packageWeight ?? "",
           dimensionUnit: res.dimensionUnit || "CM",
           weightUnit: res.weightUnit || "KG",
+          flipkartProductLink: res.flipkartProductLink || "",
+          amazonProductLink: res.amazonProductLink || "",
+          otherEcommerceLink: res.otherEcommerceLink || "",
 
           // Added name fields
           categoryName: res.categoryName || "NA",
@@ -264,9 +285,6 @@ export default function EditInventory() {
           wareHouseName: res.wareHouseName || "NA",
           discountedMSP: res.discountedMSP ?? "NA",
         });
-
-
-
 
         // const imgs = [res.imageUrl1, res.imageUrl2, res.imageUrl3, res.imageUrl4, res.imageUrl5]
         //   .map((u) =>
@@ -282,10 +300,13 @@ export default function EditInventory() {
         ].map((u) =>
           u
             ? {
-              file: null,
-              preview: (u.startsWith("http") ? u : API_BASE + u) + "?t=" + Date.now(),
-            }
-            : null
+                file: null,
+                preview:
+                  (u.startsWith("http") ? u : API_BASE + u) +
+                  "?t=" +
+                  Date.now(),
+              }
+            : null,
         );
 
         setOriginalValues({
@@ -302,7 +323,6 @@ export default function EditInventory() {
         setLoading(false);
       }
     };
-
 
     loadInventory();
   }, [pmsId]);
@@ -362,7 +382,6 @@ export default function EditInventory() {
     }
   };
 
-
   /* ---------------- IMAGE HANDLERS ---------------- */
   // const handleImageUpload = (e, index) => {
   //   const file = e.target.files[0];
@@ -407,7 +426,6 @@ export default function EditInventory() {
     });
     e.target.value = "";
   };
-
 
   // const toggleReplace = (index) => {
   //   const r = [...replaceImage];
@@ -583,7 +601,10 @@ export default function EditInventory() {
     const mrpRaw = model.mrp;
     if (mrpRaw === "" || mrpRaw === null || mrpRaw === undefined) {
       e.mrp = "MRP is required.";
-    } else if (!isNum(mrpRaw) || !AMOUNT_2DP_REGEX.test(String(mrpRaw).trim())) {
+    } else if (
+      !isNum(mrpRaw) ||
+      !AMOUNT_2DP_REGEX.test(String(mrpRaw).trim())
+    ) {
       e.mrp = "MRP must be a number with at most 2 decimal places.";
     } else if (Number(mrpRaw) < 0.01) {
       e.mrp = "MRP must be at least 0.01.";
@@ -628,6 +649,18 @@ export default function EditInventory() {
       e.mrp = `Sale price cannot exceed ₹${MAX_SALE_PRICE.toLocaleString("en-IN")}. Reduce MRP or increase discount.`;
     }
 
+    // E-commerce links are optional; check the format only when filled
+    [
+      ["flipkartProductLink", "Flipkart"],
+      ["amazonProductLink", "Amazon"],
+      ["otherEcommerceLink", "Other e-commerce"],
+    ].forEach(([key, label]) => {
+      const v = String(model[key] || "").trim();
+      if (v && !/^https?:\/\/\S+$/i.test(v)) {
+        e[key] = `${label} link must start with http:// or https://`;
+      }
+    });
+
     if (
       !e.mrp &&
       !e.discountPercent &&
@@ -640,8 +673,7 @@ export default function EditInventory() {
         !isMoneyWithinDbLimit(priceBreakup?.totalGstAmount) ||
         !isMoneyWithinDbLimit(priceBreakup?.basePrice))
     ) {
-      e.mrp =
-        `Price amounts must be at most ₹${MAX_MONEY_AMOUNT}. Reduce MRP, GST, or discount.`;
+      e.mrp = `Price amounts must be at most ₹${MAX_MONEY_AMOUNT}. Reduce MRP, GST, or discount.`;
     }
 
     // 8 — Images min 1
@@ -693,7 +725,12 @@ export default function EditInventory() {
         // For GST and Discount fields, convert empty string to 0
 
         if (
-          ["gstSgstPercent", "gstCgstPercent", "gstIgstPercent", "discountPercent"].includes(key)
+          [
+            "gstSgstPercent",
+            "gstCgstPercent",
+            "gstIgstPercent",
+            "discountPercent",
+          ].includes(key)
         ) {
           fd.append(key, value === "" || value === null ? "0" : value);
         } else if (key === "dimensionUnit" || key === "weightUnit") {
@@ -708,7 +745,6 @@ export default function EditInventory() {
       fd.append("gstIgstAmount", priceBreakup.igstAmount);
       fd.append("gstTotalAmount", priceBreakup.totalGstAmount);
       fd.append("salePrice", priceBreakup.salePrice);
-
 
       images.forEach((img, i) => {
         if (img?.file) {
@@ -741,7 +777,6 @@ export default function EditInventory() {
       } else {
         toast.success("Inventory updated successfully");
       }
-
     } catch (e) {
       console.error("Inventory update failed", e);
       await Swal.fire(
@@ -755,7 +790,6 @@ export default function EditInventory() {
       setSubmitting(false);
     }
   };
-
 
   if (loading) {
     return (
@@ -801,16 +835,23 @@ export default function EditInventory() {
 
             <Col md={4}>
               <Form.Label>SHG Code / Supplier ID</Form.Label>
-              <Form.Control value={model.supplierId || model.supplierId || "NA"} disabled />
+              <Form.Control
+                value={model.supplierId || model.supplierId || "NA"}
+                disabled
+              />
             </Col>
 
             <Col md={4}>
               <Form.Label>Supplier Entity Type</Form.Label>
               <Form.Control
                 value={
-                  model.supplierEntityType === "1" ? "PG" :
-                    model.supplierEntityType === "2" ? "FPO" :
-                      model.supplierEntityType === "3" ? "SHG" : "Unknown"
+                  model.supplierEntityType === "1"
+                    ? "PG"
+                    : model.supplierEntityType === "2"
+                      ? "FPO"
+                      : model.supplierEntityType === "3"
+                        ? "SHG"
+                        : "Unknown"
                 }
                 disabled
               />
@@ -878,12 +919,10 @@ export default function EditInventory() {
                     color: "#d63384",
                   }}
                 >
-                  Packaging Details 
+                  Packaging Details
                 </Card.Header>
                 <Card.Body>
                   <Row className="g-3">
-                 
-
                     <Col md={3}>
                       <Form.Label>
                         Dimension Unit <span className="text-danger">*</span>
@@ -906,7 +945,6 @@ export default function EditInventory() {
                       <Form.Control.Feedback type="invalid">
                         {errs.dimensionUnit}
                       </Form.Control.Feedback>
-                     
                     </Col>
 
                     <Col md={3}>
@@ -941,7 +979,9 @@ export default function EditInventory() {
                         step="0.01"
                         min="0"
                         value={model.packageWidth}
-                        onChange={(e) => setField("packageWidth", e.target.value)}
+                        onChange={(e) =>
+                          setField("packageWidth", e.target.value)
+                        }
                         isInvalid={!!errs.packageWidth}
                         style={pink}
                         placeholder={`In ${model.dimensionUnit}`}
@@ -1022,12 +1062,48 @@ export default function EditInventory() {
             </Col>
           </Row>
 
+          <Row className="g-3">
+            <Col md={12}>
+              <Card className="mb-3 border">
+                <Card.Header
+                  className="fw-bold"
+                  style={{ background: "#fff0f6", color: "#d63384" }}
+                >
+                  Online Store Links
+                </Card.Header>
+                <Card.Body>
+                  <Row className="g-3">
+                    {[
+                      ["flipkartProductLink", "Flipkart Link"],
+                      ["amazonProductLink", "Amazon Link"],
+                      ["otherEcommerceLink", "Other E-commerce Link"],
+                    ].map(([key, label]) => (
+                      <Col md={4} key={key}>
+                        <Form.Label>{label}</Form.Label>
+                        <Form.Control
+                          data-field={key}
+                          type="text"
+                          placeholder="https://"
+                          maxLength={2048}
+                          value={model[key]}
+                          onChange={(e) => setField(key, e.target.value)}
+                          isInvalid={!!errs[key]}
+                        />
+                        <Form.Control.Feedback type="invalid">
+                          {errs[key]}
+                        </Form.Control.Feedback>
+                      </Col>
+                    ))}
+                  </Row>
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
+
           <hr />
 
           {/* ===== PRICING & TAX (EDITABLE) ===== */}
           <Row className="g-3">
-
-
             {/* ================= GST & PRICING DETAILS ================= */}
             <Col md={12}>
               <Card className="mb-3 border">
@@ -1041,10 +1117,8 @@ export default function EditInventory() {
                   GST & Pricing Details
                 </Card.Header>
 
-
                 <Card.Body>
                   <Row className="g-3">
-
                     {/* GST SECTION */}
                     <Col md={12} className="fw-bold text-muted">
                       GST Details
@@ -1152,7 +1226,6 @@ export default function EditInventory() {
                         style={pink}
                       />
                     </Col>
-
                   </Row>
                 </Card.Body>
               </Card>
@@ -1162,7 +1235,6 @@ export default function EditInventory() {
             <Col md={12}>
               <Card className="p-3 bg-light border">
                 <Row className="small text-center">
-
                   <Col md={2}>
                     <div className="text-muted">Discount</div>
                     <div className="fw-bold">
@@ -1172,30 +1244,22 @@ export default function EditInventory() {
 
                   <Col md={2}>
                     <div className="text-muted">MRP + GST</div>
-                    <div className="fw-bold">
-                      ₹ {priceBreakup.basePrice}
-                    </div>
+                    <div className="fw-bold">₹ {priceBreakup.basePrice}</div>
                   </Col>
 
                   <Col md={2}>
                     <div className="text-muted">SGST Amount</div>
-                    <div className="fw-bold">
-                      ₹ {priceBreakup.sgstAmount}
-                    </div>
+                    <div className="fw-bold">₹ {priceBreakup.sgstAmount}</div>
                   </Col>
 
                   <Col md={2}>
                     <div className="text-muted">CGST Amount</div>
-                    <div className="fw-bold">
-                      ₹ {priceBreakup.cgstAmount}
-                    </div>
+                    <div className="fw-bold">₹ {priceBreakup.cgstAmount}</div>
                   </Col>
 
                   <Col md={2}>
                     <div className="text-muted">IGST Amount</div>
-                    <div className="fw-bold">
-                      ₹ {priceBreakup.igstAmount}
-                    </div>
+                    <div className="fw-bold">₹ {priceBreakup.igstAmount}</div>
                   </Col>
 
                   <Col md={2}>
@@ -1216,13 +1280,9 @@ export default function EditInventory() {
                       Sale Price (Payable): ₹ {priceBreakup.salePrice}
                     </span>
                   </Col>
-
                 </Row>
               </Card>
             </Col>
-
-
-
           </Row>
 
           <hr />
@@ -1262,9 +1322,7 @@ export default function EditInventory() {
                           ? "not-allowed"
                           : "pointer",
                       transition: "all 0.2s ease",
-                      boxShadow: img
-                        ? "0 4px 12px rgba(0,0,0,0.08)"
-                        : "none",
+                      boxShadow: img ? "0 4px 12px rgba(0,0,0,0.08)" : "none",
                     }}
                   >
                     <input
@@ -1307,7 +1365,9 @@ export default function EditInventory() {
                             opacity: 0.9,
                           }}
                         >
-                          <div style={{ fontSize: 26, marginBottom: 4 }}>📷</div>
+                          <div style={{ fontSize: 26, marginBottom: 4 }}>
+                            📷
+                          </div>
                           Upload Image
                         </div>
                       )}
@@ -1328,15 +1388,12 @@ export default function EditInventory() {
             })}
           </Row>
 
-
-
           <div className="mt-4">
             <Button disabled={submitting} onClick={submit}>
               {submitting ? "Updating..." : "Update Inventory"}
             </Button>
           </div>
         </Card.Body>
-
       </Card>
     </Container>
   );

@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState, useContext } from "react";
-import {Container,  Row, Col, Card,Form,  Button,InputGroup,Spinner,} from "react-bootstrap";
+import {
+  Container,
+  Row,
+  Col,
+  Card,
+  Form,
+  Button,
+  InputGroup,
+  Spinner,
+} from "react-bootstrap";
 import { useNavigate, useParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
 import { getCategories } from "../../services/categoryService";
@@ -116,6 +125,9 @@ export default function AddInventoryForm() {
     packageWeight: "",
     dimensionUnit: "CM",
     weightUnit: "KG",
+    flipkartProductLink: "",
+    amazonProductLink: "",
+    otherEcommerceLink: "",
   });
   // -----------------------------------------------------
   // FETCH PRODUCT DETAILS BY PMS ID
@@ -155,6 +167,9 @@ export default function AddInventoryForm() {
           // PMS ID from API response
           productMappingId: data.pmsId ?? "",
           supplierId: data.shgGroupCode ?? "",
+          flipkartProductLink: data.flipkartProductLink ?? "",
+          amazonProductLink: data.amazonProductLink ?? "",
+          otherEcommerceLink: data.otherEcommerceLink ?? "",
           uomId:
             data.uomId !== null && data.uomId !== undefined
               ? String(data.uomId)
@@ -285,7 +300,7 @@ export default function AddInventoryForm() {
     if (!isNum(model.gstIgstPercent)) return "";
     return Number(model.gstIgstPercent).toFixed(2);
   }, [model.gstIgstPercent]);
-  
+
   const priceBreakup = useMemo(() => {
     const mrp = Number(model.mrp);
     const discountPercent = Number(model.discountPercent);
@@ -480,8 +495,7 @@ export default function AddInventoryForm() {
         setModel((m) => {
           const current = String(m.warehouseId || "");
           const inList =
-            current &&
-            mapped.some((w) => String(w.id) === current);
+            current && mapped.some((w) => String(w.id) === current);
           if (inList) return m;
           if (mapped.length) {
             return { ...m, warehouseId: String(mapped[0].id ?? "") };
@@ -521,10 +535,16 @@ export default function AddInventoryForm() {
 
   /** Live discount % — only 0–100 (inclusive); error shows as soon as value is out of range */
   const handleDiscountChange = (raw) => {
-    const value = raw === "" || raw === null || raw === undefined ? "" : String(raw);
+    const value =
+      raw === "" || raw === null || raw === undefined ? "" : String(raw);
     setField("discountPercent", value);
 
-    if (value.trim() === "" || value === "-" || value === "." || value.endsWith(".")) {
+    if (
+      value.trim() === "" ||
+      value === "-" ||
+      value === "." ||
+      value.endsWith(".")
+    ) {
       // empty / mid-typing — clear range error only
       setErrs((prev) => {
         if (!prev.discountPercent) return prev;
@@ -703,7 +723,10 @@ export default function AddInventoryForm() {
     const mrpRaw = model.mrp;
     if (mrpRaw === "" || mrpRaw === null || mrpRaw === undefined) {
       e.mrp = "MRP is required.";
-    } else if (!isNum(mrpRaw) || !AMOUNT_2DP_REGEX.test(String(mrpRaw).trim())) {
+    } else if (
+      !isNum(mrpRaw) ||
+      !AMOUNT_2DP_REGEX.test(String(mrpRaw).trim())
+    ) {
       e.mrp = "MRP must be a number with at most 2 decimal places.";
     } else if (Number(mrpRaw) < 0.01) {
       e.mrp = "MRP must be at least 0.01.";
@@ -745,8 +768,7 @@ export default function AddInventoryForm() {
         !isMoneyWithinDbLimit(priceBreakup?.totalGstAmount) ||
         !isMoneyWithinDbLimit(priceBreakup?.basePrice))
     ) {
-      e.mrp =
-        `Price amounts must be at most ₹${MAX_MONEY_AMOUNT}. Reduce MRP, GST, or discount.`;
+      e.mrp = `Price amounts must be at most ₹${MAX_MONEY_AMOUNT}. Reduce MRP, GST, or discount.`;
     }
 
     // Quantities
@@ -835,6 +857,18 @@ export default function AddInventoryForm() {
       e.weightUnit = "Please select a weight unit (Gram or KG).";
     }
 
+    // E-commerce links are optional; check the format only when filled
+    [
+      ["flipkartProductLink", "Flipkart"],
+      ["amazonProductLink", "Amazon"],
+      ["otherEcommerceLink", "Other e-commerce"],
+    ].forEach(([key, label]) => {
+      const v = String(model[key] || "").trim();
+      if (v && !/^https?:\/\/\S+$/i.test(v)) {
+        e[key] = `${label} link must start with http:// or https://`;
+      }
+    });
+
     setErrs(e);
     const ok = Object.keys(e).length === 0;
     if (!ok) {
@@ -848,23 +882,27 @@ export default function AddInventoryForm() {
     }
     return ok;
   };
-  
+
   const uploadImages = async (inventoryId) => {
     const formData = new FormData();
     for (let i = 0; i < images.length; i++) {
       const img = images[i];
       if (!img?.file) continue;
-   
+
       if (!originalImages[i] || replaceImage[i]) {
         formData.append("files", img.file);
         formData.append("indexes", i + 1); // backend 1-based
       }
     }
     if (!formData.has("files")) return;
-  
+
     try {
-      const res = await api.post(`/api/inventory/${inventoryId}/images`, formData);
-      const { normalizeMutationResponse } = await import("../../utils/apiResponse");
+      const res = await api.post(
+        `/api/inventory/${inventoryId}/images`,
+        formData,
+      );
+      const { normalizeMutationResponse } =
+        await import("../../utils/apiResponse");
       const result = normalizeMutationResponse(res.data);
       if (!result.ok) {
         console.error("Image upload failed:", result.message);
@@ -950,7 +988,12 @@ export default function AddInventoryForm() {
         : null,
       dimensionUnit: (model.dimensionUnit || "CM").trim().toUpperCase(),
       weightUnit: (model.weightUnit || "KG").trim().toUpperCase(),
+
+      flipkartProductLink: (model.flipkartProductLink || "").trim(),
+      amazonProductLink: (model.amazonProductLink || "").trim(),
+      otherEcommerceLink: (model.otherEcommerceLink || "").trim(),
     };
+
     setSubmitting(true);
     try {
       // Stage 1 — inventory + receipt (same DB transaction on backend)
@@ -985,7 +1028,10 @@ export default function AddInventoryForm() {
         try {
           await uploadImages(inventoryId);
         } catch (imageError) {
-          console.error("Image upload failed after inventory+receipt", imageError);
+          console.error(
+            "Image upload failed after inventory+receipt",
+            imageError,
+          );
           await Swal.fire(
             "Saved with warning",
             `Inventory and receipt were saved (ID: ${inventoryId}, Receipt: ${receiptNo}) but image upload failed. Open Edit Inventory and re-upload the images.`,
@@ -1527,6 +1573,42 @@ export default function AddInventoryForm() {
                 </Card.Body>
               </Card>
             </Col>
+            <Col md={12}>
+              <Card className="mb-3 border">
+                <Card.Header
+                  className="fw-bold"
+                  style={{ background: "#fff0f6", color: "#d63384" }}
+                >
+                  Online Store Links
+                </Card.Header>
+                <Card.Body>
+                  <Row className="g-3">
+                    {[
+                      ["flipkartProductLink", "Flipkart Link"],
+                      ["amazonProductLink", "Amazon Link"],
+                      ["otherEcommerceLink", "Other E-commerce Link"],
+                    ].map(([key, label]) => (
+                      <Col md={4} key={key}>
+                        <Form.Label>{label}</Form.Label>
+                        <Form.Control
+                          data-field={key}
+                          type="text"
+                          placeholder="https://"
+                          maxLength={2048}
+                          value={model[key]}
+                          onChange={(e) => setField(key, e.target.value)}
+                          isInvalid={!!errs[key]}
+                        />
+                        <Form.Control.Feedback type="invalid">
+                          {errs[key]}
+                        </Form.Control.Feedback>
+                      </Col>
+                    ))}
+                  </Row>
+                </Card.Body>
+              </Card>
+            </Col>
+
             {/* ================= GST & PRICING DETAILS ================= */}
             <Col md={12}>
               <Card className="mb-3 border">
