@@ -8,12 +8,7 @@ import {
   FaUsers,
   FaMapMarkerAlt,
 } from "react-icons/fa";
-import {
-  getAmazonUrl,
-  getFlipkartUrl,
-  getOtherStoreUrl,
-  openMarketplaceSearch,
-} from "../utils/marketplaceLinks";
+import MarketplaceLinks from "./MarketplaceLinks";
 
 const ProductQuickView = ({ productId, inventoryId, onClose }) => {
   const [product, setProduct] = useState(null);
@@ -242,71 +237,12 @@ const ProductQuickView = ({ productId, inventoryId, onClose }) => {
             {product.description}
           </p>
 
-          <div className="pqv-marketplace-row">
-            <button
-              type="button"
-              className="pd-mkt-btn pd-mkt-amazon"
-              onClick={() =>
-                openMarketplaceSearch(
-                  getAmazonUrl(product.amazonLink, product.name),
-                )
-              }
-            >
-              <span className="pd-mkt-mark" aria-hidden="true">
-                a
-              </span>
-              <span className="pd-mkt-copy">
-                <span className="pd-mkt-title">Amazon</span>
-                <span className="pd-mkt-sub">Buy on Amazon</span>
-              </span>
-              <span className="pd-mkt-arrow" aria-hidden="true">
-                ↗
-              </span>
-            </button>
-            <button
-              type="button"
-              className="pd-mkt-btn pd-mkt-flipkart"
-              onClick={() =>
-                openMarketplaceSearch(
-                  getFlipkartUrl(product.flipkartLink, product.name),
-                )
-              }
-            >
-              <span className="pd-mkt-mark" aria-hidden="true">
-                ƒ
-              </span>
-              <span className="pd-mkt-copy">
-                <span className="pd-mkt-title">Flipkart</span>
-                <span className="pd-mkt-sub">Buy on Flipkart</span>
-              </span>
-              <span className="pd-mkt-arrow" aria-hidden="true">
-                ↗
-              </span>
-            </button>
-
-            {getOtherStoreUrl(product.otherStoreLink) && (
-              <button
-                type="button"
-                className="pd-mkt-btn pd-mkt-other"
-                onClick={() =>
-                  openMarketplaceSearch(
-                    getOtherStoreUrl(product.otherStoreLink),
-                  )
-                }
-              >
-                <span className="pd-mkt-mark" aria-hidden="true">
-                  +
-                </span>
-                <span className="pd-mkt-copy">
-                  <span className="pd-mkt-title">Other store</span>
-                  <span className="pd-mkt-sub">Buy online</span>
-                </span>
-                <span className="pd-mkt-arrow" aria-hidden="true">
-                  ↗
-                </span>
-              </button>
-            )}
-          </div>
+          <MarketplaceLinks
+            variant="quickview"
+            amazon={product.amazonLink}
+            flipkart={product.flipkartLink}
+            other={product.otherStoreLink}
+          />
 
           {(product.warehouseAddress || product.warehouseContactMobile) && (
             <div className="pd-warehouse-block pqv-warehouse-block">

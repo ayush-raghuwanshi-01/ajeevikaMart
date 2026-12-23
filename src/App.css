@@ -13,18 +13,18 @@
   }
 }
 
-.pd-mkt-other {
+.pd-mkt-btn.pd-mkt-other {
   background: #fff;
   color: #333;
   border-color: #d9d9d9;
 }
 
-.pd-mkt-other .pd-mkt-mark {
+.pd-mkt-btn.pd-mkt-other .pd-mkt-mark {
   background: #6c757d;
   color: #fff;
 }
 
-.pd-mkt-other:hover {
+.pd-mkt-btn.pd-mkt-other:hover {
   border-color: #6c757d;
   box-shadow: 0 8px 18px rgba(108, 117, 125, 0.16);
 }
@@ -4165,8 +4165,8 @@ tr {
 }
 
 .pd-marketplace-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -4185,6 +4185,23 @@ tr {
     transform 0.15s ease,
     box-shadow 0.15s ease,
     border-color 0.15s ease;
+}
+
+.product-mkt-chip.other {
+  color: #333;
+  background: #f4f5f6;
+  border-color: #d9d9d9;
+}
+
+.product-mkt-chip.other .product-mkt-chip-mark {
+  background: #6c757d;
+  color: #fff;
+}
+
+/* one, two or three buttons always fill the row */
+.pd-marketplace-row .pd-mkt-btn,
+.pqv-marketplace-row .pd-mkt-btn {
+  flex: 1 1 170px;
 }
 
 .pd-mkt-btn:hover {
@@ -4325,8 +4342,8 @@ tr {
 }
 
 .pqv-marketplace-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 12px 0 8px;
 }
@@ -4385,8 +4402,9 @@ tr {
 
 @media (max-width: 576px) {
   .pd-marketplace-row,
-  .pqv-marketplace-row {
-    grid-template-columns: 1fr;
+  .pd-marketplace-row .pd-mkt-btn,
+  .pqv-marketplace-row .pd-mkt-btn {
+    flex-basis: 100%;
   }
 }
 

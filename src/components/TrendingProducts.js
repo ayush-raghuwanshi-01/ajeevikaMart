@@ -87,6 +87,7 @@ function TrendingProducts() {
                   productId={prod.productMasterId}
                   flipkartLink={prod.flipkartProductLink}
                   amazonLink={prod.amazonProductLink}
+                  otherLink={prod.otherEcommerceLink}
                   name={getName(prod)}
                   category={prod.categoryName}
                   // price={`₹${prod.sellingPrice}`}

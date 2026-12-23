@@ -58,6 +58,7 @@ function WishlistPage() {
                 productId={item.productMasterId}
                 flipkartLink={item.flipkartProductLink}
                 amazonLink={item.amazonProductLink}
+                otherLink={item.otherEcommerceLink}
                 name={item.productName}
                 salePrice={item.sellingPrice}
                 mrpWithGst={item.mrp}

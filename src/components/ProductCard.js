@@ -22,11 +22,7 @@ import WishlistHeartButton from "./WishlistHeartButton";
 import { useTranslation } from "react-i18next";
 import Swal from "sweetalert2";
 import api from "../services/api";
-import {
-  getAmazonUrl,
-  getFlipkartUrl,
-  openMarketplaceSearch,
-} from "../utils/marketplaceLinks";
+import MarketplaceLinks from "./MarketplaceLinks";
 const API_BASE_URL = process.env.REACT_APP_API_URL;
 const IMAGE_BASE_URL = process.env.REACT_APP_IMAGE_URL;
 const DEFAULT_IMG = `${process.env.REACT_APP_IMAGE_BASE_URL}/images/no-image-available.png`;
@@ -56,6 +52,7 @@ function ProductCard({
   districtName,
   flipkartLink,
   amazonLink,
+  otherLink,
   onAddToCart,
   className = "",
 }) {
@@ -468,34 +465,12 @@ function ProductCard({
             </div>
           )}
 
-          <div className="product-mkt-chips">
-            <button
-              type="button"
-              className="product-mkt-chip amazon"
-              onClick={(e) => {
-                e.stopPropagation();
-                openMarketplaceSearch(getAmazonUrl(amazonLink, name));
-              }}
-            >
-              <span className="product-mkt-chip-mark" aria-hidden="true">
-                a
-              </span>
-              Amazon
-            </button>
-            <button
-              type="button"
-              className="product-mkt-chip flipkart"
-              onClick={(e) => {
-                e.stopPropagation();
-                openMarketplaceSearch(getFlipkartUrl(flipkartLink, name));
-              }}
-            >
-              <span className="product-mkt-chip-mark" aria-hidden="true">
-                ƒ
-              </span>
-              Flipkart
-            </button>
-          </div>
+          <MarketplaceLinks
+            variant="chips"
+            amazon={amazonLink}
+            flipkart={flipkartLink}
+            other={otherLink}
+          />
 
           <div className="mt-auto d-flex justify-content-between align-items-center">
             {/* <span className="fw-bold text-dark price-text">{price}</span> */}
