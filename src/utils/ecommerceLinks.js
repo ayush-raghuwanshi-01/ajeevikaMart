@@ -1,29 +1,37 @@
-// Optional e-commerce links: flipkart field takes only Flipkart, amazon field only Amazon,
-// "other" takes any http/https link. Returns an error message, or "" when empty or valid.
-const HOSTS = {
-  flipkart: /(^|\.)(flipkart\.com|fkrt\.(it|cc|co))$/,
-  amazon: /(^|\.)(amazon\.(in|com|co\.in)|amzn\.(in|to|com)|a\.co)$/,
-};
+export const MAX_LINK_LENGTH = 64;
 
-const MESSAGES = {
-  flipkart: "Only a Flipkart link (flipkart.com) is allowed here",
-  amazon:
-    "Only an Amazon link (amazon.in / amazon.com / amzn.to) is allowed here",
+const PREFIX = {
+  amazon: "https://www.amazon",
+  flipkart: "https://www.flipkart",
 };
+const NAME = { amazon: "Amazon", flipkart: "Flipkart", other: "Other store" };
+const BLOCKED_IN_OTHER =
+  /(^|\.)(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co|flipkart\.com|fkrt\.[a-z]+)$/;
 
 export const getLinkError = (kind, value) => {
   const v = String(value || "").trim();
   if (!v) return "";
-  const invalid = "Enter a valid link starting with http:// or https://";
-  let url;
+  if (v.length > MAX_LINK_LENGTH) {
+    return `${NAME[kind]} link can be at most ${MAX_LINK_LENGTH} characters. Please use a shorter link`;
+  }
+  let url = null;
   try {
     url = new URL(v);
   } catch (e) {
-    return invalid;
+    url = null;
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return invalid;
-  if (HOSTS[kind] && !HOSTS[kind].test(url.hostname.toLowerCase())) {
-    return MESSAGES[kind];
+  if (/\s/.test(v) || !url || url.username || !url.hostname.includes(".")) {
+    return `Enter a valid ${NAME[kind]} link`;
+  }
+  if (PREFIX[kind]) {
+    return v.startsWith(PREFIX[kind]) && v.length > PREFIX[kind].length
+      ? ""
+      : `${NAME[kind]} link must start with ${PREFIX[kind]}`;
+  }
+  if (!v.startsWith("https://"))
+    return "Other store link must start with https://";
+  if (BLOCKED_IN_OTHER.test(url.hostname.replace(/\.$/, ""))) {
+    return "Amazon and Flipkart links go in their own fields";
   }
   return "";
 };

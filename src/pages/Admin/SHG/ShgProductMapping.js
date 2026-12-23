@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useContext, useMemo } from "react";
 // import axios from "axios";
+import { getLinkError } from "../../../utils/ecommerceLinks";
 import { AuthContext } from "../../../context/AuthContext";
 import {
   Container,
@@ -531,6 +532,15 @@ export default function SHGProductMapping() {
       if (!selectedCategoryId || !selectedSubCategoryId || !selectedProductId) {
         toast.error("Please select Category, Subcategory and Product.");
         //  alert("Please select Category, Subcategory and Product.");
+        return;
+      }
+
+      const linkError =
+        getLinkError("flipkart", flipkartProductLink) ||
+        getLinkError("amazon", amazonProductLink) ||
+        getLinkError("other", otherEcommerceLink);
+      if (linkError) {
+        toast.error(linkError);
         return;
       }
 
@@ -1196,7 +1206,6 @@ export default function SHGProductMapping() {
                     type="url"
                     placeholder="https://"
                     value={flipkartProductLink}
-                    maxLength={2048}
                     onChange={(e) => setFlipkartProductLink(e.target.value)}
                   />
                 </Col>
@@ -1206,7 +1215,6 @@ export default function SHGProductMapping() {
                     type="url"
                     placeholder="https://"
                     value={amazonProductLink}
-                    maxLength={2048}
                     onChange={(e) => setAmazonProductLink(e.target.value)}
                   />
                 </Col>
@@ -1216,7 +1224,6 @@ export default function SHGProductMapping() {
                     type="url"
                     placeholder="https://"
                     value={otherEcommerceLink}
-                    maxLength={2048}
                     onChange={(e) => setOtherEcommerceLink(e.target.value)}
                   />
                 </Col>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useContext } from "react";
+import { getLinkError } from "../../utils/ecommerceLinks";
 import {
   Container,
   Row,
@@ -649,18 +650,14 @@ export default function EditInventory() {
       e.mrp = `Sale price cannot exceed ₹${MAX_SALE_PRICE.toLocaleString("en-IN")}. Reduce MRP or increase discount.`;
     }
 
-    // E-commerce links are optional; check the format only when filled
     [
-      ["flipkartProductLink", "Flipkart"],
-      ["amazonProductLink", "Amazon"],
-      ["otherEcommerceLink", "Other e-commerce"],
-    ].forEach(([key, label]) => {
-      const v = String(model[key] || "").trim();
-      if (v && !/^https?:\/\/\S+$/i.test(v)) {
-        e[key] = `${label} link must start with http:// or https://`;
-      }
+      ["flipkartProductLink", "flipkart"],
+      ["amazonProductLink", "amazon"],
+      ["otherEcommerceLink", "other"],
+    ].forEach(([key, kind]) => {
+      const message = getLinkError(kind, model[key]);
+      if (message) e[key] = message;
     });
-
     if (
       !e.mrp &&
       !e.discountPercent &&
