@@ -1,0 +1,351 @@
+parameters:
+- name: project
+  displayName: 'Select Project for Logs'
+  type: string
+  default: CMTC
+  values:
+  - CMTC
+  - KHADI
+  - MPHSVN
+  - MPStartup
+  - AajiveekaMart_ASHA
+  - AIIMS-CMS
+  - BEEJ
+
+trigger: none
+pool:
+  name: 'RamancoeAp'
+  demands:
+  - Agent.Name -equals MPSDCTND004-MWV
+variables:
+- name: serverLogsRoot
+  value: 'D:\server_logs'
+- name: artifactLogsRoot
+  value: '$(Build.ArtifactStagingDirectory)\server_logs'
+stages:
+- stage: Collect_Staging_Logs
+  displayName: 'Collect Staging Server Logs'
+  jobs:
+  - job: CollectServerLogs
+    displayName: 'Collect Last 24 Hours Logs'
+    steps:
+    - task: 6d15af64-176c-496d-b583-fd2ae21d4df4@1
+      condition: false
+      inputs:
+        repository: none
+    - task: PowerShell@2
+      displayName: 'Collect Tomcat Logs'
+      inputs:
+        targetType: inline
+        script: |
+          $ErrorActionPreference = "Stop"
+
+          $selectedProject = "${{ parameters.project }}"
+          Write-Host "Selected project: $selectedProject"
+          $serverLogsRoot = "$(serverLogsRoot)"
+          $artifactLogsRoot = "$(artifactLogsRoot)"
+          $collectionEnd = Get-Date
+          $since = $collectionEnd.AddHours(-24)
+
+          Write-Host "Log collection window (server local time):"
+          Write-Host "From: $since"
+          Write-Host "To  : $collectionEnd"
+
+          if (Test-Path $serverLogsRoot) {
+            Write-Host "Removing old server_logs folder: $serverLogsRoot"
+            Remove-Item $serverLogsRoot -Recurse -Force
+          }
+
+          New-Item -ItemType Directory -Path $serverLogsRoot -Force | Out-Null
+
+          if (Test-Path $artifactLogsRoot) {
+            Remove-Item $artifactLogsRoot -Recurse -Force
+          }
+
+          New-Item -ItemType Directory -Path $artifactLogsRoot -Force | Out-Null
+
+          $applications = @(
+            @{
+              Name = "CMTC"
+              TomcatHome = "E:\Applications\Web\tomcat8087"
+              Java = "JDK17"
+            },
+            @{
+              Name = "AajiveekaMart_ASHA"
+              TomcatHome = "E:\Applications\Web\tomcat8085"
+              Java = "JDK21"
+            },
+            @{
+              Name = "KHADI"
+              TomcatHome = "E:\Applications\Web\tomcat8085"
+              Java = "JDK21"
+            },
+            @{
+              Name = "MPHSVN"
+              TomcatHome = "E:\Applications\Web\tomcat8088"
+              Java = "JDK8"
+            }
+          )
+
+          # These projects do not have confirmed Tomcat paths in the original YAML.
+          # Discover project-named log files across configured Tomcat instances only.
+          $discoveryProjects = @("MPStartup", "AIIMS-CMS")
+          if ($selectedProject -in $discoveryProjects) {
+            $projectDir = Join-Path $serverLogsRoot $selectedProject
+            New-Item -ItemType Directory -Path $projectDir -Force | Out-Null
+            $projectPattern = if ($selectedProject -eq "AIIMS-CMS") { '(?i)aiims[-_]?cms|aiims' } else { '(?i)mp[-_]?startup|startup' }
+            $roots = @("E:\Applications\Web	omcat8085\logs", "E:\Applications\Web	omcat8087\logs", "E:\Applications\Web	omcat8088\logs")
+            $matches = @()
+            foreach ($root in $roots) {
+              if (Test-Path $root) {
+                $matches += @(Get-ChildItem $root -File -Recurse -ErrorAction SilentlyContinue | Where-Object {
+                  $_.LastWriteTime -ge $since -and $_.Extension -in @('.log','.out','.txt') -and
+                  ($_.Name -match $projectPattern -or $_.DirectoryName -match $projectPattern)
+                })
+              }
+            }
+            if (!$matches) { throw "No project-specific logs found for $selectedProject. Configure its actual log source in this YAML." }
+            foreach ($file in $matches) {
+              $rootTag = $file.FullName -replace '^.*?(tomcat\d+)\logs\.*$', '$1'
+              $dest = Join-Path (Join-Path $projectDir $rootTag) $file.Name
+              Copy-Item $file.FullName $dest -Force
+            }
+          }
+
+          $applications = @($applications | Where-Object { $_.Name -eq $selectedProject })
+          foreach ($app in $applications) {
+            $appName = $app.Name
+            $tomcatHome = $app.TomcatHome
+            $tomcatLogs = Join-Path $tomcatHome "logs"
+            $destination = Join-Path $serverLogsRoot $appName
+
+            Write-Host "--------------------------------------------------"
+            Write-Host "Application: $appName"
+            Write-Host "Tomcat: $tomcatHome"
+            Write-Host "Java: $($app.Java)"
+            Write-Host "Logs source: $tomcatLogs"
+
+            New-Item -ItemType Directory -Path $destination -Force | Out-Null
+
+            if (!(Test-Path $tomcatLogs)) {
+              Write-Warning "Tomcat logs folder not found: $tomcatLogs"
+              "Tomcat logs folder not found: $tomcatLogs" |
+                Out-File (Join-Path $destination "LOG_PATH_NOT_FOUND.txt")
+              continue
+            }
+
+            $recentLogs = Get-ChildItem $tomcatLogs -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object {
+                $isBeejSubfolder = ($appName -eq "CMTC" -and $_.FullName -match '\\logs\\(appGateway|appService|appSearch)\\')
+
+                # KHADI shares Tomcat 8085 with other applications.
+                # For KHADI, keep only Khadi-specific logs and common Tomcat logs.
+                $isKhadiRelevant = $true
+                if ($appName -eq "KHADI") {
+                  $isKhadiRelevant = (
+                    $_.Name -like "*khadi*" -or
+                    $_.FullName -match '\\archived\\khadi(\\|$)' -or
+                    $_.Name -like "catalina*" -or
+                    $_.Name -like "manager*" -or
+                    $_.Name -like "host-manager*"
+                  )
+                }
+
+                !$isBeejSubfolder -and
+                $isKhadiRelevant -and
+                $_.Name -notlike "localhost*" -and
+                $_.Name -notin @("watershed.log", "dhs_wms.log", "demo_res_owms.log") -and
+                $_.LastWriteTime -ge $since -and (
+                  $_.Extension -in @(".log", ".out", ".txt") -or
+                  $_.Name -like "catalina*" -or
+                  $_.Name -like "manager*" -or
+                  $_.Name -like "host-manager*"
+                )
+              }
+
+            if (!$recentLogs) {
+              Write-Warning "No logs modified in the last 24 hours for $appName"
+              "No logs modified in the last 24 hours." |
+                Out-File (Join-Path $destination "NO_RECENT_LOGS.txt")
+              continue
+            }
+
+            foreach ($logFile in $recentLogs) {
+              $relativePath = $logFile.FullName.Substring($tomcatLogs.Length).TrimStart('\')
+              $targetFile = Join-Path $destination $relativePath
+              $targetDirectory = Split-Path $targetFile -Parent
+
+              New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
+
+              Write-Host "Filtering: $($logFile.FullName)"
+
+              # Supported common Tomcat / Spring Boot timestamps:
+              # 2026-07-15 14:25:10,123
+              # 15-Jul-2026 14:25:10.123
+              # [15/Jul/2026:14:25:10 +0530]
+              $timestampPatterns = @(
+                @{ Regex = '^(?<ts>\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,3})?)'; Formats = @('yyyy-MM-dd HH:mm:ss,fff','yyyy-MM-dd HH:mm:ss.fff','yyyy-MM-dd HH:mm:ss','yyyy-MM-ddTHH:mm:ss,fff','yyyy-MM-ddTHH:mm:ss.fff','yyyy-MM-ddTHH:mm:ss') },
+                @{ Regex = '^(?<ts>\d{1,2}-[A-Za-z]{3}-\d{4} \d{2}:\d{2}:\d{2}(?:[.,]\d{1,3})?)'; Formats = @('d-MMM-yyyy HH:mm:ss,fff','dd-MMM-yyyy HH:mm:ss,fff','d-MMM-yyyy HH:mm:ss.fff','dd-MMM-yyyy HH:mm:ss.fff','d-MMM-yyyy HH:mm:ss','dd-MMM-yyyy HH:mm:ss') },
+                @{ Regex = '^\[(?<ts>\d{1,2}/[A-Za-z]{3}/\d{4}:\d{2}:\d{2}:\d{2})'; Formats = @('d/MMM/yyyy:HH:mm:ss','dd/MMM/yyyy:HH:mm:ss') }
+              )
+
+              $outputLines = New-Object System.Collections.Generic.List[string]
+              $includeCurrentEntry = $false
+              $timestampFound = $false
+
+              Get-Content -Path $logFile.FullName -ReadCount 1000 -ErrorAction Stop | ForEach-Object {
+                foreach ($line in $_) {
+                  $lineTimestamp = $null
+
+                  foreach ($pattern in $timestampPatterns) {
+                    if ($line -match $pattern.Regex) {
+                      $parsedTimestamp = [datetime]::MinValue
+                      $matchedText = $Matches['ts']
+
+                      foreach ($format in $pattern.Formats) {
+                        if ([datetime]::TryParseExact(
+                            $matchedText,
+                            $format,
+                            [System.Globalization.CultureInfo]::InvariantCulture,
+                            [System.Globalization.DateTimeStyles]::None,
+                            [ref]$parsedTimestamp)) {
+                          $lineTimestamp = $parsedTimestamp
+                          break
+                        }
+                      }
+
+                      break
+                    }
+                  }
+
+                  if ($null -ne $lineTimestamp) {
+                    $timestampFound = $true
+                    $includeCurrentEntry = ($lineTimestamp -ge $since -and $lineTimestamp -le $collectionEnd)
+                  }
+
+                  # Lines without a timestamp are treated as continuation lines
+                  # (for example Java stack traces) of the previous log entry.
+                  if ($includeCurrentEntry) {
+                    $outputLines.Add($line)
+                  }
+                }
+              }
+
+              if ($timestampFound -and $outputLines.Count -gt 0) {
+                $outputLines | Set-Content -Path $targetFile -Encoding UTF8
+                Write-Host "Collected filtered log: $targetFile ($($outputLines.Count) lines)"
+              }
+              elseif (!$timestampFound) {
+                # Keep files with unknown timestamp formats so useful logs are not silently lost.
+                Copy-Item $logFile.FullName $targetFile -Force
+                Write-Warning "Timestamp format not recognized. Copied complete file: $($logFile.FullName)"
+              }
+              else {
+                Write-Host "No entries inside requested 24-hour window: $($logFile.FullName)"
+              }
+            }
+          }
+
+
+          # --------------------------------------------------
+          # BEEJ application logs (Tomcat 8087 nested folders)
+          # Collect active + rolled logs modified in last 24 hours
+          # --------------------------------------------------
+          if ($selectedProject -eq "BEEJ") {
+            $beejTomcatLogs = "E:\Applications\Web\tomcat8087\logs"
+            $beejDestination = Join-Path $serverLogsRoot "BEEJ"
+            New-Item -ItemType Directory -Path $beejDestination -Force | Out-Null
+
+            $beejApps = @("appGateway", "appService", "appSearch")
+
+            foreach ($beejApp in $beejApps) {
+              $sourceDir = Join-Path $beejTomcatLogs $beejApp
+              $destDir = Join-Path $beejDestination $beejApp
+              New-Item -ItemType Directory -Path $destDir -Force | Out-Null
+
+              Write-Host "--------------------------------------------------"
+              Write-Host "BEEJ Application: $beejApp"
+              Write-Host "Logs source: $sourceDir"
+
+              if (!(Test-Path $sourceDir)) {
+                Write-Warning "BEEJ log folder not found: $sourceDir"
+                "BEEJ log folder not found: $sourceDir" |
+                  Out-File (Join-Path $destDir "LOG_PATH_NOT_FOUND.txt")
+                continue
+              }
+
+              $beejLogs = Get-ChildItem $sourceDir -File -ErrorAction SilentlyContinue |
+                Where-Object {
+                  $_.Name -notlike "localhost*" -and
+                  $_.LastWriteTime -ge $since -and
+                  $_.Extension -eq ".log"
+                } | Sort-Object LastWriteTime
+
+              if (!$beejLogs) {
+                Write-Warning "No BEEJ logs modified in last 24 hours for $beejApp"
+                "No logs modified in the last 24 hours. Latest files on server:" |
+                  Out-File (Join-Path $destDir "NO_RECENT_LOGS.txt")
+
+                Get-ChildItem $sourceDir -File -ErrorAction SilentlyContinue |
+                  Sort-Object LastWriteTime -Descending |
+                  Select-Object -First 10 FullName, LastWriteTime, Length |
+                  Format-Table -AutoSize | Out-String |
+                  Add-Content (Join-Path $destDir "NO_RECENT_LOGS.txt")
+                continue
+              }
+
+              foreach ($logFile in $beejLogs) {
+                $targetFile = Join-Path $destDir $logFile.Name
+                Write-Host "Collecting BEEJ log: $($logFile.FullName) | LastWriteTime=$($logFile.LastWriteTime)"
+
+                # For BEEJ application logs, copy the complete file.
+                # This avoids dropping JSON logs or startup lines whose timestamp format differs.
+                Copy-Item $logFile.FullName $targetFile -Force
+              }
+            }
+
+          }
+
+          Write-Host "Copying collected logs to artifact staging directory..."
+          robocopy $serverLogsRoot $artifactLogsRoot /E /NFL /NDL /NJH /NJS /NC /NS
+
+          $robocopyExitCode = $LASTEXITCODE
+          Write-Host "Robocopy exit code: $robocopyExitCode"
+
+          if ($robocopyExitCode -gt 7) {
+            throw "Failed to copy logs to artifact staging directory. Robocopy exit code: $robocopyExitCode"
+          }
+
+          Write-Host "Log collection completed successfully."
+
+          $global:LASTEXITCODE = 0
+          exit 0
+    - task: ArchiveFiles@2
+      displayName: 'Create Staging Logs ZIP'
+      inputs:
+        rootFolderOrFile: '$(artifactLogsRoot)'
+        includeRootFolder: false
+        archiveType: 'zip'
+        archiveFile: '$(Build.ArtifactStagingDirectory)\staging-${{ parameters.project }}-logs-$(Build.BuildId).zip'
+        replaceExistingArchive: true
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Staging Server Logs'
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)\staging-${{ parameters.project }}-logs-$(Build.BuildId).zip'
+        ArtifactName: 'staging-${{ parameters.project }}-logs'
+        publishLocation: 'Container'
+    - task: PowerShell@2
+      displayName: 'Clean Temporary Server Logs'
+      condition: always()
+      inputs:
+        targetType: inline
+        script: |
+          $serverLogsRoot = "$(serverLogsRoot)"
+
+          if (Test-Path $serverLogsRoot) {
+            Write-Host "Removing temporary server logs folder: $serverLogsRoot"
+            Remove-Item $serverLogsRoot -Recurse -Force
+          }
+
+          Write-Host "Temporary server logs cleaned."
+

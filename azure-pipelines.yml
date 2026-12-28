@@ -1,0 +1,375 @@
+trigger: none
+
+resources:
+  repositories:
+  - repository: frontend_repo
+    type: git
+    name: "SRLM - Panchayat and Rural Development/aajiveekamart-web"
+
+pool:
+  name: 'RamancoeAp'
+  demands:
+  - Agent.Name -equals MPSDCTND004-MWV
+
+variables:
+- group: AajiveekaMart-Staging-Secrets
+
+- name: reactPath
+  value: '$(Build.SourcesDirectory)\aajiveekamart-web'
+- name: springPath
+  value: '$(Build.SourcesDirectory)\aajiveekamart'
+
+- name: offlineNodeModules
+  value: 'D:\offline-node-modules\aajiveekamart-web\node_modules'
+
+- name: JAVA_HOME
+  value: 'C:\Program Files\Java\jdk-17.0.18'
+- name: M2_HOME
+  value: 'C:\apache-maven-3.9.14'
+- name: NODE_HOME
+  value: 'C:\Program Files\nodejs'
+- name: TOMCAT_HOME
+  value: 'E:\Applications\Web\tomcat8085'
+
+- name: mavenRepo
+  value: 'D:\offline-maven-repo\.m2\aajiveekamart_repository'
+- name: npmCache
+  value: 'D:\offline-node-modules\npm-cache'
+
+stages:
+- stage: Build_And_Deploy_Staging
+  displayName: 'Build and Deploy on Staging Server'
+
+  jobs:
+  - job: StagingBuildDeployJob
+    displayName: 'Build React + Spring Boot and Deploy'
+
+    steps:
+
+    - checkout: self
+      clean: true
+      displayName: 'Checkout Backend Repository'
+
+    - checkout: frontend_repo
+      clean: false
+      displayName: 'Checkout Frontend Repository'
+
+    - task: PowerShell@2
+      displayName: 'Build React Frontend Offline'
+      inputs:
+        targetType: inline
+        script: |
+          $ErrorActionPreference = "Stop"
+
+          $env:NODE_HOME = "$(NODE_HOME)"
+          $env:NPM_CONFIG_CACHE = "$(npmCache)"
+          $env:Path = "$env:NODE_HOME;$env:Path"
+
+          node -v
+          npm -v
+
+          $reactPath = "$(reactPath)"
+          $offlineNodeModules = "$(offlineNodeModules)"
+          $workspaceNodeModules = "$reactPath\node_modules"
+          $reactScripts = "$workspaceNodeModules\.bin\react-scripts.cmd"
+          $envCmd = "$workspaceNodeModules\.bin\env-cmd.cmd"
+
+          Write-Host "Build.SourcesDirectory = $(Build.SourcesDirectory)"
+          Write-Host "reactPath = $reactPath"
+          Write-Host "Offline node_modules = $offlineNodeModules"
+          Write-Host "Workspace node_modules = $workspaceNodeModules"
+
+          if (!(Test-Path $offlineNodeModules)) {
+            throw "Offline node_modules not found at $offlineNodeModules"
+          }
+
+          # Verify that the offline dependency copy itself is complete.
+          if (!(Test-Path "$offlineNodeModules\.bin\react-scripts.cmd")) {
+            throw "react-scripts.cmd not found in offline node_modules at $offlineNodeModules\.bin\react-scripts.cmd"
+          }
+
+          if (!(Test-Path "$offlineNodeModules\.bin\env-cmd.cmd")) {
+            throw "env-cmd.cmd not found in offline node_modules at $offlineNodeModules\.bin\env-cmd.cmd"
+          }
+
+          Set-Location $reactPath
+
+          Write-Host "Checking workspace node_modules..."
+
+          if ((-not (Test-Path $reactScripts)) -or (-not (Test-Path $envCmd))) {
+            Write-Host "Workspace node_modules is missing or incomplete."
+            Write-Host "Copying offline node_modules to workspace..."
+
+            if (Test-Path $workspaceNodeModules) {
+              Remove-Item $workspaceNodeModules -Recurse -Force
+            }
+
+            & robocopy.exe $offlineNodeModules $workspaceNodeModules /E /COPY:DAT /R:2 /W:2
+            $robocopyExitCode = $LASTEXITCODE
+
+            # Robocopy exit codes 0-7 are success/warning states; 8+ means failure.
+            if ($robocopyExitCode -ge 8) {
+              throw "node_modules copy failed. Robocopy exit code: $robocopyExitCode"
+            }
+
+            Write-Host "Offline node_modules copied successfully. Robocopy exit code: $robocopyExitCode"
+          }
+          else {
+            Write-Host "Valid workspace node_modules found. Offline copy skipped."
+          }
+
+          if (!(Test-Path $reactScripts)) {
+            throw "react-scripts.cmd not found in workspace after dependency validation: $reactScripts"
+          }
+
+          if (!(Test-Path $envCmd)) {
+            throw "env-cmd.cmd not found in workspace after dependency validation: $envCmd"
+          }
+
+          Write-Host "Dependencies validated. No npm install will be executed."
+          Write-Host "Running React staging build..."
+
+          & "$(NODE_HOME)\npm.cmd" run build:staging
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "React build failed"
+          }
+
+    - task: CopyFiles@2
+      displayName: 'Copy React Build to Spring Resources'
+      inputs:
+        SourceFolder: '$(reactPath)\build'
+        Contents: '**'
+        TargetFolder: '$(springPath)\src\main\resources\static'
+        OverWrite: true
+
+    - task: PowerShell@2
+      displayName: 'Inject Staging Secrets'
+      inputs:
+        targetType: inline
+        script: |
+          $ErrorActionPreference = "Stop"
+
+          $propertiesFile = "$(springPath)\src\main\resources\application.properties"
+
+          if (!(Test-Path $propertiesFile)) {
+            throw "application.properties not found at $propertiesFile"
+          }
+
+          $secretMap = [ordered]@{
+            "__AAJIVEEKAMART_DB_PWD__"                    = $env:AAJIVEEKAMART_DB_PWD
+            "__AAJIVEEKAMART_SMS_PWD__"                   = $env:AAJIVEEKAMART_SMS_PWD
+            "__AAJIVEEKAMART_SMS_SECURE_KEY__"            = $env:AAJIVEEKAMART_SMS_SECURE_KEY
+            "__AAJIVEEKAMART_RESEND_SMS_PWD__"            = $env:AAJIVEEKAMART_RESEND_SMS_PWD
+            "__AAJIVEEKAMART_RESEND_SMS_SECURE_KEY__"     = $env:AAJIVEEKAMART_RESEND_SMS_SECURE_KEY
+            "__AAJIVEEKAMART_AADHAAR_LICENSE_KEY__"       = $env:AAJIVEEKAMART_AADHAAR_LICENSE_KEY
+            "__AAJIVEEKAMART_UNIPAY_SERVICE_KEY__"        = $env:AAJIVEEKAMART_UNIPAY_SERVICE_KEY
+            "__AAJIVEEKAMART_UNIPAY_ENCRYPTION_KEY__"     = $env:AAJIVEEKAMART_UNIPAY_ENCRYPTION_KEY
+            "__AAJIVEEKAMART_UNIPAY_IV__"                 = $env:AAJIVEEKAMART_UNIPAY_IV
+            "__AAJIVEEKAMART_UNIPAY_PORTAL_KEY__"         = $env:AAJIVEEKAMART_UNIPAY_PORTAL_KEY
+            "__AAJIVEEKAMART_UNIPAY_SECRET_KEY__"         = $env:AAJIVEEKAMART_UNIPAY_SECRET_KEY
+            "__AAJIVEEKAMART_UNIPAY_USER_KEY__"           = $env:AAJIVEEKAMART_UNIPAY_USER_KEY
+            "__AAJIVEEKAMART_GUPSHUP_PWD__"               = $env:AAJIVEEKAMART_GUPSHUP_PWD
+            "__AAJIVEEKAMART_SAMAGRA_TOKEN_KEY__"         = $env:AAJIVEEKAMART_SAMAGRA_TOKEN_KEY
+            "__AAJIVEEKAMART_SAMAGRA_ENCRYPT_KEY__"       = $env:AAJIVEEKAMART_SAMAGRA_ENCRYPT_KEY
+          }
+
+          $content = [System.IO.File]::ReadAllText($propertiesFile)
+
+          foreach ($entry in $secretMap.GetEnumerator()) {
+            if ([string]::IsNullOrEmpty($entry.Value)) {
+              throw "Secret variable for placeholder $($entry.Key) is empty or unavailable"
+            }
+
+            if (!$content.Contains($entry.Key)) {
+              throw "Expected placeholder $($entry.Key) not found in application.properties"
+            }
+
+            $content = $content.Replace($entry.Key, $entry.Value)
+          }
+
+          $remainingPlaceholders = [regex]::Matches($content, "__AAJIVEEKAMART_[A-Z0-9_]+__")
+          if ($remainingPlaceholders.Count -gt 0) {
+            throw "Unresolved AAJIVEEKAMART secret placeholders remain in application.properties"
+          }
+
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText($propertiesFile, $content, $utf8NoBom)
+
+          Write-Host "Staging secrets injected successfully. Secret values were not printed."
+      env:
+        AAJIVEEKAMART_DB_PWD: $(AAJIVEEKAMART_DB_PWD)
+        AAJIVEEKAMART_SMS_PWD: $(AAJIVEEKAMART_SMS_PWD)
+        AAJIVEEKAMART_SMS_SECURE_KEY: $(AAJIVEEKAMART_SMS_SECURE_KEY)
+        AAJIVEEKAMART_RESEND_SMS_PWD: $(AAJIVEEKAMART_RESEND_SMS_PWD)
+        AAJIVEEKAMART_RESEND_SMS_SECURE_KEY: $(AAJIVEEKAMART_RESEND_SMS_SECURE_KEY)
+        AAJIVEEKAMART_AADHAAR_LICENSE_KEY: $(AAJIVEEKAMART_AADHAAR_LICENSE_KEY)
+        AAJIVEEKAMART_UNIPAY_SERVICE_KEY: $(AAJIVEEKAMART_UNIPAY_SERVICE_KEY)
+        AAJIVEEKAMART_UNIPAY_ENCRYPTION_KEY: $(AAJIVEEKAMART_UNIPAY_ENCRYPTION_KEY)
+        AAJIVEEKAMART_UNIPAY_IV: $(AAJIVEEKAMART_UNIPAY_IV)
+        AAJIVEEKAMART_UNIPAY_PORTAL_KEY: $(AAJIVEEKAMART_UNIPAY_PORTAL_KEY)
+        AAJIVEEKAMART_UNIPAY_SECRET_KEY: $(AAJIVEEKAMART_UNIPAY_SECRET_KEY)
+        AAJIVEEKAMART_UNIPAY_USER_KEY: $(AAJIVEEKAMART_UNIPAY_USER_KEY)
+        AAJIVEEKAMART_GUPSHUP_PWD: $(AAJIVEEKAMART_GUPSHUP_PWD)
+        AAJIVEEKAMART_SAMAGRA_TOKEN_KEY: $(AAJIVEEKAMART_SAMAGRA_TOKEN_KEY)
+        AAJIVEEKAMART_SAMAGRA_ENCRYPT_KEY: $(AAJIVEEKAMART_SAMAGRA_ENCRYPT_KEY)
+        AAJIVEEKAMART_GST_KEY: $(AAJIVEEKAMART_GST_KEY)
+
+    - task: PowerShell@2
+      displayName: 'Validate Injected DB Configuration'
+      inputs:
+        targetType: inline
+        script: |
+          $ErrorActionPreference = "Stop"
+
+          $propertiesFile = "$(springPath)\src\main\resources\application.properties"
+          if (!(Test-Path $propertiesFile)) {
+            throw "application.properties not found at $propertiesFile"
+          }
+
+          $props = @{}
+          Get-Content $propertiesFile | ForEach-Object {
+            $line = $_.Trim()
+            if ($line -and !$line.StartsWith("#") -and $line.Contains("=")) {
+              $parts = $line.Split("=", 2)
+              $props[$parts[0].Trim()] = $parts[1]
+            }
+          }
+
+          $url = $props["spring.datasource.url"]
+          $username = $props["spring.datasource.username"]
+          $password = $props["spring.datasource.password"]
+          $driver = $props["spring.datasource.driver-class-name"]
+          $dialect = $props["spring.jpa.database-platform"]
+
+          Write-Host "DB URL present      : $([bool]$url)"
+          Write-Host "DB Username present : $([bool]$username)"
+          Write-Host "DB Password present : $([bool]$password)"
+          Write-Host "DB Driver           : $driver"
+          Write-Host "JPA Dialect         : $dialect"
+
+          if ([string]::IsNullOrWhiteSpace($url)) {
+            throw "spring.datasource.url is empty"
+          }
+          if ([string]::IsNullOrWhiteSpace($username)) {
+            throw "spring.datasource.username is empty"
+          }
+          if ([string]::IsNullOrWhiteSpace($password)) {
+            throw "spring.datasource.password is empty"
+          }
+          if ($password -like "__AAJIVEEKAMART_*__") {
+            throw "DB password placeholder was not replaced"
+          }
+
+          Write-Host "DB password placeholder replaced: YES"
+          Write-Host "DB password length: $($password.Length)"
+          Write-Host "DB username: $username"
+          Write-Host "DB URL: $url"
+
+          if ($url -match '^jdbc:mysql://([^:/?]+)(?::(\d+))?') {
+            $dbHost = $matches[1]
+            $dbPort = if ($matches[2]) { [int]$matches[2] } else { 3306 }
+
+            Write-Host "Testing TCP connectivity from pipeline agent to $dbHost`:$dbPort ..."
+            $tcp = Test-NetConnection -ComputerName $dbHost -Port $dbPort -WarningAction SilentlyContinue
+
+            Write-Host "TCP Test Succeeded: $($tcp.TcpTestSucceeded)"
+            if (!$tcp.TcpTestSucceeded) {
+              Write-Warning "Pipeline agent cannot reach DB host/port. Note: this tests the build agent, not the Tomcat server."
+            }
+          } else {
+            Write-Warning "Could not parse MySQL host/port from spring.datasource.url"
+          }
+
+    - task: PowerShell@2
+      displayName: 'Build Spring Boot WAR'
+      inputs:
+        targetType: inline
+        script: |
+          $ErrorActionPreference = "Stop"
+
+          $env:JAVA_HOME = "$(JAVA_HOME)"
+          $env:M2_HOME = "$(M2_HOME)"
+          $env:Path = "$env:M2_HOME\bin;$env:JAVA_HOME\bin;$env:Path"
+
+          java -version
+          mvn -version
+
+          cd "$(springPath)"
+
+          Write-Host "MAVEN REPO = $(mavenRepo)"
+          Write-Host "Checking Spring Boot parent POM..."
+          dir "$(mavenRepo)\org\springframework\boot\spring-boot-starter-parent\4.0.6"
+
+          & "$(M2_HOME)\bin\mvn.cmd" clean package -DskipTests -o "-Dmaven.repo.local=$(mavenRepo)"
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Maven build failed"
+          }
+
+    - task: PowerShell@2
+      displayName: 'Validate Packaged WAR Configuration'
+      inputs:
+        targetType: inline
+        script: |
+          $ErrorActionPreference = "Stop"
+
+          $war = Get-ChildItem "$(springPath)\target\*.war" |
+                 Where-Object { $_.Name -notlike "*.original" } |
+                 Select-Object -First 1
+
+          if (!$war) {
+            throw "WAR file not found in $(springPath)\target"
+          }
+
+          Write-Host "WAR found: $($war.Name)"
+          Write-Host "WAR size: $([math]::Round($war.Length / 1MB, 2)) MB"
+
+          $classesProps = "$(springPath)\target\classes\application.properties"
+          if (!(Test-Path $classesProps)) {
+            throw "target\classes\application.properties not found"
+          }
+
+          $content = [System.IO.File]::ReadAllText($classesProps)
+
+          if ($content -match "__AAJIVEEKAMART_[A-Z0-9_]+__") {
+            throw "Unresolved AAJIVEEKAMART placeholder found in packaged resources"
+          }
+
+          Write-Host "Packaged application.properties contains unresolved placeholders: NO"
+
+          $safeKeys = @(
+            "spring.datasource.url",
+            "spring.datasource.username",
+            "spring.datasource.driver-class-name",
+            "spring.jpa.database-platform"
+          )
+
+          foreach ($key in $safeKeys) {
+            $match = [regex]::Match(
+              $content,
+              "(?m)^" + [regex]::Escape($key) + "=(.*)$"
+            )
+            if ($match.Success) {
+              Write-Host "$key=$($match.Groups[1].Value.Trim())"
+            } else {
+              Write-Warning "$key not found in packaged application.properties"
+            }
+          }
+
+          $pwdMatch = [regex]::Match($content, '(?m)^spring\.datasource\.password=(.*)$')
+          if (!$pwdMatch.Success) {
+            throw "spring.datasource.password not found in packaged application.properties"
+          }
+
+          $pwdValue = $pwdMatch.Groups[1].Value.Trim()
+          Write-Host "Packaged DB password present: $([bool]$pwdValue)"
+          Write-Host "Packaged DB password length: $($pwdValue.Length)"
+
+    - task: CopyFiles@2
+      displayName: 'Deploy WAR to Tomcat'
+      inputs:
+        SourceFolder: '$(springPath)\target'
+        Contents: '*.war'
+        TargetFolder: '$(TOMCAT_HOME)\webapps'
+        OverWrite: true

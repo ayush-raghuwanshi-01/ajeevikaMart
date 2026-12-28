@@ -1,0 +1,51 @@
+package com.mapit.sup.trade.repository.projection;
+
+import java.util.Date;
+
+public interface NrlmShgMasterProjection {
+    String getShgCode();
+    String getGuid();
+    String getShgName();
+    String getFormationDate();
+    String getBankName();
+    String getBranchName();
+    String getIfscCode();
+    String getBankCode();
+    String getBankBranchCode();
+    String getBankAccountNo();
+    String getOpDateOfAccount();
+    String getMeetingFrequency();
+    String getUsualAmountOfSaving();
+    String getCooptionDate();
+    String getShgActive();
+    String getCompStatus();
+    Integer getIsInterestedForStiching();
+    Integer getStichingCapacity();
+    Long getDemographyid();
+    Integer getPerMemberCapacity();
+    String getMobileNo();
+    String getNewMobileNo();
+    String getShgNameAcUpdated();
+    Long getStateDemographyId();
+    Long getDistrictDemographyId();
+    Long getBlockDemographyId();
+    Long getLocalbodyDemographyId();
+    String getIsApproved();
+    String getApprovedBy();
+    Date getApprovedDate();
+    Date getRequestDate();
+    String getApproveRemark();
+    String getShgOwnerName();
+    String getShgOwnerDesignation();
+    Long getDistrictLgdCode();
+    String getDistrictName();
+    Long getBlockLgdCode();
+    String getBlockName();
+    String getCreatedBy();
+    Date getCreatedDate();
+    Date getModifiedDate();
+    byte[] getModifiedBy();
+    Integer getFlag();
+    String getBankAccountNoNew();
+    String getPayVendorId();
+}

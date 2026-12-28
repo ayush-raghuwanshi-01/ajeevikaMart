@@ -1,0 +1,378 @@
+
+SELECT district,localbody,education_block,order_status,custom_status,COUNT(1) FROM (
+
+SELECT B.demography_name_eng AS DISTRICT,E.demography_name_eng AS LOCALBODY,D.demography_name_eng AS EDUCATION_BLOCK,
+(CASE WHEN A.is_urban=1 THEN 'URBAN' ELSE 'RURAL' END) AS URBAN_RURAL,
+A.sch_code AS DISE_CODE,A.school_name AS SCHOOL_NAME,A.order_id,A.order_status AS od_status,S.order_status AS order_status,
+(CASE A.order_status
+     WHEN 1  THEN 'WORK ORDER APPROVED/DISPATCHED'                    
+     WHEN 2  THEN 'APPROVED AND PASSED FOR ADVANCE PAYMENT'            
+     WHEN 3  THEN 'PAYMENT ORDER ISSUED FOR ADVANCE PAYMENT'           
+     WHEN 4  THEN 'ADVANCE PAYMENT INITIATED'                         
+     WHEN 5  THEN 'ADVANCE PAYMENT INPROCESS'                          
+     WHEN 6  THEN 'ADVANCE PAYMENT FAILED'                             
+     WHEN 7  THEN ' UNIFORM DELIVERY PENDING FROM M-SHIKSHA MITRA'                            
+     WHEN 8  THEN 'FINAL PAYMENT STILL NOT INITIATED BY DPC'                                 
+     WHEN 9  THEN 'PAYMENT FILE GENERATED BUT STILL NOT SIGNED BY DPC'              
+     WHEN 10 THEN 'PAYMENT ORDER ISSUED FOR FINAL PAYMENT'             
+     WHEN 11  THEN 'WAITING FOR PAYMENT ACKNOWLEDGEMENT FROM BANK'                           
+     WHEN 12  THEN 'FINAL PAYMENT INPROCESS'                           
+    WHEN 13  THEN 'FINAL PAYMENT FAILED ,RETRY to APPROVE FROM SHG DEPARTMENT'                               
+    WHEN 14  THEN 'FINAL PAYMENT SUCCESS/WORK ORDER COMPTELED'         
+    WHEN 15  THEN 'UNIFORM DELIVERED- QTY SHORT - ORDER COMPTELED'     
+    WHEN 16  THEN 'UNIFORM DELIVERED- QTY RECEIVED - ORDER COMPTELED'
+    ELSE ''
+END	) AS custom_status,A.total_order_qty,A.delivered_qty
+FROM tbl_school_uniform_order  AS A 
+LEFT JOIN demography AS B ON B.demographyid = A.district_demography_id   
+LEFT JOIN demography AS D ON D.demographyid = A.educationblock_demography_id 
+LEFT JOIN demography AS E ON E.demographyid = A.localbody_demography_id 
+LEFT JOIN mst_order_status S ON S.id = A.order_status
+WHERE A.session_id =1 AND A.order_status <=13 ORDER BY district,localbody,education_block,A.sch_code
+
+) AS tmp GROUP BY district,localbody,education_block,od_status,custom_status ORDER BY  district,localbody,education_block,od_status,custom_status
+
+SELECT od_status,order_status,custom_status,COUNT(1) FROM (
+
+SELECT B.demography_name_eng AS DISTRICT,E.demography_name_eng AS LOCALBODY,D.demography_name_eng AS EDUCATION_BLOCK,
+(CASE WHEN A.is_urban=1 THEN 'URBAN' ELSE 'RURAL' END) AS URBAN_RURAL,
+A.sch_code AS DISE_CODE,A.school_name AS SCHOOL_NAME,A.order_id,A.order_status AS od_status,S.order_status AS order_status,
+(CASE A.order_status
+     WHEN 1  THEN 'WORK ORDER APPROVED/DISPATCHED'                    
+     WHEN 2  THEN 'APPROVED AND PASSED FOR ADVANCE PAYMENT'            
+     WHEN 3  THEN 'PAYMENT ORDER ISSUED FOR ADVANCE PAYMENT'           
+     WHEN 4  THEN 'ADVANCE PAYMENT INITIATED'                         
+     WHEN 5  THEN 'ADVANCE PAYMENT INPROCESS'                          
+     WHEN 6  THEN 'ADVANCE PAYMENT FAILED SHG DEPARTMENT TO APPROVE RETRY'                             
+     WHEN 7  THEN ' UNIFORM DELIVERY PENDING FROM M-SHIKSHA MITRA'                            
+     WHEN 8  THEN 'FINAL PAYMENT STILL NOT INITIATED BY DPC'                                 
+     WHEN 9  THEN 'PAYMENT FILE GENERATED BUT STILL NOT SIGNED BY DPC'              
+     WHEN 10 THEN 'PAYMENT ORDER ISSUED FOR FINAL PAYMENT'             
+     WHEN 11  THEN 'WAITING FOR PAYMENT ACKNOWLEDGEMENT FROM BANK'                           
+     WHEN 12  THEN 'FINAL PAYMENT INPROCESS'                           
+    WHEN 13  THEN 'FINAL PAYMENT FAILED ,RETRY to APPROVE FROM SHG DEPARTMENT'                               
+    WHEN 14  THEN 'FINAL PAYMENT SUCCESS/WORK ORDER COMPTELED'         
+    WHEN 15  THEN 'UNIFORM DELIVERED- QTY SHORT - ORDER COMPTELED'     
+    WHEN 16  THEN 'UNIFORM DELIVERED- QTY RECEIVED - ORDER COMPTELED'
+    ELSE ''
+END	) AS custom_status,A.total_order_qty,A.delivered_qty
+FROM tbl_school_uniform_order  AS A 
+LEFT JOIN demography AS B ON B.demographyid = A.district_demography_id   
+LEFT JOIN demography AS D ON D.demographyid = A.educationblock_demography_id 
+LEFT JOIN demography AS E ON E.demographyid = A.localbody_demography_id 
+LEFT JOIN mst_order_status S ON S.id = A.order_status
+WHERE A.session_id =1 AND A.order_status <=16 ORDER BY district,localbody,education_block,A.sch_code
+
+) AS tmp GROUP BY od_status,custom_status ORDER BY  od_status,custom_status
+
+
+/*************************************************************Data Request**************************************************************************
+Class Wise details
+SELECT B.demography_name_eng AS DISTRICT,E.demography_name_eng AS LOCALBODY,D.demography_name_eng AS EDUCATION_BLOCK,
+(CASE WHEN A.is_urban=1 THEN 'URBAN' ELSE 'RURAL' END) AS URBAN_RURAL,
+A.sch_code AS DISE_CODE,A.school_name AS SCHOOL_NAME,A.order_id,C.class_type_id AS CLASS,C.total_count AS TOTAL_STUDENT,C.male_count AS BOYS_STUDENT,C.female_count AS GIRL_STUDENT  
+FROM tbl_school_uniform_order  AS A 
+LEFT JOIN demography AS B ON B.demographyid = A.district_demography_id   
+LEFT JOIN demography AS D ON D.demographyid = A.educationblock_demography_id 
+LEFT JOIN demography AS E ON E.demographyid = A.localbody_demography_id 
+LEFT JOIN tbl_school_order_class_details AS C ON C.order_id=A.order_id 
+WHERE A.session_id =1 AND A.order_status <=16 ORDER BY district,localbody,education_block,A.sch_code,C.class_type_id
+
+
+Payment Details
+SELECT D.demography_name_eng AS DISTRICT,B.demography_name_eng AS BLOCK,L.demography_name_eng AS LOCAL_BODY,E.demography_name_eng AS education_block,
+(CASE
+    WHEN sub_department_id =2  THEN "SRLM"
+    WHEN sub_department_id =3 THEN "SULM"
+    WHEN sub_department_id =4 THEN "WCD"
+    ELSE "NA"
+END) AS sub_department,is_urban,
+order_id,created_date,sch_code,shg_group_code,credit_amount,total_order_qty,credit_status_code,credit_remarks,ifsc_code_credit,NAME,file_detail_status,release_payment_type,fail_counter
+FROM sbi_file_details AS A 
+LEFT JOIN demography AS D ON A.district_demography_id=D.demographyid
+LEFT JOIN demography AS B ON A.block_demography_id=B.demographyid
+LEFT JOIN demography AS L ON A.localbody_demography_id=L.demographyid
+LEFT JOIN demography AS E ON A.educationblock_demography_id=E.demographyid
+WHERE 1
+ 
+
+
+CREATE TABLE `cart_info` (
+  `cart_info_id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+  `trade_customer_id` BIGINT(20) DEFAULT NULL,
+  `trade_product_id` BIGINT(20) DEFAULT NULL,
+  `update_date` DATETIME DEFAULT NULL,
+  `created_by` VARCHAR(45) DEFAULT NULL,
+  `created_date` DATETIME DEFAULT NULL,
+  `modified_by` VARCHAR(45) DEFAULT NULL,
+  `modified_date` DATETIME DEFAULT NULL,
+  `trade_mapping_id` BIGINT(20) DEFAULT NULL,
+  `description` VARCHAR(255) DEFAULT NULL,
+  `quantity` INT(11) DEFAULT '0',
+  `trade_requirement_id` BIGINT(20) DEFAULT NULL,
+  `txn_status` VARCHAR(10) DEFAULT NULL,
+  PRIMARY KEY (`cart_info_id`)
+) ENGINE=INNODB AUTO_INCREMENT=28 DEFAULT CHARSET=latin1
+
+
+CREATE TABLE `pg_master` (
+   `id` int(11) NOT NULL AUTO_INCREMENT,
+   `pg_group_code` varchar(255) DEFAULT NULL,
+   `pg_name` varchar(255) DEFAULT NULL,
+   `pg_address` varchar(255) DEFAULT NULL,
+   `pg_contact_no` varchar(255) DEFAULT NULL,
+   `state_demography_id` int(11) DEFAULT NULL,
+   `district_demography_id` int(11) DEFAULT NULL,
+   `block_demography_id` int(11) DEFAULT NULL,
+   `demographyid` int(11) DEFAULT NULL,
+   `onboarding_date` datetime DEFAULT NULL,
+   `request_date` datetime DEFAULT NULL,
+   `is_approved` varchar(1) DEFAULT NULL,
+   `approved_by` int(10) DEFAULT NULL,
+   `approved_date` datetime DEFAULT NULL,
+   `created_by` varchar(255) DEFAULT NULL,
+   `created_date` datetime DEFAULT NULL,
+   `modified_by` varchar(255) DEFAULT NULL,
+   `modified_date` datetime DEFAULT NULL,
+   `pg_active` varchar(1) DEFAULT NULL,
+   PRIMARY KEY (`id`)
+ );
+ 
+ CREATE TABLE `fpo_master` (
+   `id` int(11) NOT NULL AUTO_INCREMENT,
+   `fpo_group_code` varchar(255) DEFAULT NULL,
+   `fpo_name` varchar(255) DEFAULT NULL,
+   `fpo_address` varchar(255) DEFAULT NULL,
+   `fpo_contact_no` varchar(255) DEFAULT NULL,
+   `state_demography_id` int(11) DEFAULT NULL,
+   `district_demography_id` int(11) DEFAULT NULL,
+   `block_demography_id` int(11) DEFAULT NULL,
+   `demographyid` int(11) DEFAULT NULL,
+   `onboarding_date` datetime DEFAULT NULL,
+   `request_date` datetime DEFAULT NULL,
+   `is_approved` varchar(1) DEFAULT NULL,
+   `approved_by` int(10) DEFAULT NULL,
+   `approved_date` datetime DEFAULT NULL,
+   `created_by` varchar(255) DEFAULT NULL,
+   `created_date` datetime DEFAULT NULL,
+   `modified_by` varchar(255) DEFAULT NULL,
+   `modified_date` datetime DEFAULT NULL,
+   `fpo_active` varchar(1) DEFAULT NULL,
+   PRIMARY KEY (`id`)
+ );
+ 
+ ALTER TABLE `trade_product_supplier_mapping` ADD COLUMN `supplier_entity_type` VARCHAR(1) NULL COMMENT '{1:PG, 2:FPO, 3:SHG}' AFTER `supplier_id`;
+ ALTER TABLE `trade_product_supplier_mapping` ADD COLUMN `is_new_arrival` BIT(1) NULL AFTER `notification_mobile_no`;
+ ALTER TABLE `trade_product_supplier_mapping` ADD COLUMN `from_date` DATE NULL AFTER `is_new_arrival`;
+ ALTER TABLE `trade_product_supplier_mapping` ADD COLUMN `to_date` DATE NULL AFTER `from_date`;
+ ALTER TABLE `trade_product_supplier_mapping` ADD COLUMN `new_arrival_image` VARCHAR(255) NULL AFTER `to_date`;
+ ALTER TABLE `pg_master` ADD COLUMN `village_demography_id` INT(11) NULL DEFAULT NULL AFTER `block_demography_id`;
+ 
+
+ 
+  INSERT INTO `dept_feature`(`Id`, `name`,`action_url`,`action_tag`,`is_enabled`,`type`,`parent_id`,`order_by`)
+VALUES ('34', 'PG Information','#viewSrlmPG','icon-basket-loaded','Y','MENU','0',33),
+ ('35', 'FPO Information','#viewSrlmFPO','icon-basket-loaded','Y','MENU','0',34);
+ 
+ INSERT INTO `dept_feature` (`Id`, `name`, `action_url`, `action_tag`, `is_enabled`, `type`, `parent_id`, `order_by`) 
+	VALUES ('36', 'Class Wise Uniform Order Details', '#classWiseUniformOrderDetails', 'icon-chart', 'Y', 'SUBMENU', '29', '35');
+ 
+ 
+
+
+ 
+ INSERT INTO `dept_subrole_feature_mapping` (`id`,`sub_role`,`dept_feature`,`is_enabled`)
+VALUES (68,'SRLM', 34, 'Y'), (69,'SRLM', 35, 'Y');
+
+INSERT INTO `dept_subrole_feature_mapping` (`id`, `sub_role`, `dept_feature`, `is_enabled`) 
+	VALUES ('70', 'SED', '36', 'Y');
+
+update trade_requirement set status = 0 where status is null;
+
+
+insert into requirement_status_mst value(0, 'initiated');
+ALTER TABLE trade_requirement CHANGE COLUMN status status INT(11) NULL DEFAULT 0 ;
+ALTER TABLE `trade_product_supplier_mapping` ADD COLUMN `product_meta_tag` VARCHAR(255) NULL AFTER `new_arrival_image`;
+
+
+
+update trade_product_supplier_mapping set supplier_entity_type = 3 where supplier_entity_type is null;
+
+ALTER TABLE `tbl_department_user` ADD COLUMN `declaration` BIT(1) NULL DEFAULT 0 AFTER `is_finance_user`;
+ALTER TABLE `tbl_department_user` CHANGE COLUMN `declaration` `declaration` BIT(1) NULL DEFAULT b'1' ;
+
+
+INSERT INTO `dept_feature` (`Id`, `name`, `action_url`, `action_tag`, `is_enabled`, `type`, `parent_id`, `order_by`) 
+	VALUES ('37', 'Uniform Payment Details', '#uniformPaymentOrderDetails', 'icon-chart', 'Y', 'SUBMENU', '29', '36');
+INSERT INTO `dept_subrole_feature_mapping` (`id`, `sub_role`, `dept_feature`, `is_enabled`) 
+	VALUES ('71', 'SED', '37', 'Y');
+	
+	
+	
+#UPDATE tbl_school_uniform_order SET order_status =7 WHERE order_status = 8
+#UPDATE tbl_department_user SET declaration =1
+
+ALTER TABLE tbl_school_uniform_order ADD COLUMN `delivered_update_id` INT(11) NULL DEFAULT '0' AFTER `session_id`;
+
+
+
+
+-----------------04-04-2022---------------------------------------
+CREATE TABLE `tbl_school_session_master_config` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(255) COLLATE utf8_unicode_ci DEFAULT NULL,
+  `enabled` TINYINT(1) DEFAULT NULL,
+  `status` VARCHAR(255) COLLATE utf8_unicode_ci DEFAULT NULL,
+  `is_default_session` INT(1) DEFAULT '0',
+  PRIMARY KEY (`id`)
+) ENGINE=INNODB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+
+
+
+INSERT INTO `tbl_school_session_master_config` (`id`, `name`, `enabled`, `status`, `isDefaultSession`) VALUES ('2', '2021-22', '1', 'Active', '0');
+INSERT INTO `tbl_school_session_master_config` (`id`, `name`, `enabled`, `status`, `isDefaultSession`) VALUES ('3', '2022-23', '1', 'Active', '0');
+UPDATE `tbl_school_session_master_config` SET `isDefaultSession` = '0' WHERE (`id` = '1');
+
+
+CREATE TABLE `shg_stitching_consent` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `shg_group_code` varchar(255) DEFAULT NULL,
+  `mobile_no` varchar(15) DEFAULT NULL,
+  `new_mobile_no` varchar(15) DEFAULT NULL,
+  `is_interested_for_stiching` int(1) DEFAULT NULL, 
+  `stiching_capacity` int(10) DEFAULT NULL,
+  `session_id` bigint(20) DEFAULT NULL,
+  `is_approved` varchar(1) DEFAULT NULL,
+  `approved_by` varchar(45) DEFAULT NULL,
+  `approved_date` datetime DEFAULT NULL,
+  `request_date` datetime DEFAULT NULL,
+  `approve_remark` varchar(255) DEFAULT NULL,
+  `created_by` varchar(255) DEFAULT NULL,
+  `created_date` datetime DEFAULT NULL,
+  `modified_by` varchar(255) DEFAULT NULL,
+  `modified_date` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`)
+);
+
+
+ALTER TABLE `tbl_school_session_master_config` 
+CHANGE COLUMN `isDefaultSession` `is_default_session` INT(1) NULL DEFAULT '0' ;
+ 
+  ALTER TABLE `shg_stitching_consent` ADD INDEX `shgstitchingconsentsessionid` (`session_id`); 
+  ALTER TABLE `shg_stitching_consent` ADD INDEX `shgstitchingconsentshggroupid` (`shg_group_code`); 
+  
+  
+CREATE TABLE `tbl_school_uniform_order_draft` LIKE `tbl_school_uniform_order`;
+
+CREATE TABLE `tbl_school_order_class_details_draft` LIKE `tbl_school_order_class_details`;
+
+CREATE TABLE `tbl_school_order_size_details_draft` LIKE `tbl_school_order_size_details`;
+ 
+INSERT INTO `dept_feature` (`Id`,`name`,`action_url`,`action_tag`,`is_enabled`,`type`,`parent_id`,`order_by`)
+       VALUES(44,'View Draft Uniform Order','#viewUniformOrderDraft','icon-chart','Y','SUBMENU',11,36);
+       
+       
+CREATE TABLE `t_draft_order_count` LIKE `t_order_count`;
+
+
+
+CREATE TABLE `initiate_draft_order_file` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `sub_department_id` int(11) DEFAULT NULL,
+  `state_demography_id` int(11) DEFAULT NULL,
+  `district_demography_id` int(11) DEFAULT NULL,
+  `block_demography_id` int(11) DEFAULT NULL,
+  `localbody_demography_id` int(11) DEFAULT NULL,
+  `educationblock_demography_id` int(11) DEFAULT NULL,
+  `demography_id` int(11) DEFAULT NULL,
+  `file_name` varchar(50) DEFAULT NULL,
+  `no_of_records` int(11) DEFAULT NULL,
+  `file_status` int(11) DEFAULT NULL,
+  `created_by_id` int(11) DEFAULT NULL,
+  `created_date` datetime DEFAULT NULL,
+  `modified_date` datetime DEFAULT NULL,
+  `created_by` varchar(255) CHARACTER SET utf8 COLLATE utf8_unicode_ci DEFAULT NULL,
+  `modified_by` varchar(255) CHARACTER SET utf8 COLLATE utf8_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=0 DEFAULT CHARSET=utf8;
+       
+       
+ALTER TABLE `initiate_draft_order_file` 
+ADD COLUMN `remark` VARCHAR(255) NULL DEFAULT NULL AFTER `modified_by`,
+ADD COLUMN `approve_by` VARCHAR(255) NULL DEFAULT NULL AFTER `remark`,
+ADD COLUMN `approve_date` DATETIME NULL AFTER `approve_by`;
+
+
+RENAME TABLE data_srlm_bankdetails TO data_srlm_bankdetails_20221217;
+
+RENAME TABLE srlm_shg_master TO srlm_shg_master_20221217;
+
+RENAME TABLE srlm_shg_member TO srlm_shg_member_20221217;
+
+
+
+/***********************************************Up to moved on prod 17 dec 2022******************************************/
+INSERT INTO tbl_school_session_detail_config( sch_code,session_id,order_placed_status,school_data_finalized,total_count,male_count,female_count)
+ (SELECT sch_code,2,'N',0,total_count,male_count,female_count FROM `tbl_school_master`);
+
+ INSERT INTO tbl_school_class_details (school_code,class_type_id,total_count,male_count,female_count,order_status_2020,session_id,created_date,created_by,modified_date,modified_by)
+ (SELECT school_code,class_type_id,total_count,male_count,female_count,'N',2,created_date,created_by,modified_date,modified_by FROM tbl_school_class_details WHERE session_id = 1)
+
+
+ 
+ INSERT INTO tbl_school_session_detail_config( sch_code,session_id,order_placed_status,school_data_finalized,total_count,male_count,female_count)
+ (SELECT sch_code,3,'N',0,total_count,male_count,female_count FROM `tbl_school_master`);
+ 
+ INSERT INTO tbl_school_class_details (school_code,class_type_id,total_count,male_count,female_count,order_status_2020,session_id,created_date,created_by,modified_date,modified_by)
+ (SELECT school_code,class_type_id,total_count,male_count,female_count,'N',3,created_date,created_by,modified_date,modified_by FROM tbl_school_class_details WHERE session_id = 1);
+ 
+
+
+
+
+  INSERT INTO `shg_stitching_consent`(shg_group_code,mobile_no,new_mobile_no,is_interested_for_stiching,stiching_capacity,
+ session_id,is_approved,approved_by,approved_date,request_date) 
+ (SELECT shg_group_code, mobile_no, new_mobile_no, is_interested_for_stiching, stiching_capacity, 
+ 1, is_approved, approved_by, approved_date, request_date FROM `srlm_shg_master` )
+ 
+ INSERT INTO `shg_stitching_consent`(shg_group_code,mobile_no,new_mobile_no,is_interested_for_stiching,stiching_capacity,
+ session_id,is_approved,approved_by,approved_date,request_date, approve_remark) 
+ (SELECT shg_group_code, shg_contact_no, new_shg_contact_no, is_interested_for_stiching, stiching_capacity, 
+ 1, is_approved, approved_by, approved_date, request_date, approve_remark FROM `sulm_shg_master` )
+ 
+ INSERT INTO `shg_stitching_consent`(shg_group_code,mobile_no,new_mobile_no,is_interested_for_stiching,stiching_capacity,
+ session_id,is_approved,approved_by,approved_date,request_date, approve_remark) 
+ (SELECT shg_group_code, shg_contact_no, new_shg_contact_no, is_interested_for_stiching, stiching_capacity, 
+ 1, is_approved, approved_by, approved_date, request_date, approve_remark FROM `wcd_shg_master` )
+ 
+INSERT INTO `dept_subrole_feature_mapping` (`sub_role`,`dept_feature`,`is_enabled`)
+       VALUES('SRLM', 44, 'Y'),('SULM', 44, 'Y'),('SED', 44, 'Y'),('WCD', 44, 'Y');
+       
+       
+       
+ALTER TABLE srlm_shg_master ADD COLUMN pay_vendor_id VARCHAR(255) DEFAULT '' NULL ; 
+ALTER TABLE sulm_shg_master ADD COLUMN pay_vendor_id VARCHAR(255) DEFAULT '' NULL ; 
+ALTER TABLE wcd_shg_master ADD COLUMN pay_vendor_id VARCHAR(255) DEFAULT '' NULL ; 
+
+ALTER TABLE `sbi_file_details` ADD COLUMN `pay_vendor_id` VARCHAR(255) NULL AFTER `session_id`; 
+
+
+INSERT INTO dept_feature (Id, NAME, action_url, action_tag, is_enabled, TYPE, parent_id, name_h, order_by) 
+VALUES('45','PFMS Advance Payment','#initiateAdvancePaymentPFMS','icon-chart','Y','SUBMENU','11',NULL,'12');
+
+INSERT INTO dept_feature (Id, NAME, action_url, action_tag, is_enabled, TYPE, parent_id, name_h, order_by) 
+VALUES('46','PFMS Payment FILE ','#viewPaymentFilePFMS','icon-chart','Y','SUBMENU','11',NULL,'11');
+
+INSERT INTO dept_feature (Id, NAME, action_url, action_tag, is_enabled, TYPE, parent_id, name_h, order_by) 
+VALUES('47','Order Unmapping','#orderunmapped','icon-chart','Y','SUBMENU','11',NULL,'13');
+
+
+
+INSERT INTO dept_subrole_feature_mapping (sub_role,dept_feature,is_enabled)VALUES('SED',45,'Y');
+INSERT INTO dept_subrole_feature_mapping (sub_role,dept_feature,is_enabled)VALUES('SED',46,'Y');
+
+ALTER TABLE tbl_school_uniform_order ADD COLUMN `pay_vendor_id` VARCHAR(255) NULL ; 
+
+
+       
+ 

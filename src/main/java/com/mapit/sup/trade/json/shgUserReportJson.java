@@ -1,0 +1,23 @@
+package com.mapit.sup.trade.json;
+
+import java.util.List;
+
+
+import com.mapit.sup.trade.dto.shgUserReportDTO;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class shgUserReportJson {
+
+	private int iTotalRecords;
+	private int iTotalDisplayRecords;
+	private List<shgUserReportDTO> aaData;
+
+	
+}
+
